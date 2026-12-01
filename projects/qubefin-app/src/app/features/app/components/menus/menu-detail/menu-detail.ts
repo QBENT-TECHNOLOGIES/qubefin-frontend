@@ -35,7 +35,7 @@ export class MenuDetailComponent {
   menuService = inject(MenuService);
   alertService = inject(AlertService);
 
-  menuId = model<string>('');
+  menuId = model<string>(EMPTY_UUID);
   cancel = output<void>();
   /** Emits the id of the menu just saved, so the page keeps it selected in the tree. */
   saved = output<string>();
@@ -84,7 +84,7 @@ export class MenuDetailComponent {
           name: '',
           icon: '',
           target: '',
-          parentId: '',
+          parentId: EMPTY_UUID,
           displayPosition: 0,
           isActive: true,
           permissions: allPermissions.map((p) => ({
@@ -116,7 +116,7 @@ export class MenuDetailComponent {
     name: '',
     icon: '',
     target: '',
-    parentId: '',
+    parentId: EMPTY_UUID,
     displayPosition: 0,
     isActive: true,
     permissions: [],

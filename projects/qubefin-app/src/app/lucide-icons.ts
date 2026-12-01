@@ -210,6 +210,9 @@ import {
   LucideSignature,
   LucideBuildingComplex,
   LucideArrowBigRightDash,
+  LucideList,
+  LucideUserGroup,
+  LucideFileSpreadsheet,
   // Tracking module
   LucideCircleX,
   LucideInfo,
@@ -451,6 +454,9 @@ export const APP_ICONS = [
   LucideSignature,
   LucideBuildingComplex,
   LucideArrowBigRightDash,
+  LucideList,
+  LucideUserGroup,
+  LucideFileSpreadsheet,
   // Tracking module
   LucideCamera,
   LucideCircleX,
@@ -692,6 +698,9 @@ export const APP_ICONS_MAP: Record<string, any> = {
   Siganture: LucideSignature,
   BuildingComplex: LucideBuildingComplex,
   ArrowBigRightDash: LucideArrowBigRightDash,
+  List: LucideList,
+  UserGroup: LucideUserGroup,
+  FileSpreadsheet: LucideFileSpreadsheet,
   // Tracking module
   CircleX: LucideCircleX,
   Info: LucideInfo,
