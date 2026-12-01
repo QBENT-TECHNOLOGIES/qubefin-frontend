@@ -60,6 +60,7 @@ export class EmployeeLopFinalizationComponent {
   // ===========================
   readonly isViewMode = signal<boolean>(true);
   readonly selectedId = signal<string>(EMPTY_UUID);
+  readonly isReadOnly = signal<boolean>(false);
 
   readonly showFilterArea = signal<boolean>(false);
 
@@ -96,6 +97,7 @@ export class EmployeeLopFinalizationComponent {
   // Panel Actions
   // ===========================
   protected onEdit(id: string) {
+    this.isReadOnly.set(false);
     const employee = this.listData().find((item) => item.id === id);
     this.selectedId.set(id);
     this.store.setSelectedId(id);
@@ -103,7 +105,17 @@ export class EmployeeLopFinalizationComponent {
     this.isViewMode.set(false);
   }
 
+  protected onView(id: string) {
+    const employee = this.listData().find((item) => item.id === id);
+    this.selectedId.set(id);
+    this.store.setSelectedId(id);
+    this.store.setSelectedEmployeeId(employee?.employeeId);
+    this.isReadOnly.set(true);
+    this.isViewMode.set(false);
+  }
+
   protected closePanel() {
+    this.isReadOnly.set(false);
     this.selectedId.set(EMPTY_UUID);
     this.store.setSelectedId(EMPTY_UUID);
     this.store.setSelectedEmployeeId(undefined);

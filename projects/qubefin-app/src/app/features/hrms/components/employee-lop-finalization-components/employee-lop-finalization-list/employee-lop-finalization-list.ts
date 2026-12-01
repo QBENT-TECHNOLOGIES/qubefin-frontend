@@ -32,6 +32,7 @@ export class EmployeeLopFinalizationList {
   readonly pageSize = input(10);
 
   onEditDetail = output<string>();
+  onViewDetail = output<string>();
   pageChanged = output<PageEvent>();
   sortChanged = output<Sort>();
 
@@ -57,6 +58,10 @@ export class EmployeeLopFinalizationList {
 
   onEditAction(id: string) {
     this.onEditDetail.emit(id);
+  }
+
+  onViewAction(id: string) {
+    this.onViewDetail.emit(id);
   }
 
   onPage(event: PageEvent) {
