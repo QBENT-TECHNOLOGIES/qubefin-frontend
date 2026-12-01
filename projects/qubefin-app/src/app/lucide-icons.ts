@@ -209,6 +209,8 @@ import {
   LucideBuildingComplex,
   LucideArrowBigRightDash,
   LucideList,
+  LucideUserGroup,
+  LucideFileSpreadsheet,
 } from '@lucide/angular';
 
 export const APP_ICONS = [
@@ -422,6 +424,8 @@ export const APP_ICONS = [
   LucideBuildingComplex,
   LucideArrowBigRightDash,
   LucideList,
+  LucideUserGroup,
+  LucideFileSpreadsheet,
 ];
 
 export const APP_ICONS_MAP: Record<string, any> = {
@@ -632,4 +636,6 @@ export const APP_ICONS_MAP: Record<string, any> = {
   BuildingComplex: LucideBuildingComplex,
   ArrowBigRightDash: LucideArrowBigRightDash,
   List: LucideList,
+  UserGroup: LucideUserGroup,
+  FileSpreadsheet: LucideFileSpreadsheet,
 };
