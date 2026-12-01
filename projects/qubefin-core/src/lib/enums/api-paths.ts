@@ -6,4 +6,5 @@ export enum ApiPaths {
   IMPORT_ENGINE = 'import-engine-api',
   PAYROLL = 'payroll-api',
   REPORT = 'report-api',
+  TRACKING = 'tracking-api',
 }
