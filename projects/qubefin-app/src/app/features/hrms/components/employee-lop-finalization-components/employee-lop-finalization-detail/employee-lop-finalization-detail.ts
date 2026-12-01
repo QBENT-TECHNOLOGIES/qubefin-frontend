@@ -28,6 +28,8 @@ import { AlertService } from 'qubefin-core';
 export class EmployeeLopFinalizationDetail {
   readonly recordId = input<string>('');
 
+  readonly readOnly = input<boolean>(false);
+
   cancel = output<void>();
   save = output<void>();
   readonly iconMap = APP_ICONS_MAP;
@@ -51,6 +53,12 @@ export class EmployeeLopFinalizationDetail {
         this.editingData.set([]);
       }
     });
+  }
+
+  leaveTypeTitle(leaveTypeId?: string | null): string {
+    if (!leaveTypeId) return '-';
+    const all = this.store.leaveTypeBalancesResource.value() ?? [];
+    return all.find((item) => item.leaveTypeId === leaveTypeId)?.title ?? '-';
   }
 
   isLeaveTypeLimitReached(row: EmployeeLosDetails, leaveTypeId: string): boolean {

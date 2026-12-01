@@ -114,6 +114,10 @@
           <div class="flex items-center justify-center w-9 h-9" matTooltip="Locked">
             <svg lucideIcon="lock" class="w-4 h-4 text-gray-400 dark:text-gray-500"></svg>
           </div>
+          <div class="flex items-center justify-center rounded-full cursor-pointer w-9 h-9 hover:bg-primary-400/10"
+            matTooltip="View" (click)="onViewAction(item.id)">
+            <svg lucideIcon="eye" class="w-5 h-5 text-primary-500 dark:text-primary-500 hover:text-primary-600"></svg>
+          </div>
           }
         </div>
       </td>

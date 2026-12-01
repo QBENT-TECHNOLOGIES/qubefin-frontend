@@ -1,3 +1,10 @@
+export interface IEmployeeByOrgUnit {
+  id: string;
+  name: string;
+  code: string;
+  currentDesignation?: string;
+}
+
 // export interface IEmployeeInfo {
 //   id: string; // Representing Guid
 //   salutation?: string;
@@ -402,6 +409,8 @@ export interface IEmployeeOfficialInfo {
   referedBy: string; // Guid? maps to string
   howYouKnow: string;
   officialEmail: string;
+  supervisorId: string; // Guid? maps to string
+  supervisorName: string;
   isActive: boolean; // bool maps to required boolean
   organizationUnitTypeId: string; // Guid? maps to string
   companyName: string;
@@ -424,6 +433,8 @@ export class EmployeeOfficialInfo {
   referedBy: string = '';
   howYouKnow: string = '';
   officialEmail: string = '';
+  supervisorId: string = '';
+  supervisorName: string = '';
   isActive: boolean = true;
   organizationUnitTypeId: string = '';
   companyName: string = '';
@@ -506,11 +517,12 @@ export interface IEmployeeAddressInfo {
   houseNo: string;
   roadName: string;
   landMark: string;
-  administrativeUnitId: string; // Guid? maps to nullable string
-  policeStationId: string; // Guid? maps to nullable string
+  //administrativeUnitId: string; // Guid? maps to nullable string
+  //policeStationId: string; // Guid? maps to nullable string
   postOfficeId: string; // Guid? maps to nullable string
   postOfficeName: string; // entered manually when no post office is found for the pin code
   pinCode: string;
+  address: string;
   ownerShipOfHouse: string;
   durationOfStayInMonths: number | null; // int? maps to nullable number
 }
@@ -518,11 +530,12 @@ export class EmployeeAddressInfo {
   houseNo = '';
   roadName = '';
   landMark = '';
-  administrativeUnitId = '';
-  policeStationId = '';
+  //administrativeUnitId = '';
+  //policeStationId = '';
   postOfficeId = '';
   postOfficeName = '';
   pinCode = '';
+  address = '';
   ownerShipOfHouse = '';
   durationOfStayInMonths = null;
 
@@ -688,6 +701,8 @@ export interface IEmployeesBySearchResult {
   companyName?: string | null;
   organizationUnitName?: string | null;
   gender?: string | null;
+  designation?: string | null;
+  grade?: string | null;
 }
 
 export class Utility {
@@ -719,9 +734,6 @@ export interface IEmpTransfer {
   employeeId: string;
   organisationUnitTypeId: string;
   organisationUnitId: string;
-  designationId: string;
-  salaryGradeId: string;
-  grossSalary: number | null;
   effectiveFrom: Date | null;
 }
 export interface IEmpGrossChangeHistory {
@@ -760,4 +772,40 @@ export interface ISalaryPreviewComponent {
   id: string;
   salaryComponentName: string;
   amount: number;
+}
+export interface IEmployeeDocuments {
+  id: string;
+  documentName?: string;
+  fileName?: string;
+  fileUrl?: string;
+}
+export interface IJoiningInfo {
+  // id: string;
+  employeeId: string;
+  monthlyCtc: number | null;
+  offerLetterDate: string | Date | null;
+  referenceNo: string;
+}
+export interface IEmployeeCurrentDetails {
+  companyId?: string;
+  organizationUnitId?: string;
+  organizationUnitName?: string;
+  separationDate?: Date | null | string;
+  companyName?: string;
+  designationId?: string;
+  designationName?: string;
+  salaryGrade?: string;
+  salaryGradeId?: string;
+  grossSalary?: number;
+}
+export interface ICompanyTransferDetails {
+  companyId: string;
+  organizationUnitTypeId: string;
+  OrganisationUnitId: string;
+  designation: string;
+  // designationName: string;
+  separationDate: Date | null;
+  joiningDate: Date | null;
+  gradeId: string;
+  grossSalary: number | null;
 }

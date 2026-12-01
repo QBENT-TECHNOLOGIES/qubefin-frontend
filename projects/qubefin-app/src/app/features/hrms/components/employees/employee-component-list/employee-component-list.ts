@@ -24,6 +24,10 @@ import { EmployeeTransferModal } from '../employee-transfer-modal/employee-trans
 import { MatDialog } from '@angular/material/dialog';
 import { GrossSalaryModal } from '../gross-salary-modal/gross-salary-modal';
 import { AttendanceCalendarModal } from '../../attendance-history-components/attendance-calendar-modal/attendance-calendar-modal';
+import { EmployeeDocumentsModal } from '../employee-documents-modal/employee-documents-modal';
+import { EmployeeTeamModal } from '../employee-team-modal/employee-team-modal';
+import { MatMenuModule } from '@angular/material/menu';
+import { StatusBadgeComponentComponent } from 'qubefin-core';
 @Component({
   selector: 'qfin-employee-component-list',
   imports: [
@@ -31,10 +35,12 @@ import { AttendanceCalendarModal } from '../../attendance-history-components/att
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
+    MatMenuModule,
     LucideDynamicIcon,
     MatPaginatorModule,
     MatTableModule,
     MatSortModule,
+    StatusBadgeComponentComponent,
   ],
   templateUrl: './employee-component-list.html',
 })
@@ -60,10 +66,11 @@ export class EmployeeComponentList {
       'orgUnit',
       'name',
       'code',
-      'gender',
       'mobile',
       'joiningDate',
-
+      'designation',
+      'grade',
+      'status',
       'action',
     ];
   });
@@ -75,6 +82,22 @@ export class EmployeeComponentList {
   }
   onSortChange(sort: Sort) {
     this.sortChanged.emit(sort);
+  }
+  openDocumentsModal(id: string) {
+    this.dialog.open(EmployeeDocumentsModal, {
+      data: { id: id },
+      maxWidth: '95vw',
+      panelClass: 'glass-modal',
+    });
+  }
+
+  openTeamModal(employee: IEmployeesBySearchResult) {
+    this.dialog.open(EmployeeTeamModal, {
+      data: { id: employee.id, name: employee.fullName },
+      width: '900px',
+      maxWidth: '95vw',
+      panelClass: 'glass-modal',
+    });
   }
 
   openEmpTransferModal(id: string) {

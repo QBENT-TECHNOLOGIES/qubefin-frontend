@@ -47,6 +47,10 @@ export const routes: Routes = [
             {
                 path: 'tracking',
                 loadChildren: () => import('./features/tracking/tracking-routes').then(m => m.TrackingRoutes)
+            },
+            {
+                path: 'report',
+                loadChildren: () => import('./features/Report/report-routes').then((m) => m.ReportRoutes),
             }
         ]
     },
