@@ -7,11 +7,11 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiPaths } from 'qubefin-core';
-import { GeoTagPoint, GeoTagPointsResponse } from '../../../models/geo-tag';
+import { SelectablePlace } from '../../../models/geo-tag';
 import { DEFAULT_TASK_PRIORITY, JobTaskPoint, NewTaskInput, TASK_PRIORITIES, TaskTarget, TaskTargetKind, TaskType } from '../../../models/job';
 import { TrackingLookupStore } from '../../../stores/tracking-lookup-store';
 import { formatCoords, toDateKey } from '../../../utils/geo-utils';
-import { LOCATION_NOT_VERIFIED, PICKER_KINDS, PendingElsewhere, TYPES_FOR_KIND, defaultTypeFor, duplicateCheck, needsVerifiedLocation, targetKey } from '../../../utils/job-rules';
+import { PendingElsewhere, TYPES_FOR_KIND, defaultTypeFor, duplicateCheck, targetKey } from '../../../utils/job-rules';
 import { roleLabel, TASK_PRIORITY, TASK_TYPE } from '../../../utils/tracking-labels';
 import { FieldPointDraft, FieldPointMarker, FieldPointType, PlaceMultiSelect } from '../place-multi-select/place-multi-select';
 
@@ -57,6 +57,8 @@ export class TaskBuilder {
   readonly window = input<[string, string] | null>(null);
   /** Who will hold the job (if known): their pending tasks and home are shown on the picker map. */
   readonly assigneeId = input<string | null>(null);
+  /** Add tasks: the job being extended, so the picker locks places already in it (server-side). */
+  readonly jobId = input<string | null>(null);
 
   readonly TASK_TYPE = TASK_TYPE;
   readonly TASK_PRIORITY = TASK_PRIORITY;
@@ -66,28 +68,14 @@ export class TaskBuilder {
 
   readonly branchId = signal<string | null>(null);
   readonly error = signal<string | null>(null);
-  /** Geo-tag ids ticked in the picker. */
-  readonly selectedIds = signal<string[]>([]);
+  /** Places ticked in the picker, with what is needed to make their tasks (they may come from any page or map area). */
+  readonly selected = signal<SelectablePlace[]>([]);
 
   readonly branches = computed(() => {
     const allowed = this.allowedBranchIds();
     return this.lookup.branches().filter((b) => !allowed || allowed.includes(b.id));
   });
   readonly branch = computed(() => this.lookup.branchById().get(this.branchId() ?? '') ?? null);
-
-  /** Every geo-tagged group, member and OD member of the chosen branch (light payload). */
-  private readonly pointsResource = httpResource<GeoTagPointsResponse>(() => {
-    const id = this.branchId();
-    if (!id) return undefined;
-    return { url: `${ApiPaths.TRACKING}/geo-tags/points`, params: { organizationUnitId: id, kinds: PICKER_KINDS.join(',') } };
-  });
-  /**
-   * Geo-tagged places only. B5 should send only places with a location (the rest are counted in `untaggedByKind`), but it
-   * has also sent them with `location: null`; one such point broke the whole map (no branch pin, no places), so drop them.
-   */
-  readonly branchPlaces = computed(() => (this.pointsResource.value()?.points ?? []).filter((p) => !!p.location));
-  readonly untaggedByKind = computed(() => this.pointsResource.value()?.untaggedByKind ?? {});
-  readonly pointsLoading = computed(() => this.pointsResource.isLoading());
 
   /** Context for the map: the assignee's pending tasks in open jobs, and their home. */
   readonly assignee = computed(() => this.lookup.officerById().get(this.assigneeId() ?? '') ?? null);
@@ -99,8 +87,8 @@ export class TaskBuilder {
   readonly assigneeTasks = computed(() => this.assigneeTasksResource.value() ?? []);
 
   /**
-   * Pending tasks in open jobs at the chosen branch's places (same person → locked, someone else → warning).
-   * Only that branch: the picker shows nothing else, and an unfiltered call would load the whole scope (every branch for an Admin).
+   * Pending tasks in open jobs at the chosen branch's places, for checking the tasks in the list (same person → locked,
+   * someone else → warning), e.g. after the assignee changes. The picker gets each place's availability from the server.
    */
   private readonly pendingResource = httpResource<JobTaskPoint[]>(() => {
     const id = this.branchId();
@@ -141,25 +129,11 @@ export class TaskBuilder {
 
   private readonly keysInList = computed(() => new Set(this.tasks().map((t) => targetKey(t.taskType, t.target))));
   private readonly keysInJob = computed(() => new Set(this.existingKeys()));
-
   /**
-   * Place id → why it cannot take its task now (with the type it would get). Groups, members and OD members
-   * whose location is not verified cannot be put in a job until it is (verified from the mobile app).
+   * Places the picker locks on its own: already in this (unsaved) list. Places already in the job (Add tasks) come back
+   * from the server as Blocked / AlreadyInJob, because the picker sends `jobId`; `check()` still guards them on add.
    */
-  private readonly placeChecks = computed(() => {
-    const blocked = new Map<string, string>();
-    const warned = new Map<string, string>();
-    this.branchPlaces().forEach((p) => {
-      if (this.isUnverified(p)) return void blocked.set(p.id, LOCATION_NOT_VERIFIED);
-      const c = this.check(defaultTypeFor(p.kind as TaskTargetKind), this.targetOf(p));
-      if (c.block) blocked.set(p.id, c.block);
-      else if (c.warn) warned.set(p.id, c.warn);
-    });
-    return { blocked, warned };
-  });
-  readonly blocked = computed(() => this.placeChecks().blocked);
-  /** Place id → "also pending with …": selectable, shown with a warning. */
-  readonly warned = computed(() => this.placeChecks().warned);
+  readonly takenKeys = computed<ReadonlySet<string>>(() => this.keysInList());
 
   /** Per task in the list: blocked (e.g. the assignee was changed to someone who already has it) or warned. */
   readonly taskChecks = computed(() => this.tasks().map((t, i) => this.check(t.taskType, t.target, i)));
@@ -182,15 +156,6 @@ export class TaskBuilder {
       if (list.length === 1) this.branchId.set(list[0].id);
       else if (current && !list.some((b) => b.id === current)) this.branchId.set(null);
     });
-    // Drop ticked places that are no longer on offer (branch changed, or they became unavailable).
-    effect(() => {
-      const ids = this.selectedIds();
-      if (!ids.length) return;
-      const ok = new Set(this.branchPlaces().map((p) => p.id));
-      const blocked = this.blocked();
-      const keep = ids.filter((id) => ok.has(id) && !blocked.has(id));
-      if (keep.length !== ids.length) this.selectedIds.set(keep);
-    });
     // The assignee cannot also be the person going along.
     effect(() => {
       const assignee = this.assigneeId();
@@ -203,24 +168,21 @@ export class TaskBuilder {
 
   onBranchChange(id: string | null) {
     this.branchId.set(id);
-    this.selectedIds.set([]);
+    this.selected.set([]);
     this.error.set(null);
   }
 
-  private isUnverified(p: GeoTagPoint) {
-    return needsVerifiedLocation(p.kind) && !p.verified;
-  }
-
-  private targetOf(tag: GeoTagPoint): TaskTarget {
+  /** Places are always from the chosen branch. */
+  private targetOf(p: SelectablePlace): TaskTarget {
+    const b = this.branch();
     return {
-      kind: tag.kind as TaskTargetKind,
-      originRefId: tag.refId,
-      targetName: tag.name,
-      
-      targetLocation: tag.location,
-      organizationUnitId: tag.organizationUnitId,
-      branchName: tag.branchName ?? this.lookup.branchById().get(tag.organizationUnitId)?.name ?? '',
-      radiusMeters: Math.min(tag.taskLocationMatchInMeters, 500),
+      kind: p.kind as TaskTargetKind,
+      originRefId: p.refId,
+      targetName: p.name,
+      targetLocation: p.location,
+      organizationUnitId: b?.id ?? '',
+      branchName: b?.name ?? '',
+      radiusMeters: Math.min(p.taskLocationMatchInMeters, 500),
     };
   }
 
@@ -253,10 +215,9 @@ export class TaskBuilder {
       this.error.set('Select a branch first.');
       return;
     }
-    const chosen = new Set(this.selectedIds());
     const fresh: NewTaskInput[] = [];
-    this.branchPlaces()
-      .filter((p) => chosen.has(p.id) && !this.isUnverified(p))
+    this.selected()
+      .filter((p) => p.availability?.state !== 'Blocked')
       .forEach((p) => {
         const target = this.targetOf(p);
         const type = defaultTypeFor(target.kind);
@@ -267,7 +228,7 @@ export class TaskBuilder {
       return;
     }
     this.tasks.update((list) => [...list, ...fresh]);
-    this.selectedIds.set([]);
+    this.selected.set([]);
     this.error.set(null);
   }
 
@@ -312,7 +273,7 @@ export class TaskBuilder {
     this.error.set(null);
     const oldPrefix = `${TASK_TYPE[task.taskType].label} – `;
     const title = task.taskTitle.startsWith(oldPrefix) ? `${TASK_TYPE[type].label} – ${task.taskTitle.slice(oldPrefix.length)}` : task.taskTitle;
-    this.tasks.update((list) => list.map((t, i) => (i === index ? { ...t, type, title } : t)));
+    this.tasks.update((list) => list.map((t, i) => (i === index ? { ...t, taskType: type, taskTitle: title } : t)));
   }
 
   remove(index: number) {

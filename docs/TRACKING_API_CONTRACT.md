@@ -566,11 +566,18 @@ Remarks are required when rejecting. An approved request suppresses `OutsideBran
 | Method | Path | Body | Response |
 |---|---|---|---|
 | POST | `geo-tags/search` (was `GET geo-tags?…`, 19 Nov 2026) | `GeoTagSearchRequest` `{ kind, searchText, organizationUnitId, onlyUntagged, sortOn, sortDirection, pageIndex, pageSize }` | `{ items: GeoTag[], totalRecords }` (E1) |
-| GET | `geo-tags/points?organisationUnitId=&kinds=GroupCentre,Member,OdMember` | – | `GeoTagPointsResponse` `{ points: GeoTagPoint[], untaggedByKind }` |
+| POST | `v2/geo-tags/points/search` (B5a, 1 Dec 2026) | `GeoTagPointSearchRequest` (filters + `pageIndex`, `pageSize` 1–100, `sortOn`, `sortDirection`, `includeSummary`) | `{ items: PickerPlace[], totalRecords, summary }` (task picker list) |
+| POST | `geo-tags/points/map` (B5b, 1 Dec 2026) | `GeoTagPointMapRequest` (filters + `bounds`, `zoom` 0–22 whole number, `maxPoints`) | `{ mode, totalInBounds, truncated, points, clusters }` (task picker map) |
+| POST | `geo-tags/points/select` (B5c, 1 Dec 2026) | `GeoTagPointSelectRequest` (filters + `bounds` or `polygon`, `limit`) | `{ items: SelectablePlace[], total, truncated }` (Select all / in view / Draw area) |
+| GET | `v1/geo-tags/points?organizationUnitId=&kinds=…` (was `geo-tags/points`) | – | `GeoTagPointsResponse`; **no longer used by the web** since 1 Dec 2026 (replaced by B5a/B5b/B5c) |
 | GET | `settings` | – | `TrackingSettings` |
 | PUT | `settings` | `TrackingSettings` | `TrackingSettings` |
 
-* `geo-tags/points` is the **light** call behind the task picker: every geo-tagged place of the listed kinds in one branch, with no
+* **Task picker since 1 Dec 2026:** B5a/B5b/B5c above, one filter body for all three (`organizationUnitId` required; `kinds`,
+  `searchText`, `creditOfficerId`, `groupId`, `dpdRange`, `verification`, `availability`, `assigneeId`, `startDate`, `endDate`, `jobId`).
+  The server returns each place's `availability` (rule 3.2.3) and the facet counts; full spec in the project doc
+  "Geo-tag points API split". The web sends `zoom` rounded (vector maps zoom in fractions; a fraction is a 400).
+* *(Until 1 Dec 2026)* `geo-tags/points` was the **light** call behind the task picker: every geo-tagged place of the listed kinds in one branch, with no
   photo or history, so a branch with thousands of members stays small. `GeoTagPoint`: id, kind, refId, name, refCode, branchId/Name,
   address, location, radiusMeters, `verified` (rule 3.2.13: an unverified `Member` / `OdMember` is shown with a badge and cannot be
   selected), `creditOfficerId` / `creditOfficerName` (the mapped CO of a `GroupCentre`, `Member` or `OdMember`; null otherwise),

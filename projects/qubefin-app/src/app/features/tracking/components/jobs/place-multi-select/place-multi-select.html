@@ -9,28 +9,30 @@
             </button>
         </div>
         <div class="flex items-center gap-3 flex-wrap text-xs text-slate-500">
-            <span><b class="text-slate-800 dark:text-slate-100">{{ selectedIds().length }}</b> selected</span>
-            <span>{{ available().length }} available</span>
-            @if (blockedVisible()) {
-            <span class="text-rose-600" matTooltip="Already in this job or list, or already pending with the same person in a job with overlapping dates">{{ blockedVisible() }} unavailable</span>
+            <span><b class="text-slate-800 dark:text-slate-100">{{ selected().length }}</b> selected</span>
+            @if (summary()) {
+            <span>{{ selectableTotal() }} available</span>
+            @if (inListCount()) {
+            <span class="text-slate-400" matTooltip="Already made into tasks below; Select all skips them">({{ inListCount() }} already in the task list)</span>
             }
-            @if (warnedVisible()) {
+            @if (unavailableTotal()) {
+            <span class="text-rose-600" matTooltip="Already pending with the same person in a job with overlapping dates, or already in this job">{{ unavailableTotal() }} unavailable</span>
+            }
+            @if (warnedTotal()) {
             <span class="trk-badge is-amber" matTooltip="Also pending with someone else. Can still be selected.">
-                <svg lucideIcon="triangle-alert" class="w-3 h-3"></svg> {{ warnedVisible() }} also with others
+                <svg lucideIcon="triangle-alert" class="w-3 h-3"></svg> {{ warnedTotal() }} also with others
             </span>
             }
-            @if (unverifiedVisible()) {
+            @if (notVerifiedTotal()) {
             <span class="trk-badge is-amber" matTooltip="Groups and members whose location is not verified cannot be put in a job until it is verified from the mobile app">
-                <svg lucideIcon="shield-alert" class="w-3 h-3"></svg> {{ unverifiedVisible() }} location not verified
+                <svg lucideIcon="shield-alert" class="w-3 h-3"></svg> {{ notVerifiedTotal() }} location not verified
             </span>
+            }
             }
             @if (untaggedTotal()) {
             <span class="flex items-center gap-1" [matTooltip]="'Not geo-tagged yet, so they cannot get a task: ' + untaggedText()">
                 <svg lucideIcon="map-pin-off" class="w-3.5 h-3.5"></svg> {{ untaggedTotal() }} not geo-tagged
             </span>
-            }
-            @if (hiddenSelected()) {
-            <span class="text-slate-400">({{ hiddenSelected() }} selected are hidden by the filters)</span>
             }
         </div>
         <span class="flex-1"></span>
@@ -38,20 +40,19 @@
             matTooltip="Lead sourcing or a survey at a place with no geo-tag: click it on the map">
             <svg lucideIcon="map-pin-plus" class="w-4 h-4"></svg> Field point
         </button>
-        @if (selectedIds().length) {
+        @if (selected().length) {
         <button type="button" class="trk-link-btn" (click)="clear()">
             <svg lucideIcon="x" class="w-4 h-4"></svg> Clear selection
         </button>
         }
     </div>
-
-    <!-- Kind (= task type) and DPD filters -->
+    <!-- Kind (= task type), DPD and Credit Officer filters: counts are server facets for the other filters -->
     <div class="trk-picker-tools !pb-0">
         @for (k of PICKER_KINDS; track k) {
         <button type="button" class="trk-filter-chip" [class.is-active]="!hiddenKinds().has(k)" [style.--trk-color]="KIND_STYLE[k].color"
             (click)="toggleKind(k)" [matTooltip]="KIND_STYLE[k].becomes + ' tasks · click to show / hide'">
             <svg [lucideIcon]="KIND_STYLE[k].lucide" class="w-3.5 h-3.5" [style.color]="KIND_STYLE[k].color"></svg>
-            {{ KIND_STYLE[k].label }} <b>{{ kindCounts()[k] }}</b>
+            {{ KIND_STYLE[k].label }} <b>{{ kindCount(k) }}</b>
         </button>
         }
         @if (hasDpd()) {
@@ -62,19 +63,19 @@
         @for (r of DPD_RANGES; track r.value) {
         <button type="button" class="trk-filter-chip" [class.is-active]="dpdRange() === r.value" [style.--trk-color]="r.color"
             (click)="dpdRange.set(r.value)" [matTooltip]="r.label + ' past due'">
-            <span class="trk-filter-dot"></span> {{ r.short }}
+            <span class="trk-filter-dot"></span> {{ r.short }} <b>{{ dpdCount(r.value) }}</b>
         </button>
         }
         }
         @if (creditOfficerOptions().length) {
         <span class="w-px h-5 bg-slate-300/70 mx-1"></span>
-        <label class="trk-select" [class.is-active]="!!activeCreditOfficer()"
+        <label class="trk-select" [class.is-active]="!!creditOfficerId()"
             matTooltip="Places mapped to this Credit Officer. Filter only: any place can still be given to anyone.">
             <svg lucideIcon="user-round-check" class="w-3.5 h-3.5"></svg>
-            <select [value]="activeCreditOfficer() ?? ''" (change)="creditOfficerId.set($any($event.target).value || null)" aria-label="Credit Officer">
+            <select [value]="creditOfficerId() ?? ''" (change)="creditOfficerId.set($any($event.target).value || null)" aria-label="Credit Officer">
                 <option value="">All Credit Officers</option>
                 @for (o of creditOfficerOptions(); track o.id) {
-                <option [value]="o.id" [selected]="o.id === activeCreditOfficer()">{{ o.name }} ({{ o.count }})</option>
+                <option [value]="o.id" [selected]="o.id === creditOfficerId()">{{ o.name }}{{ o.employeeCode ? ' · ' + o.employeeCode : '' }} ({{ o.count }})</option>
                 }
             </select>
         </label>
@@ -103,24 +104,28 @@
 
     @if (view() === 'list') {
     <div class="trk-picker-tools">
-        <mat-checkbox color="primary" [checked]="allFilteredSelected()" [indeterminate]="someFilteredSelected()"
-            [disabled]="!filteredAvailable().length" (change)="toggleAllFiltered($event.checked)">
-            <span class="text-xs font-semibold">Select all shown ({{ filteredAvailable().length }})</span>
-        </mat-checkbox>
+        <button type="button" class="trk-btn-secondary !h-9" (click)="selectAllMatching()" [disabled]="!selectableTotal() || selecting()"
+            matTooltip="Every available place that matches the filters and the search, not only the rows loaded below">
+            <svg [lucideIcon]="selecting() ? 'loader' : 'list-checks'" class="w-4 h-4" [class.animate-spin]="selecting()"></svg>
+            Select all {{ selectableTotal() }}
+        </button>
         <label class="trk-search flex-1 min-w-[200px]">
             <svg lucideIcon="search" class="w-4 h-4 text-slate-400"></svg>
-            <input [value]="filter()" (input)="filter.set($any($event.target).value)" placeholder="Filter by name, loan account, group, CO or address"
-                aria-label="Filter places">
+            <input [value]="searchText()" (input)="onSearchInput($any($event.target).value)"
+                placeholder="Search name, code, loan account, group, CO or address" aria-label="Search places">
         </label>
     </div>
-    <ul class="trk-picker-list scroll-thin">
-        @for (p of shown(); track p.id) {
-        @let why = blocked().get(p.id);
+    @if (note(); as n) {
+    <p class="px-3 pb-2 text-xs text-emerald-700 flex items-center gap-1.5"><svg lucideIcon="check" class="w-4 h-4"></svg> {{ n }}</p>
+    }
+    <ul class="trk-picker-list scroll-thin" (scroll)="onListScroll($event)">
+        @for (p of items(); track p.id) {
+        @let why = blockedReason(p);
         @let st = kindStyle(p.kind);
         @let unverified = isUnverified(p);
-        <li class="trk-picker-row" [class.is-on]="isSelected(p.id)" [class.is-disabled]="!!why"
+        <li class="trk-picker-row" [class.is-on]="isSelected(p.id)" [class.is-disabled]="!!why && !isSelected(p.id)"
             [matTooltip]="unverified ? 'Location not verified: can be put in a job once the location is verified from the mobile app' : ''">
-            <mat-checkbox color="primary" [checked]="isSelected(p.id)" [disabled]="!!why" (change)="toggle(p.id)">
+            <mat-checkbox color="primary" [checked]="isSelected(p.id)" [disabled]="!!why && !isSelected(p.id)" (change)="toggle(p)">
                 <span class="flex items-center gap-2 min-w-0">
                     <span class="trk-type-dot" [style.--trk-color]="st.color" [matTooltip]="st.becomes">
                         <svg [lucideIcon]="st.lucide" class="w-3 h-3"></svg>
@@ -131,12 +136,12 @@
                         }
                         <span class="text-[13px] font-medium text-slate-700 dark:text-slate-200">{{ p.name }}</span>
                         <span class="text-[11px] text-slate-400">
-                            · {{ p.refCode }}{{ p.overdueAmount != null ? ' · ₹' + money(p.overdueAmount) : '' }}{{ p.groupName ? ' · ' + p.groupName : '' }}{{ p.creditOfficerName ? ' · CO: ' + p.creditOfficerName : '' }}{{ p.address ? ' · ' + p.address : '' }}
+                            · {{ p.refCode }}{{ p.loanAccountNo ? ' · ' + p.loanAccountNo : '' }}{{ p.overdueAmount != null ? ' · ₹' + money(p.overdueAmount) : '' }}{{ p.groupName && p.groupName !== p.name ? ' · ' + p.groupName : '' }}{{ p.creditOfficerName ? ' · CO: ' + p.creditOfficerName : '' }}
                         </span>
                         @if (unverified) {
                         <span class="trk-badge is-amber ml-1"><svg lucideIcon="shield-alert" class="w-3 h-3"></svg> Location Not Verified</span>
                         } @else if (why) { <span class="text-[11px] text-rose-600"> · {{ why }}</span> }
-                        @else if (warned().get(p.id); as w) {
+                        @else if (warnText(p); as w) {
                         <span class="trk-badge is-amber ml-1" [matTooltip]="w + '. Can still be added: each person does their own task.'"><svg lucideIcon="triangle-alert" class="w-3 h-3"></svg> {{ w }}</span>
                         }
                         @if (tripSeq().get(p.id); as n) { <span class="trk-badge ml-1">stop {{ n }}</span> }
@@ -146,35 +151,54 @@
         </li>
         } @empty {
         <li class="px-3 py-6 text-center text-xs text-slate-400">
-            @if (loading()) { Loading places… }
-            @else if (filter()) { Nothing matches "{{ filter() }}". }
-            @else if (places().length) { Nothing to show with these filters. }
-            @else { No geo-tagged groups or members in {{ branch()?.name ?? 'this branch' }}. }
+            @if (listLoading()) { Loading places… }
+            @else if (listError(); as e) { {{ e }} <button type="button" class="trk-link-btn !inline-flex" (click)="retryList()">Retry</button> }
+            @else if (!visibleKinds().length) { Switch on groups, members or OD members above. }
+            @else if (searchText().trim()) { Nothing matches "{{ searchText().trim() }}". }
+            @else if (nothingInBranch()) { No geo-tagged groups or members in {{ branch()?.name ?? 'this branch' }}. }
+            @else { Nothing to show with these filters. }
+        </li>
+        }
+        @if (items().length) {
+        <li class="px-3 py-2 text-[11px] text-slate-500 flex items-center justify-center gap-2">
+            @if (listLoading()) {
+            <svg lucideIcon="loader" class="w-3.5 h-3.5 animate-spin"></svg> Loading more…
+            } @else if (listError(); as e) {
+            {{ e }} <button type="button" class="trk-link-btn" (click)="loadMore()">Retry</button>
+            } @else if (hasMore()) {
+            Showing {{ items().length }} of {{ total() }} · <button type="button" class="trk-link-btn" (click)="loadMore()">Load more</button>
+            } @else {
+            All {{ total() }} shown
+            }
         </li>
         }
     </ul>
-    @if (filtered().length > LIST_LIMIT) {
-    <p class="px-3 pb-2 text-[11px] text-slate-500">
-        Showing {{ LIST_LIMIT }} of {{ filtered().length }}. Filter to narrow down, or switch to the map. "Select all" still covers every match.
-    </p>
-    }
     } @else {
     <div class="trk-picker-tools">
-        <button type="button" class="trk-btn-primary !h-9" (click)="selectInView()" [disabled]="!inViewIds().length || !!drawMode()">
-            <svg lucideIcon="scan" class="w-4 h-4"></svg> Select {{ inViewIds().length }} in view
+        <button type="button" class="trk-btn-primary !h-9" (click)="selectInView()" [disabled]="!viewBounds() || !!drawMode() || selecting() || inViewCount() === 0"
+            [matTooltip]="inViewCount() === null ? 'Every available place in the visible area, inside the groups too' : ''">
+            <svg [lucideIcon]="selecting() ? 'loader' : 'scan'" class="w-4 h-4" [class.animate-spin]="selecting()"></svg>
+            Select {{ inViewCount() ?? 'all' }} in view
         </button>
-        <button type="button" class="trk-btn-secondary !h-9" (click)="startDraw('add')" [disabled]="!!drawMode()" matTooltip="Draw a shape around the places to add">
+        <button type="button" class="trk-btn-secondary !h-9" (click)="startDraw('add')" [disabled]="!!drawMode() || selecting()" matTooltip="Draw a shape around the places to add">
             <svg lucideIcon="lasso-select" class="w-4 h-4"></svg> Draw area
         </button>
-        <button type="button" class="trk-btn-secondary !h-9" (click)="startDraw('remove')" [disabled]="!selectedIds().length || !!drawMode()"
+        <button type="button" class="trk-btn-secondary !h-9" (click)="startDraw('remove')" [disabled]="!selected().length || !!drawMode()"
             matTooltip="Draw a shape to remove places from the selection">
             <svg lucideIcon="eraser" class="w-4 h-4"></svg> Draw to remove
         </button>
-        <button type="button" class="trk-btn-secondary !h-9" (click)="estimateTrip()" [disabled]="!selectedIds().length || tripLoading() || !branch()?.location"
+        <button type="button" class="trk-btn-secondary !h-9" (click)="estimateTrip()" [disabled]="!selected().length || tripLoading() || !branch()?.location"
             matTooltip="Road distance and time for a round trip from the branch through the selection, in the best order">
             <svg [lucideIcon]="tripLoading() ? 'loader' : 'route'" class="w-4 h-4" [class.animate-spin]="tripLoading()"></svg> Trip estimate
         </button>
         <span class="flex-1"></span>
+        @if (mapLoading()) {
+        <span class="text-[11px] text-slate-400 flex items-center gap-1"><svg lucideIcon="loader" class="w-3.5 h-3.5 animate-spin"></svg> Loading places…</span>
+        } @else if (mapError(); as e) {
+        <span class="text-[11px] text-rose-600">{{ e }}</span>
+        } @else if (mapData()?.truncated) {
+        <span class="text-[11px] text-amber-600">Too many places here to show all: zoom in or filter.</span>
+        }
         <button type="button" class="trk-icon-btn" matTooltip="Show the whole branch area" (click)="refit()" aria-label="Show the whole branch area">
             <svg lucideIcon="maximize-2" class="w-4 h-4"></svg>
         </button>
@@ -182,7 +206,7 @@
     <div class="trk-map-frame h-[460px]">
         @if (maps.status() === 'ready') {
         <google-map width="100%" height="100%" [mapId]="maps.mapId" [center]="center()" [zoom]="13" [options]="mapOptions"
-            (mapInitialized)="onMapInitialized($event)" (idle)="onMapIdle()" (tilesloaded)="onMapIdle()" (mapClick)="onMapClick($event)">
+            (mapInitialized)="onMapInitialized($event)" (idle)="onMapIdle()" (mapClick)="onMapClick($event)">
             @if (branch()?.location; as bl) {
             @if (branchRadiusMeters()) {
             <map-circle [center]="bl" [radius]="branchRadiusMeters()" [options]="branchRadiusOptions" />
@@ -207,7 +231,7 @@
             <map-advanced-marker [position]="c.position" [content]="c.content" [title]="c.title" [zIndex]="200" (mapClick)="zoomInto(c.cluster)" />
             }
             @for (m of markers(); track m.id) {
-            <map-advanced-marker [position]="m.position" [content]="m.content" [title]="m.title" [zIndex]="m.z" (mapClick)="onPinClick(m.id)" />
+            <map-advanced-marker [position]="m.position" [content]="m.content" [title]="m.title" [zIndex]="m.z" (mapClick)="onPinClick(m.place)" />
             }
             @if (draft(); as d) {
             <map-circle [center]="d" [radius]="draftRadius()" [options]="draftCircle()" />
@@ -267,8 +291,8 @@
         }
 
         @if (note(); as n) {
-        <div class="trk-map-overlay right-3 bottom-8 text-xs !flex-row items-center gap-1.5">
-            <svg lucideIcon="check" class="w-4 h-4 text-emerald-600"></svg> {{ n }}
+        <div class="trk-map-overlay right-3 bottom-8 text-xs !flex-row items-center gap-1.5 max-w-[min(420px,calc(100%-24px))]">
+            <svg lucideIcon="check" class="w-4 h-4 text-emerald-600 shrink-0"></svg> {{ n }}
         </div>
         }
 
@@ -279,7 +303,7 @@
     <div class="px-3 py-2 text-[11px] text-slate-500 flex items-center gap-3 flex-wrap">
         <span class="flex items-center gap-1.5 flex-1 min-w-[240px]">
             <svg lucideIcon="mouse-pointer-click" class="w-3.5 h-3.5 shrink-0"></svg>
-            Click a pin to select it, "Select in view" or "Draw area" for many, or empty ground for a lead-sourcing / survey point.
+            Click a pin to select it, a group to zoom in, "Select in view" or "Draw area" for many, or empty ground for a lead-sourcing / survey point.
         </span>
         @if (assigneeName() && (assigneeTasks().length || assigneeHome())) {
         <label class="flex items-center gap-1.5 cursor-pointer">

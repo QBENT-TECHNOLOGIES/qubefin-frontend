@@ -11,14 +11,27 @@ import {
   LucideUserRound,
   LucideUsers,
 } from '@lucide/angular';
+import { Subscription } from 'rxjs';
 import { GeoPoint, TrackingBranch } from '../../../models/geo';
-import { GeoTagKind, GeoTagPoint } from '../../../models/geo-tag';
-import { JobTaskPoint, TaskType } from '../../../models/job';
+import {
+  GeoBounds,
+  GeoTagKind,
+  GeoTagPointCluster,
+  GeoTagPointFilter,
+  GeoTagPointMapResponse,
+  GeoTagPointSummary,
+  PickerPlace,
+  PlaceAvailability,
+  PlacePendingWith,
+  SelectablePlace,
+} from '../../../models/geo-tag';
+import { JobTaskPoint, TaskTarget, TaskType } from '../../../models/job';
 import { MapsLoaderService } from '../../../services/maps-loader.service';
+import { PlacePickerService } from '../../../services/place-picker-service';
 import { PlannedRoute, RoutingService, TRAVEL_MODE_LABEL, formatDuration } from '../../../services/routing.service';
 import { DEFAULT_CENTER, distanceMeters, formatCoords } from '../../../utils/geo-utils';
-import { LOCATION_NOT_VERIFIED, PICKER_KINDS, PickerKind, needsVerifiedLocation } from '../../../utils/job-rules';
-import { DPD_RANGES, DpdRange, dpdRangeOf, inDpdRange } from '../../../utils/dpd';
+import { LOCATION_NOT_VERIFIED, PICKER_KINDS, PickerKind, defaultTypeFor, needsVerifiedLocation, targetKey } from '../../../utils/job-rules';
+import { DPD_RANGES, DpdRange, dpdRangeOf } from '../../../utils/dpd';
 import { MarkerContentCache, initials } from '../../../utils/marker-content';
 import { TASK_TYPE } from '../../../utils/tracking-labels';
 import { MapStatus } from '../../shared/map-status/map-status';
@@ -29,24 +42,36 @@ interface Px {
   x: number;
   y: number;
 }
-interface Cluster {
+/** A place on the list or the map (B5a / B5b), or a ticked one (B5c shape). */
+type AnyPlace = PickerPlace | SelectablePlace;
+/** A badge on the map: a server cluster (B5b, many places) or overlapping pins grouped here. */
+interface MapGroup {
   key: string;
   position: GeoPoint;
-  members: GeoTagPoint[];
+  count: number;
+  /** Places it holds, when grouped here (null for a server cluster). */
+  members: AnyPlace[] | null;
+  bounds: GeoBounds;
+  title: string;
 }
 
-const KIND_ORDER: Record<string, number> = { GroupCentre: 0, OdMember: 1, Member: 2 };
-const kindOrder = (k: GeoTagKind) => KIND_ORDER[k] ?? 9;
-
 const VIEW_KEY = 'qfin.tracking.placePickerView';
-/** Rows rendered in the list at once; "Select all" still covers every match. */
-const LIST_LIMIT = 300;
+/** Rows per B5a page (infinite scroll). */
+const PAGE_SIZE = 50;
+/** Above this many places in view, B5b answers clusters. */
+const MAP_MAX_POINTS = 1500;
+/** Cap of one B5c selection (Select all / in view / Draw area). */
+const SELECT_LIMIT = 2000;
+/** B5c takes at most 200 polygon points; a drawn path is thinned to this. */
+const POLYGON_MAX = 200;
 /**
- * Pins that would sit on top of each other are grouped (click a group to zoom in): within 44 px when zoomed out
- * below ZOOMED_OUT (the whole 30 km branch area), within 26 px (= touching pins) closer in, and not at street level.
+ * When B5b sends pins, pins that would sit on top of each other are grouped here (click a group to zoom in):
+ * within 44 px below ZOOMED_OUT, within 26 px (= touching pins) closer in, and never at street level.
  */
 const ZOOMED_OUT = 12;
-const CLUSTER_UNTIL_ZOOM = 17;
+const GROUP_UNTIL_ZOOM = 17;
+const SEARCH_DEBOUNCE_MS = 300;
+const MAP_DEBOUNCE_MS = 300;
 const PIN_FREE = '#64748B';
 const PIN_BLOCKED = '#CBD5E1';
 const HOME_COLOR = '#9333EA';
@@ -94,20 +119,69 @@ function readView(): PlacePickerView {
   }
 }
 
-/** Web-Mercator world pixel at zoom `z` (Google's tile maths), for grid clustering. */
+const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
+
+function toGeoBounds(b: google.maps.LatLngBounds, pad = 0): GeoBounds {
+  const ne = b.getNorthEast();
+  const sw = b.getSouthWest();
+  const dLat = (ne.lat() - sw.lat()) * pad;
+  const dLng = (ne.lng() - sw.lng()) * pad;
+  return { south: round6(sw.lat() - dLat), west: round6(sw.lng() - dLng), north: round6(ne.lat() + dLat), east: round6(ne.lng() + dLng) };
+}
+
+/** Web-Mercator world pixel at zoom `z` (Google's tile maths), for grouping pins. */
 function worldPx(p: GeoPoint, z: number): Px {
   const size = 256 * 2 ** z;
   const sin = Math.min(Math.max(Math.sin((p.lat * Math.PI) / 180), -0.9999), 0.9999);
   return { x: ((p.lng + 180) / 360) * size, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * size };
 }
 
-function padBounds(b: google.maps.LatLngBounds, f: number): google.maps.LatLngBounds {
-  const ne = b.getNorthEast();
-  const sw = b.getSouthWest();
-  const dLat = (ne.lat() - sw.lat()) * f;
-  const dLng = (ne.lng() - sw.lng()) * f;
-  return new google.maps.LatLngBounds({ lat: sw.lat() - dLat, lng: sw.lng() - dLng }, { lat: ne.lat() + dLat, lng: ne.lng() + dLng });
+function boundsOf(points: GeoPoint[]): GeoBounds {
+  return {
+    south: Math.min(...points.map((p) => p.lat)),
+    west: Math.min(...points.map((p) => p.lng)),
+    north: Math.max(...points.map((p) => p.lat)),
+    east: Math.max(...points.map((p) => p.lng)),
+  };
 }
+
+/** Greedy grouping by on-screen distance: any pin closer than `radius` px to a group's first pin joins it. */
+function groupOverlapping(places: AnyPlace[], z: number): { singles: AnyPlace[]; groups: AnyPlace[][] } {
+  if (z >= GROUP_UNTIL_ZOOM) return { singles: places, groups: [] };
+  const radius = z < ZOOMED_OUT ? 44 : 26;
+  const px = places.map((p) => worldPx(p.location, z));
+  const grid = new Map<string, number[]>();
+  px.forEach((w, i) => {
+    const key = `${Math.floor(w.x / radius)}:${Math.floor(w.y / radius)}`;
+    const cell = grid.get(key);
+    if (cell) cell.push(i);
+    else grid.set(key, [i]);
+  });
+  const taken = new Uint8Array(places.length);
+  const singles: AnyPlace[] = [];
+  const groups: AnyPlace[][] = [];
+  places.forEach((p, i) => {
+    if (taken[i]) return;
+    taken[i] = 1;
+    const members = [p];
+    const cx = Math.floor(px[i].x / radius);
+    const cy = Math.floor(px[i].y / radius);
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (const j of grid.get(`${cx + dx}:${cy + dy}`) ?? []) {
+          if (taken[j] || Math.hypot(px[j].x - px[i].x, px[j].y - px[i].y) >= radius) continue;
+          taken[j] = 1;
+          members.push(places[j]);
+        }
+      }
+    }
+    if (members.length === 1) singles.push(p);
+    else groups.push(members);
+  });
+  return { singles, groups };
+}
+
+const inBounds = (p: GeoPoint, b: GeoBounds) => p.lat >= b.south && p.lat <= b.north && p.lng >= b.west && p.lng <= b.east;
 
 /** Ray casting, in screen pixels. */
 function insidePolygon(x: number, y: number, poly: Px[]): boolean {
@@ -120,16 +194,49 @@ function insidePolygon(x: number, y: number, poly: Px[]): boolean {
   return inside;
 }
 
+function whoText(list: PlacePendingWith[]): string {
+  const names = list.slice(0, 2).map((p) => `${p.assigneeName} (${p.jobCode})`).join(', ');
+  return names + (list.length > 2 ? ` +${list.length - 2} more` : '');
+}
+
+/** The server's availability as a short phrase ("already pending with …", "also pending with …"), or null when Available. */
+export function availabilityText(a: PlaceAvailability | null | undefined): string | null {
+  if (!a) return null;
+  switch (a.reason) {
+    case 'LocationNotVerified':
+      return LOCATION_NOT_VERIFIED;
+    case 'AlreadyInJob':
+      return 'already pending in this job';
+    case 'PendingWithAssignee': {
+      const p = a.pendingWith[0];
+      return p ? `already pending with ${p.assigneeName} in ${p.jobCode}` : 'already pending with this person';
+    }
+    case 'PendingWithOthers':
+      return a.pendingWith.length ? `also pending with ${whoText(a.pendingWith)}` : 'also pending with someone else';
+    default:
+      return a.state === 'Blocked' ? 'not available' : null;
+  }
+}
+
+/** What the picker keeps for a ticked place (enough to build its task). */
+export function toSelectable(p: AnyPlace): SelectablePlace {
+  return { id: p.id, kind: p.kind, refId: p.refId, name: p.name, refCode: p.refCode, location: p.location, taskLocationMatchInMeters: p.taskLocationMatchInMeters, availability: p.availability };
+}
+
 /**
- * Picks the task points of one branch: every geo-tagged group, member and OD member, from a checklist or the map.
+ * Picks the task points of one branch: geo-tagged groups, members and OD members, from a checklist or the map.
  * The task type follows from the place (group → Group Visit, member → Member Visit, OD member → OD Follow-up).
- * Both views share the same selection, filtered by kind (and by days past due for OD).
  *
- * Map: click pins, "Select in view", or draw around an area to add / remove. Large branches are clustered.
- * Clicking empty ground drops a field point for lead sourcing or a survey. "Trip estimate" routes a round trip
- * from the branch through the selection (two-wheeler, best order). The assignee's pending tasks and home are shown for context.
- * Places that cannot take the task (already in the list, or pending in an overlapping job) are shown but locked.
- * Groups, members and OD members whose location is not verified get a "Location Not Verified" badge and are locked too.
+ * Everything heavy runs on the server (1 Dec 2026), with one filter body for all three calls:
+ *  - list: B5a `v2/geo-tags/points/search`, 50 rows a page with infinite scroll, plus the counts behind the chips;
+ *  - map: B5b `geo-tags/points/map`, pins or server clusters for the visible area, reloaded when the map stops moving;
+ *  - selecting many: B5c `geo-tags/points/select` for "Select all", "Select in view" and "Draw area".
+ * Availability (rule 3.2.3: same person + overlapping job → locked; someone else → warning; location not verified →
+ * locked) comes with each place from the server. Places already in the task list being built are locked here too.
+ *
+ * The selection keeps each ticked place's details, so it survives paging, filtering and switching views.
+ * Clicking empty ground on the map drops a field point for lead sourcing or a survey. "Trip estimate" routes a round
+ * trip from the branch through the selection. The assignee's pending tasks and home are shown for context.
  */
 @Component({
   selector: 'qfin-place-multi-select',
@@ -138,41 +245,39 @@ function insidePolygon(x: number, y: number, poly: Px[]): boolean {
 })
 export class PlaceMultiSelect implements OnDestroy {
   readonly maps = inject(MapsLoaderService);
+  private readonly api = inject(PlacePickerService);
+  private readonly routing = inject(RoutingService);
   private readonly pins = new MarkerContentCache();
   private readonly clusterCache = new Map<string, HTMLElement>();
 
-  /** Geo-tagged groups, members and OD members of the chosen branch. */
-  readonly places = input<GeoTagPoint[]>([]);
-  /** Place id → why it cannot be selected (from the parent: duplicates, overlapping jobs…). */
-  readonly blockedBy = input<Map<string, string>>(new Map(), { alias: 'blocked' });
-  /** Place id → "also pending with …" (from the parent). Still selectable; shown with a warning. */
-  readonly warned = input<Map<string, string>>(new Map());
-  readonly loading = input(false);
-  /** Per kind: places in the branch that have no geo-tag yet (cannot get a task). */
-  readonly untaggedByKind = input<Partial<Record<GeoTagKind, number>>>({});
   readonly branch = input<TrackingBranch | null>(null);
+  /** The job being built: its assignee and dates ([start, end], yyyy-MM-dd) decide each place's availability. */
+  readonly assigneeId = input<string | null>(null);
+  readonly window = input<[string, string] | null>(null);
+  /** Add tasks: the job, so places already in it come back locked. */
+  readonly jobId = input<string | null>(null);
+  /** `targetKey`s of tasks already in the list being built (locked here, the server does not know them yet). */
+  readonly takenKeys = input<ReadonlySet<string>>(new Set());
   /** Context: who will do the work, where they live and what they already have pending. */
   readonly assigneeName = input<string | null>(null);
   readonly assigneeHome = input<GeoPoint | null>(null);
   readonly assigneeTasks = input<JobTaskPoint[]>([]);
   /** Lead sourcing / survey points already added, shown on the map. */
   readonly fieldPoints = input<FieldPointMarker[]>([]);
-  /** Selected place ids (two-way). */
-  readonly selectedIds = model<string[]>([]);
+  /** Ticked places (two-way), with what is needed to make their tasks. */
+  readonly selected = model<SelectablePlace[]>([]);
   /** A field point confirmed on the map. */
   readonly addFieldPoint = output<FieldPointDraft>();
 
-  private readonly routing = inject(RoutingService);
-
   readonly view = signal<PlacePickerView>(readView());
-  readonly filter = signal('');
+  /** The search box as typed; `searchQuery` follows it after a short pause. */
+  readonly searchText = signal('');
+  private readonly searchQuery = signal('');
+  private searchTimer?: ReturnType<typeof setTimeout>;
   /** OD members' days-past-due range; null = all. */
   readonly dpdRange = signal<DpdRange | null>(null);
   readonly hiddenKinds = signal<ReadonlySet<PickerKind>>(new Set());
-  /**
-   * Only places mapped to this Credit Officer; null = all. Filter only: the mapping does not limit who can be given
-   * a task there (anyone's point can be assigned to others).
-   */
+  /** Only places mapped to this Credit Officer; null = all. Filter only: anyone's place can be given to anyone. */
   readonly creditOfficerId = signal<string | null>(null);
   readonly showAssignee = signal(true);
   /** Map legend; collapsed by default so it never hides pins. */
@@ -180,7 +285,6 @@ export class PlaceMultiSelect implements OnDestroy {
   readonly note = signal<string | null>(null);
   private noteTimer?: ReturnType<typeof setTimeout>;
 
-  readonly LIST_LIMIT = LIST_LIMIT;
   readonly PIN_FREE = PIN_FREE;
   readonly PIN_BLOCKED = PIN_BLOCKED;
   readonly HOME_COLOR = HOME_COLOR;
@@ -190,10 +294,79 @@ export class PlaceMultiSelect implements OnDestroy {
   readonly KIND_STYLE = KIND_STYLE;
   readonly PICKER_KINDS = PICKER_KINDS;
   readonly TRIP_COLOR = TRIP_COLOR;
+  readonly SELECT_LIMIT = SELECT_LIMIT;
   readonly TRAVEL_MODE_LABEL = TRAVEL_MODE_LABEL;
   readonly formatDuration = formatDuration;
   readonly formatCoords = formatCoords;
   readonly fieldTypes: FieldPointType[] = ['LeadSourcing', 'Survey'];
+
+  // ---------- Filter body (B5a, B5b and B5c) ----------
+
+  readonly visibleKinds = computed(() => PICKER_KINDS.filter((k) => !this.hiddenKinds().has(k)));
+  /** The shared filter body; null until a branch is chosen. `kinds: []` = every kind switched off (nothing to load). */
+  readonly filterBody = computed<GeoTagPointFilter | null>(() => {
+    const b = this.branch();
+    if (!b) return null;
+    const kinds = this.visibleKinds();
+    const w = this.window();
+    return {
+      organizationUnitId: b.id,
+      kinds: [...kinds],
+      searchText: this.searchQuery() || null,
+      creditOfficerId: this.creditOfficerId(),
+      groupId: null,
+      dpdRange: kinds.includes('OdMember') ? this.dpdRange() : null,
+      verification: 'All',
+      availability: 'All',
+      assigneeId: this.assigneeId(),
+      startDate: w?.[0] ?? null,
+      endDate: w?.[1] ?? null,
+      jobId: this.jobId(),
+    };
+  });
+
+  // ---------- List (B5a) ----------
+
+  readonly items = signal<PickerPlace[]>([]);
+  readonly total = signal(0);
+  readonly summary = signal<GeoTagPointSummary | null>(null);
+  readonly listLoading = signal(false);
+  readonly listError = signal<string | null>(null);
+  private pageIndex = 0;
+  private listSub?: Subscription;
+  readonly hasMore = computed(() => this.items().length < this.total());
+
+  readonly kindCount = (k: PickerKind) => this.summary()?.countByKind[k] ?? 0;
+  readonly dpdCount = (r: DpdRange) => this.summary()?.countByDpdRange[r] ?? 0;
+  readonly untaggedTotal = computed(() => PICKER_KINDS.reduce((s, k) => s + (this.summary()?.untaggedByKind[k] ?? 0), 0));
+  readonly untaggedText = computed(() =>
+    PICKER_KINDS.filter((k) => this.summary()?.untaggedByKind[k])
+      .map((k) => `${this.summary()!.untaggedByKind[k]} ${KIND_STYLE[k].label.toLowerCase()}`)
+      .join(', '),
+  );
+  /** Credit Officers mapped to the branch's places (facet: ignores the CO filter itself), by name. */
+  readonly creditOfficerOptions = computed(() => [...(this.summary()?.creditOfficers ?? [])].sort((a, b) => a.name.localeCompare(b.name)));
+  /** OD members are shown, so the days-past-due filter applies. */
+  readonly hasDpd = computed(() => !this.hiddenKinds().has('OdMember') && this.kindCount('OdMember') > 0);
+  /** Header counts for the current filters (server facets: they ignore the availability and verification filters). */
+  readonly selectableTotal = computed(() => {
+    const s = this.summary()?.countByState;
+    return (s?.Available ?? 0) + (s?.Warned ?? 0);
+  });
+  readonly warnedTotal = computed(() => this.summary()?.countByState.Warned ?? 0);
+  readonly notVerifiedTotal = computed(() => this.summary()?.notVerifiedCount ?? 0);
+  readonly unavailableTotal = computed(() => Math.max(0, (this.summary()?.countByState.Blocked ?? 0) - this.notVerifiedTotal()));
+  readonly nothingInBranch = computed(() => {
+    const s = this.summary();
+    return !!s && PICKER_KINDS.every((k) => !s.countByKind[k]);
+  });
+
+  // ---------- Selection ----------
+
+  readonly selectedIds = computed(() => new Set(this.selected().map((p) => p.id)));
+  /** Places already made into tasks in the list being built (the server still counts them as available). */
+  readonly inListCount = computed(() => [...this.takenKeys()].filter((k) => /\|(GroupCentre|Member|OdMember):/.test(k)).length);
+  readonly selecting = signal(false);
 
   // ---------- Field point (lead sourcing / survey) ----------
   readonly draft = signal<GeoPoint | null>(null);
@@ -237,7 +410,7 @@ export class PlaceMultiSelect implements OnDestroy {
     const t = this.trip();
     if (!t) return null;
     const sel = this.selectedIds();
-    return sel.length === t.ids.length && sel.every((id) => t.ids.includes(id)) ? t : null;
+    return sel.size === t.ids.length && t.ids.every((id) => sel.has(id)) ? t : null;
   });
   /** Place id → visiting order (1-based) in the trip estimate. */
   readonly tripSeq = computed(() => {
@@ -248,10 +421,19 @@ export class PlaceMultiSelect implements OnDestroy {
   });
   readonly tripLine = computed<google.maps.PolylineOptions>(() => ({ strokeColor: TRIP_COLOR, strokeOpacity: 0.85, strokeWeight: 5, clickable: false }));
 
+  // ---------- Map (B5b) ----------
+
   readonly gmap = signal<google.maps.Map | null>(null);
   private overlay: google.maps.OverlayView | null = null;
-  private readonly bounds = signal<google.maps.LatLngBounds | null>(null);
-  private readonly zoom = signal(13);
+  /** The exact visible area (Select in view), and the padded area + zoom asked of B5b. */
+  readonly viewBounds = signal<GeoBounds | null>(null);
+  private readonly viewport = signal<{ bounds: GeoBounds; zoom: number } | null>(null);
+  private viewportKey = '';
+  readonly mapData = signal<GeoTagPointMapResponse | null>(null);
+  readonly mapLoading = signal(false);
+  readonly mapError = signal<string | null>(null);
+  private mapSub?: Subscription;
+  private mapTimer?: ReturnType<typeof setTimeout>;
 
   readonly drawMode = signal<DrawMode | null>(null);
   readonly drawPath = signal<Px[]>([]);
@@ -279,181 +461,85 @@ export class PlaceMultiSelect implements OnDestroy {
     clickable: false,
   };
 
-  // ---------- Selection & filters ----------
-
-  readonly selectedSet = computed(() => new Set(this.selectedIds()));
   /**
-   * Place id → why it cannot be selected: the parent's reasons, plus groups / members / OD members whose location
-   * is not verified (enforced here too, so no caller can offer them).
+   * What the map draws. B5b pins (plus every ticked place, so a selection stays visible) are grouped here when they
+   * would overlap; B5b clusters (a large area) are drawn as they come, with the ticked places on top.
    */
-  readonly blocked = computed(() => {
-    const map = new Map(this.blockedBy());
-    this.places().forEach((p) => {
-      if (this.isUnverified(p)) map.set(p.id, LOCATION_NOT_VERIFIED);
+  private readonly layout = computed(() => {
+    const data = this.mapData();
+    const z = this.viewport()?.zoom ?? 13;
+    const byId = new Map<string, AnyPlace>();
+    (data?.points ?? []).forEach((p) => byId.set(p.id, p));
+    this.selected().forEach((p) => {
+      if (!byId.has(p.id)) byId.set(p.id, p);
     });
-    return map;
-  });
-  readonly kindCounts = computed(() => {
-    const counts: Record<PickerKind, number> = { GroupCentre: 0, Member: 0, OdMember: 0 };
-    this.places().forEach((p) => {
-      if (p.kind in counts) counts[p.kind as PickerKind]++;
-    });
-    return counts;
-  });
-  readonly untaggedTotal = computed(() => PICKER_KINDS.reduce((s, k) => s + (this.untaggedByKind()[k] ?? 0), 0));
-  readonly untaggedText = computed(() =>
-    PICKER_KINDS.filter((k) => this.untaggedByKind()[k])
-      .map((k) => `${this.untaggedByKind()[k]} ${KIND_STYLE[k].label.toLowerCase()}`)
-      .join(', '),
-  );
-  /** Credit Officers mapped to the branch's places, with how many places each has. */
-  readonly creditOfficerOptions = computed(() => {
-    const byId = new Map<string, { id: string; name: string; count: number }>();
-    this.places().forEach((p) => {
-      if (!p.creditOfficerId) return;
-      const o = byId.get(p.creditOfficerId);
-      if (o) o.count++;
-      else byId.set(p.creditOfficerId, { id: p.creditOfficerId, name: p.creditOfficerName ?? 'Credit Officer', count: 1 });
-    });
-    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
-  });
-  /** The chosen Credit Officer, while they still have places here (switching branch clears it). */
-  readonly activeCreditOfficer = computed(() => {
-    const id = this.creditOfficerId();
-    return id && this.creditOfficerOptions().some((o) => o.id === id) ? id : null;
-  });
-  /** OD members are shown, so the days-past-due filter applies. */
-  readonly hasDpd = computed(() => !this.hiddenKinds().has('OdMember') && this.kindCounts().OdMember > 0);
-  /** Places after the kind and DPD filters: what the list, the map and the bulk actions work on. */
-  readonly visible = computed(() => {
-    const hidden = this.hiddenKinds();
-    const range = this.dpdRange();
-    const co = this.activeCreditOfficer();
-    return this.places().filter(
-      (p) => !hidden.has(p.kind as PickerKind) && (p.kind !== 'OdMember' || inDpdRange(p.dpd, range)) && (!co || p.creditOfficerId === co),
-    );
-  });
-  readonly available = computed(() => this.visible().filter((p) => !this.blocked().has(p.id)));
-  /** Shown places whose location is not verified (counted apart from the other unavailable places). */
-  readonly unverifiedVisible = computed(() => this.visible().filter((p) => this.isUnverified(p)).length);
-  readonly blockedVisible = computed(() => this.visible().length - this.available().length - this.unverifiedVisible());
-  readonly warnedVisible = computed(() => this.available().filter((p) => this.warned().has(p.id)).length);
-  /** Selected places hidden by the filters (still selected). */
-  readonly hiddenSelected = computed(() => {
-    const vis = new Set(this.visible().map((p) => p.id));
-    return this.selectedIds().filter((id) => !vis.has(id)).length;
+    const all = [...byId.values()];
+    if (data?.mode === 'Clusters') {
+      const sel = this.selectedIds();
+      return { singles: all.filter((p) => sel.has(p.id)), groups: [] as AnyPlace[][], server: data.clusters };
+    }
+    return { ...groupOverlapping(all, z), server: [] as GeoTagPointCluster[] };
   });
 
-  private readonly ordered = computed(() =>
-    [...this.visible()].sort((a, b) => kindOrder(a.kind) - kindOrder(b.kind) || (b.dpd ?? 0) - (a.dpd ?? 0) || a.name.localeCompare(b.name)),
-  );
-  readonly filtered = computed(() => {
-    const q = this.filter().trim().toLowerCase();
-    if (!q) return this.ordered();
-    return this.ordered().filter(
-      (p) => [p.name, p.refCode, p.address, p.groupName, p.creditOfficerName].some((v) => (v ?? '').toLowerCase().includes(q)),
-    );
-  });
-  readonly shown = computed(() => this.filtered().slice(0, LIST_LIMIT));
-  readonly filteredAvailable = computed(() => this.filtered().filter((p) => !this.blocked().has(p.id)));
-  readonly allFilteredSelected = computed(() => {
-    const list = this.filteredAvailable();
-    const sel = this.selectedSet();
-    return list.length > 0 && list.every((p) => sel.has(p.id));
-  });
-  readonly someFilteredSelected = computed(() => !this.allFilteredSelected() && this.filteredAvailable().some((p) => this.selectedSet().has(p.id)));
-
-  /** Available, not yet selected places inside the current map view. */
-  readonly inViewIds = computed(() => {
-    const b = this.bounds();
-    if (!b) return [];
-    const sel = this.selectedSet();
-    return this.available()
-      .filter((p) => !sel.has(p.id) && b.contains(p.location))
-      .map((p) => p.id);
-  });
-
-  // ---------- Map markers ----------
-
-  /** Places near the view, grouped into clusters when the branch is large and the map is zoomed out. */
-  private readonly mapItems = computed(() => {
-    const pts = this.visible();
-    const b = this.bounds();
-    const z = this.zoom();
-    const near = b ? padBounds(b, 0.25) : null;
-    const inView = near ? pts.filter((p) => near.contains(p.location)) : pts;
-    if (z >= CLUSTER_UNTIL_ZOOM) return { singles: inView, clusters: [] as Cluster[] };
-    // Greedy grouping by on-screen distance: any pin closer than `radius` px to a group's first pin joins it.
-    const radius = z < ZOOMED_OUT ? 44 : 26;
-    const px = inView.map((p) => worldPx(p.location, z));
-    const grid = new Map<string, number[]>();
-    px.forEach((w, i) => {
-      const key = `${Math.floor(w.x / radius)}:${Math.floor(w.y / radius)}`;
-      const cell = grid.get(key);
-      if (cell) cell.push(i);
-      else grid.set(key, [i]);
-    });
-    const taken = new Uint8Array(inView.length);
-    const singles: GeoTagPoint[] = [];
-    const clusters: Cluster[] = [];
-    inView.forEach((p, i) => {
-      if (taken[i]) return;
-      taken[i] = 1;
-      const members = [p];
-      const cx = Math.floor(px[i].x / radius);
-      const cy = Math.floor(px[i].y / radius);
-      for (let dx = -1; dx <= 1; dx++) {
-        for (let dy = -1; dy <= 1; dy++) {
-          for (const j of grid.get(`${cx + dx}:${cy + dy}`) ?? []) {
-            if (taken[j] || Math.hypot(px[j].x - px[i].x, px[j].y - px[i].y) >= radius) continue;
-            taken[j] = 1;
-            members.push(inView[j]);
-          }
-        }
-      }
-      if (members.length === 1) singles.push(p);
-      // Drawn on the seed pin (not the centroid): seeds are at least `radius` apart, so badges and pins never overlap.
-      else clusters.push({ key: `${p.id}:${members.length}`, members, position: p.location });
-    });
-    return { singles, clusters };
-  });
-
+  /** Pins: single places (not grouped). */
   readonly markers = computed(() => {
-    const sel = this.selectedSet();
-    const blocked = this.blocked();
+    const sel = this.selectedIds();
     const seq = this.tripSeq();
-    return this.mapItems().singles.map((p) => {
-      const style = KIND_STYLE[p.kind as PickerKind] ?? KIND_STYLE.GroupCentre;
-      const why = blocked.get(p.id) ?? null;
+    return this.layout().singles.map((p) => {
+      const style = this.kindStyle(p.kind);
+      const why = this.blockedReason(p);
       const on = sel.has(p.id);
-      const color = p.dpd != null ? dpdRangeOf(p.dpd).color : style.color;
+      const dpd = 'dpd' in p ? p.dpd : null;
+      const color = dpd != null ? dpdRangeOf(dpd).color : style.color;
       const n = seq.get(p.id);
       const content = why
         ? this.pins.iconPin(p.id, style.icon, PIN_BLOCKED, { small: true })
         : on
           ? this.pins.iconPin(p.id, style.icon, color, { selected: true, label: n ? String(n) : null })
           : this.pins.iconPin(p.id, style.icon, color, { small: true, outline: true });
-      const extra = (p.dpd != null ? ` · ${p.dpd} DPD · ₹${this.money(p.overdueAmount)}` : '') + (p.creditOfficerName ? ` · CO: ${p.creditOfficerName}` : '');
-      const warn = this.warned().get(p.id);
+      const co = 'creditOfficerName' in p && p.creditOfficerName ? ` · CO: ${p.creditOfficerName}` : '';
+      const extra = (dpd != null ? ` · ${dpd} DPD · ₹${this.money('overdueAmount' in p ? p.overdueAmount : null)}` : '') + co;
+      const warn = this.warnText(p);
       const state = (why ? ` · ${why}` : on ? `${n ? ` · stop ${n}` : ''} · selected (click to remove)` : ' · click to select') + (!why && warn ? ` · ⚠ ${warn}` : '');
-      return { id: p.id, position: p.location, title: `${style.becomes}: ${p.name} · ${p.refCode}${extra}${state}`, content, z: on ? 300 : why ? 50 : 100 };
+      return { id: p.id, place: p, position: p.location, title: `${style.becomes}: ${p.name} · ${p.refCode}${extra}${state}`, content, z: on ? 300 : why ? 50 : 100 };
     });
   });
 
+  /** Group badges: server clusters, or overlapping pins grouped here (ring = selected share of their available places). */
   readonly clusterMarkers = computed(() => {
-    const sel = this.selectedSet();
-    const blocked = this.blocked();
-    const color = '#16C784';
-    return this.mapItems().clusters.map((c) => {
-      const open = c.members.filter((p) => !blocked.has(p.id));
-      const chosen = open.filter((p) => sel.has(p.id)).length;
-      const od = c.members.filter((p) => p.dpd != null);
-      const worst = od.length ? Math.max(...od.map((p) => p.dpd ?? 0)) : null;
-      const base = PIN_FREE;
-      const content = this.clusterEl(c.key, c.members.length, open.length ? chosen / open.length : 0, base, color);
-      const title = `${c.members.length} places · ${chosen} selected${worst != null ? ` · OD up to ${worst} DPD` : ''} · click to zoom in`;
-      return { key: c.key, position: c.position, title, content, cluster: c };
+    const { groups, server } = this.layout();
+    const sel = this.selectedIds();
+    const fromServer = server.map((c) => {
+      const kinds = PICKER_KINDS.filter((k) => c.countByKind[k])
+        .map((k) => `${c.countByKind[k]} ${KIND_STYLE[k].label.toLowerCase()}`)
+        .join(', ');
+      return { key: `s:${c.key}`, position: c.position, count: c.count, share: 0, members: null, bounds: c.bounds, title: `${c.count} places (${kinds}) · ${c.selectableCount} available · click to zoom in` } satisfies MapGroup & { share: number };
     });
+    const local = groups.map((members) => {
+      const open = members.filter((p) => !this.blockedReason(p) || sel.has(p.id));
+      const chosen = open.filter((p) => sel.has(p.id)).length;
+      const dpds = members.map((p) => ('dpd' in p ? p.dpd : null)).filter((d): d is number => d != null);
+      const worst = dpds.length ? Math.max(...dpds) : null;
+      return {
+        key: `g:${members[0].id}:${members.length}`,
+        position: members[0].location, // on the seed pin: seeds are at least `radius` apart, so badges and pins never overlap
+        count: members.length,
+        share: open.length ? chosen / open.length : 0,
+        members,
+        bounds: boundsOf(members.map((p) => p.location)),
+        title: `${members.length} places · ${chosen} selected${worst != null ? ` · OD up to ${worst} DPD` : ''} · click to zoom in`,
+      } satisfies MapGroup & { share: number };
+    });
+    return [...fromServer, ...local].map((g) => ({ ...g, content: this.clusterEl(g.key, g.count, g.share, PIN_FREE, '#16C784'), cluster: g }));
+  });
+
+  /** Not-yet-ticked available places in the exact view: known when B5b sent pins; null when it sent clusters. */
+  readonly inViewCount = computed(() => {
+    const data = this.mapData();
+    const b = this.viewBounds();
+    if (!data || !b || data.mode !== 'Points') return null;
+    const sel = this.selectedIds();
+    return data.points.filter((p) => inBounds(p.location, b) && !sel.has(p.id) && !this.blockedReason(p)).length;
   });
 
   readonly assigneeMarkers = computed(() =>
@@ -472,20 +558,146 @@ export class PlaceMultiSelect implements OnDestroy {
     return { position: home, content: this.pins.badge('__home', initials(this.assigneeName()), HOME_COLOR), title: `${this.assigneeName() ?? 'Assignee'}'s home` };
   });
 
+  private contextKey = '';
+  private branchKey = '';
+
   constructor() {
     this.maps.load().catch(() => undefined);
-    // Frame the places whenever the map opens or the list of places changes (branch / kind switched).
+
+    // A new branch: start from clean filters.
+    effect(() => {
+      const id = this.branch()?.id ?? '';
+      untracked(() => {
+        if (id !== this.branchKey && this.branchKey) {
+          this.creditOfficerId.set(null);
+          this.dpdRange.set(null);
+          this.searchText.set('');
+          this.searchQuery.set('');
+          this.summary.set(null);
+        }
+        this.branchKey = id;
+      });
+    });
+
+    // Another branch, assignee, dates or job changes what is available: start the selection again.
+    effect(() => {
+      const key = [this.branch()?.id, this.assigneeId(), this.window()?.join('~'), this.jobId()].join('|');
+      untracked(() => {
+        if (this.contextKey && key !== this.contextKey && this.selected().length) {
+          this.selected.set([]);
+          this.flash('Selection cleared: availability changed.');
+        }
+        this.contextKey = key;
+      });
+    });
+
+    // The list (and the counts) follow the filters.
+    effect(() => {
+      const f = this.filterBody();
+      untracked(() => this.reloadList(f));
+    });
+
+    // The map follows the filters and the visible area, once it stops moving.
+    effect(() => {
+      const f = this.filterBody();
+      const vp = this.viewport();
+      const open = this.view() === 'map';
+      untracked(() => {
+        clearTimeout(this.mapTimer);
+        if (!open || !f || !vp) return;
+        if (!f.kinds.length) {
+          this.mapSub?.unsubscribe();
+          this.mapData.set(null);
+          return;
+        }
+        this.mapTimer = setTimeout(() => this.loadMap(f, vp), MAP_DEBOUNCE_MS);
+      });
+    });
+
+    // Frame the branch area whenever the map opens or the branch changes.
     effect(() => {
       const map = this.gmap();
-      const places = this.places();
-      if (map) untracked(() => this.fit(map, places));
+      this.branch();
+      if (map) untracked(() => this.fit(map));
     });
   }
 
   ngOnDestroy() {
     clearTimeout(this.noteTimer);
+    clearTimeout(this.searchTimer);
+    clearTimeout(this.mapTimer);
+    this.listSub?.unsubscribe();
+    this.mapSub?.unsubscribe();
     this.overlay?.setMap(null);
   }
+
+  // ---------- Loading ----------
+
+  private reloadList(f: GeoTagPointFilter | null) {
+    this.listSub?.unsubscribe();
+    this.listError.set(null);
+    this.pageIndex = 0;
+    if (!f || !f.kinds.length) {
+      this.items.set([]);
+      this.total.set(0);
+      this.listLoading.set(false);
+      return;
+    }
+    this.loadPage(f, 0, true);
+  }
+
+  private loadPage(f: GeoTagPointFilter, pageIndex: number, includeSummary: boolean) {
+    this.listLoading.set(true);
+    this.listSub = this.api
+      .search({ ...f, pageIndex, pageSize: PAGE_SIZE, sortOn: 'default', sortDirection: 'asc', includeSummary })
+      .subscribe({
+        next: (r) => {
+          this.pageIndex = pageIndex;
+          this.items.set(pageIndex === 0 ? r.items : [...this.items(), ...r.items]);
+          this.total.set(r.totalRecords);
+          if (includeSummary && r.summary) this.summary.set(r.summary);
+          this.listLoading.set(false);
+        },
+        error: () => {
+          this.listLoading.set(false);
+          this.listError.set('Places could not be loaded. Try again.');
+        },
+      });
+  }
+
+  loadMore() {
+    const f = this.filterBody();
+    if (!f || this.listLoading() || !this.hasMore()) return;
+    this.loadPage(f, this.pageIndex + 1, false);
+  }
+
+  retryList() {
+    this.reloadList(this.filterBody());
+  }
+
+  onListScroll(e: Event) {
+    const el = e.target as HTMLElement;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 120) this.loadMore();
+  }
+
+  private loadMap(f: GeoTagPointFilter, vp: { bounds: GeoBounds; zoom: number }) {
+    this.mapSub?.unsubscribe();
+    this.mapLoading.set(true);
+    this.mapError.set(null);
+    this.mapSub = this.api.map({ ...f, bounds: vp.bounds, zoom: vp.zoom, maxPoints: MAP_MAX_POINTS }).subscribe({
+      next: (r) => {
+        this.clusterCache.clear();
+        this.mapData.set(r);
+        this.mapLoading.set(false);
+      },
+      error: () => {
+        this.mapLoading.set(false);
+        this.mapError.set('Map places could not be loaded.');
+      },
+    });
+  }
+
+  // ---------- Filters ----------
 
   setView(view: PlacePickerView) {
     this.view.set(view);
@@ -496,7 +708,11 @@ export class PlaceMultiSelect implements OnDestroy {
       this.overlay?.setMap(null);
       this.overlay = null;
       this.gmap.set(null);
-      this.bounds.set(null);
+      this.viewBounds.set(null);
+      this.viewport.set(null);
+      this.viewportKey = '';
+      this.mapSub?.unsubscribe();
+      this.mapData.set(null);
     }
     try {
       localStorage.setItem(VIEW_KEY, view);
@@ -505,21 +721,13 @@ export class PlaceMultiSelect implements OnDestroy {
     }
   }
 
-  isSelected(id: string) {
-    return this.selectedSet().has(id);
-  }
-
-  dpdColor(dpd: number) {
-    return dpdRangeOf(dpd).color;
-  }
-
-  /** A group, member or OD member whose location is not verified yet: badge, and not selectable. */
-  isUnverified(p: GeoTagPoint) {
-    return needsVerifiedLocation(p.kind) && !p.verified;
-  }
-
-  money(n: number | null) {
-    return (n ?? 0).toLocaleString('en-IN');
+  onSearchInput(value: string) {
+    this.searchText.set(value);
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => {
+      const q = value.trim();
+      this.searchQuery.set(q.length >= 2 ? q : '');
+    }, SEARCH_DEBOUNCE_MS);
   }
 
   toggleKind(kind: PickerKind) {
@@ -535,31 +743,110 @@ export class PlaceMultiSelect implements OnDestroy {
     return KIND_STYLE[kind as PickerKind] ?? KIND_STYLE.GroupCentre;
   }
 
+  dpdColor(dpd: number) {
+    return dpdRangeOf(dpd).color;
+  }
+
+  money(n: number | null | undefined) {
+    return (n ?? 0).toLocaleString('en-IN');
+  }
+
+  // ---------- Availability ----------
+
+  /** Already in the task list being built (the server cannot know that yet). */
+  private takenInList(p: AnyPlace): boolean {
+    const keys = this.takenKeys();
+    if (!keys.size || !needsKey(p.kind)) return false;
+    return keys.has(targetKey(defaultTypeFor(p.kind as PickerKind), { kind: p.kind, originRefId: p.refId, targetLocation: p.location } as TaskTarget));
+  }
+
+  /** Why the place cannot be ticked, or null. */
+  blockedReason(p: AnyPlace): string | null {
+    if (this.takenInList(p)) return 'already in this list';
+    if (this.isUnverified(p)) return LOCATION_NOT_VERIFIED;
+    return p.availability?.state === 'Blocked' ? availabilityText(p.availability) : null;
+  }
+
+  /** "Also pending with …": can still be ticked. */
+  warnText(p: AnyPlace): string | null {
+    return p.availability?.state === 'Warned' ? availabilityText(p.availability) : null;
+  }
+
+  /** A group, member or OD member whose location is not verified yet: badge, and not selectable. */
+  isUnverified(p: AnyPlace): boolean {
+    return p.availability?.reason === 'LocationNotVerified' || ('verified' in p && needsVerifiedLocation(p.kind) && !p.verified);
+  }
+
+  // ---------- Selection ----------
+
+  isSelected(id: string) {
+    return this.selectedIds().has(id);
+  }
+
+  toggle(p: AnyPlace) {
+    if (this.isSelected(p.id)) {
+      this.selected.update((list) => list.filter((x) => x.id !== p.id));
+      return;
+    }
+    if (this.blockedReason(p)) return;
+    this.selected.update((list) => [...list, toSelectable(p)]);
+  }
+
   /** Pin click on the map (also stops the same click from dropping a field point). */
-  onPinClick(id: string | null) {
+  onPinClick(p: AnyPlace | null) {
     this.markerClickedAt = Date.now();
-    if (id) this.toggle(id);
+    if (p) this.toggle(p);
   }
 
-  toggle(id: string) {
-    if (this.blocked().has(id)) return;
-    this.selectedIds.update((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  /** Adds the selectable, not yet ticked places; returns how many were added. */
+  private addPlaces(list: SelectablePlace[]): number {
+    const have = this.selectedIds();
+    const fresh = list.filter((p) => !have.has(p.id) && !this.blockedReason(p));
+    if (fresh.length) this.selected.update((cur) => [...cur, ...fresh]);
+    return fresh.length;
   }
 
-  toggleAllFiltered(checked: boolean) {
-    const ids = this.filteredAvailable().map((p) => p.id);
-    if (checked) this.addIds(ids);
-    else this.removeIds(ids);
-  }
-
-  selectInView() {
-    const ids = this.inViewIds();
-    this.addIds(ids);
-    this.flash(`${ids.length} added from the map view.`);
+  private removeIds(ids: string[]) {
+    if (!ids.length) return;
+    const drop = new Set(ids);
+    this.selected.update((list) => list.filter((x) => !drop.has(x.id)));
   }
 
   clear() {
-    this.selectedIds.set([]);
+    this.selected.set([]);
+  }
+
+  /** B5c with the current filters and an optional area; adds what comes back. */
+  private selectFromServer(area: { bounds?: GeoBounds; polygon?: GeoPoint[] }, what: string) {
+    const f = this.filterBody();
+    if (!f || !f.kinds.length || this.selecting()) return;
+    this.selecting.set(true);
+    this.api.select({ ...f, availability: 'Selectable', ...area, limit: SELECT_LIMIT }).subscribe({
+      next: (r) => {
+        this.selecting.set(false);
+        const added = this.addPlaces(r.items);
+        const skipped = r.items.length - added;
+        let text = `${added} added ${what}`;
+        if (skipped) text += ` · ${skipped} already selected or in the list`;
+        if (r.truncated) text += ` · only the first ${SELECT_LIMIT.toLocaleString('en-IN')} of ${r.total.toLocaleString('en-IN')}: narrow the filters for the rest`;
+        this.flash(`${text}.`, r.truncated ? 8000 : 4000);
+      },
+      error: () => {
+        this.selecting.set(false);
+        this.flash('The places could not be selected. Try again.');
+      },
+    });
+  }
+
+  /** List: every available place matching the filters and search (not just the loaded rows). */
+  selectAllMatching() {
+    this.selectFromServer({}, 'from the filtered list');
+  }
+
+  /** Map: every available place in the visible area, inside clusters too. */
+  selectInView() {
+    const b = this.viewBounds();
+    if (b) this.selectFromServer({ bounds: b }, 'from the map view');
   }
 
   // ---------- Map events ----------
@@ -577,11 +864,17 @@ export class PlaceMultiSelect implements OnDestroy {
 
   onMapIdle() {
     const map = this.gmap();
-    if (!map) return;
-    const z = map.getZoom() ?? 13;
-    if (z !== this.zoom()) this.clusterCache.clear();
-    this.zoom.set(z);
-    this.bounds.set(map.getBounds() ?? null);
+    const b = map?.getBounds();
+    if (!map || !b) return;
+    // Vector maps zoom in fractions after fitBounds; B5b takes a whole zoom (0–22).
+    const zoom = Math.min(22, Math.max(0, Math.round(map.getZoom() ?? 13)));
+    const exact = toGeoBounds(b);
+    const padded = toGeoBounds(b, 0.2);
+    const key = `${zoom}|${exact.south.toFixed(4)},${exact.west.toFixed(4)},${exact.north.toFixed(4)},${exact.east.toFixed(4)}`;
+    if (key === this.viewportKey) return;
+    this.viewportKey = key;
+    this.viewBounds.set(exact);
+    this.viewport.set({ bounds: padded, zoom });
   }
 
   onMapClick(e: google.maps.MapMouseEvent) {
@@ -594,23 +887,20 @@ export class PlaceMultiSelect implements OnDestroy {
     });
   }
 
-  zoomInto(c: Cluster) {
+  zoomInto(c: MapGroup) {
     this.markerClickedAt = Date.now();
     const map = this.gmap();
     if (!map) return;
-    const b = new google.maps.LatLngBounds();
-    c.members.forEach((p) => b.extend(p.location));
-    const ne = b.getNorthEast();
-    const sw = b.getSouthWest();
-    if (ne.equals(sw)) {
+    const b = c.bounds;
+    if (b.south === b.north && b.west === b.east) {
       map.setCenter(c.position);
       map.setZoom((map.getZoom() ?? 13) + 2);
-    } else map.fitBounds(b, 60);
+    } else map.fitBounds(new google.maps.LatLngBounds({ lat: b.south, lng: b.west }, { lat: b.north, lng: b.east }), 60);
   }
 
   refit() {
     const map = this.gmap();
-    if (map) this.fit(map, this.visible());
+    if (map) this.fit(map);
   }
 
   // ---------- Field point ----------
@@ -669,14 +959,13 @@ export class PlaceMultiSelect implements OnDestroy {
 
   async estimateTrip() {
     const origin = this.branch()?.location;
-    const byId = new Map(this.places().map((p) => [p.id, p]));
-    const ids = this.selectedIds().filter((id) => byId.has(id));
-    if (!origin || !ids.length) return;
+    const places = this.selected();
+    if (!origin || !places.length) return;
     this.tripLoading.set(true);
     this.tripError.set(null);
     try {
-      const route = await this.routing.plan(origin, ids.map((id) => byId.get(id)!.location), { destination: origin, optimize: true });
-      this.trip.set({ ids, route });
+      const route = await this.routing.plan(origin, places.map((p) => p.location), { destination: origin, optimize: true });
+      this.trip.set({ ids: places.map((p) => p.id), route });
     } catch (err) {
       this.trip.set(null);
       this.tripError.set(err instanceof Error ? err.message : 'Route could not be calculated.');
@@ -732,23 +1021,26 @@ export class PlaceMultiSelect implements OnDestroy {
     this.cancelDraw();
     if (!mode || !proj || path.length < 3) return;
 
-    const inside = this.visible().filter((p) => {
-      const pt = proj.fromLatLngToContainerPixel(new google.maps.LatLng(p.location.lat, p.location.lng));
-      return !!pt && insidePolygon(pt.x, pt.y, path);
-    });
-    if (mode === 'add') {
-      const sel = this.selectedSet();
-      const blocked = this.blocked();
-      const fresh = inside.filter((p) => !blocked.has(p.id) && !sel.has(p.id)).map((p) => p.id);
-      const locked = inside.filter((p) => blocked.has(p.id)).length;
-      this.addIds(fresh);
-      this.flash(`${fresh.length} added from the area${locked ? ` · ${locked} unavailable skipped` : ''}.`);
-    } else {
-      const sel = this.selectedSet();
-      const ids = inside.filter((p) => sel.has(p.id)).map((p) => p.id);
+    if (mode === 'remove') {
+      // The ticked places are all known here: test them on screen, no server call.
+      const ids = this.selected()
+        .filter((p) => {
+          const pt = proj.fromLatLngToContainerPixel(new google.maps.LatLng(p.location.lat, p.location.lng));
+          return !!pt && insidePolygon(pt.x, pt.y, path);
+        })
+        .map((p) => p.id);
       this.removeIds(ids);
       this.flash(`${ids.length} removed from the selection.`);
+      return;
     }
+    // Add: the shape goes to B5c (at most 200 points), so places inside clusters are found too.
+    const step = Math.ceil(path.length / POLYGON_MAX);
+    const polygon = path
+      .filter((_, i) => i % step === 0)
+      .map((p) => proj.fromContainerPixelToLatLng(new google.maps.Point(p.x, p.y)))
+      .filter((ll): ll is google.maps.LatLng => !!ll)
+      .map((ll) => ({ lat: round6(ll.lat()), lng: round6(ll.lng()) }));
+    if (polygon.length >= 3) this.selectFromServer({ polygon }, 'from the area');
   }
 
   private px(e: PointerEvent): Px {
@@ -758,24 +1050,10 @@ export class PlaceMultiSelect implements OnDestroy {
 
   // ---------- Helpers ----------
 
-  private addIds(ids: string[]) {
-    if (!ids.length) return;
-    this.selectedIds.update((list) => {
-      const have = new Set(list);
-      return [...list, ...ids.filter((x) => !have.has(x))];
-    });
-  }
-
-  private removeIds(ids: string[]) {
-    if (!ids.length) return;
-    const drop = new Set(ids);
-    this.selectedIds.update((list) => list.filter((x) => !drop.has(x)));
-  }
-
-  flash(text: string) {
+  flash(text: string, ms = 4000) {
     clearTimeout(this.noteTimer);
     this.note.set(text);
-    this.noteTimer = setTimeout(() => this.note.set(null), 4000);
+    this.noteTimer = setTimeout(() => this.note.set(null), ms);
   }
 
   /** Round cluster badge; the coloured share of the ring is the selected share of its available places. */
@@ -797,21 +1075,21 @@ export class PlaceMultiSelect implements OnDestroy {
     return el;
   }
 
-  /** Frames the whole branch area (operating radius) and every place, even one outside it. */
-  private fit(map: google.maps.Map, places: GeoTagPoint[]) {
-    const bounds = new google.maps.LatLngBounds();
-    places.forEach((p) => bounds.extend(p.location));
+  /** Frames the branch's operating area (or the branch itself when it has no radius). */
+  private fit(map: google.maps.Map) {
     const b = this.branch()?.location;
+    if (!b) return;
     const r = this.branchRadiusMeters();
-    if (b && r) {
-      const circle = new google.maps.Circle({ center: b, radius: r }).getBounds();
-      if (circle) bounds.union(circle);
-    } else if (b) bounds.extend(b);
-    if (bounds.isEmpty()) return;
-    const ne = bounds.getNorthEast();
-    if (ne.equals(bounds.getSouthWest())) {
-      map.setCenter(ne);
-      map.setZoom(15);
-    } else map.fitBounds(bounds, 0);
+    const circle = r ? new google.maps.Circle({ center: b, radius: r }).getBounds() : null;
+    if (circle) map.fitBounds(circle, 0);
+    else {
+      map.setCenter(b);
+      map.setZoom(13);
+    }
   }
+}
+
+/** Kinds whose task is keyed by the place (all picker kinds). */
+function needsKey(kind: GeoTagKind): boolean {
+  return (PICKER_KINDS as readonly string[]).includes(kind);
 }
