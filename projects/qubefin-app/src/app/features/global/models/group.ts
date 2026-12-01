@@ -97,3 +97,40 @@ export interface IGroupDecisionRequest {
   decision: 'Approve' | 'Reject';
   comments: string | null;
 }
+
+// The members of a group (Phase 18). Only the Credit Officer who owns the group manages them.
+export interface IGroupMemberItem {
+  id: string;
+  code: string | null;
+  fullName: string;
+  guardianName: string | null;
+  mobileNo: string;
+  maritalStatus: string | null;
+  signedFormUploaded: boolean;
+}
+
+export interface IGroupMembers {
+  members: IGroupMemberItem[];
+  canManage: boolean;
+}
+
+// The initial info of a member: the same as a borrower.
+export interface IAddGroupMemberRequest {
+  name: string;
+  guardianName: string;
+  mobileNo: string;
+  maritalStatus: string | null;
+}
+
+// The signed Member Application Form of a member.
+export interface IMemberApplicationForm {
+  memberId: string;
+  uploaded: boolean;
+  fileName: string | null;
+  fileUrl: string | null;
+  uploadedOn: string | null;
+  canUpload: boolean;
+  // Made from a group (the signed form applies) / still locked because the signed form is not uploaded.
+  required: boolean;
+  locked: boolean;
+}

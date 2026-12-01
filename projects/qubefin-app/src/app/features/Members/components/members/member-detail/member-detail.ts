@@ -1,5 +1,7 @@
+import { httpResource } from '@angular/common/http';
 import {
   afterRenderEffect,
+  computed,
   Component,
   effect,
   ElementRef,
@@ -12,7 +14,9 @@ import {
 } from '@angular/core';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { EMPTY_UUID } from 'qubefin-core';
+import { AlertService, ApiPaths, EMPTY_UUID } from 'qubefin-core';
+import { IMemberApplicationForm } from '../../../../global/models/group';
+import { GroupService } from '../../../../global/services/group-service';
 import { MemberStore } from '../../../stores/member-store';
 import { AddressComponent } from './address-component/address-component';
 import { KycComponent } from './kyc-component/kyc-component';
@@ -33,6 +37,33 @@ export class MemberDetail {
   private pendingAdvance = false;
   readonly activeStepIndex = signal(0);
   private readonly memberStore = inject(MemberStore);
+  private readonly groupService = inject(GroupService);
+  private readonly alertService = inject(AlertService);
+
+  // The signed Member Application Form: a member made from a group stays locked until it is uploaded.
+  private readonly formResource = httpResource<IMemberApplicationForm>(() => {
+    const id = this.memberId();
+    return id && id !== EMPTY_UUID ? `${ApiPaths.GLOBAL}/members/${id}/application-form` : undefined;
+  });
+  readonly signedForm = computed(() => this.formResource.value());
+  readonly locked = computed(() => this.signedForm()?.locked ?? false);
+  readonly uploading = signal(false);
+
+  protected uploadSignedForm(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.uploading.set(true);
+    this.groupService.uploadSignedForm(this.memberId(), file).subscribe({
+      next: (resp: any) => {
+        this.uploading.set(false);
+        this.formResource.reload();
+        this.alertService.success('Success', resp);
+      },
+      error: () => this.uploading.set(false),
+    });
+  }
   utilityComponents = this.memberStore.utilityComponent;
   kycComponents = this.memberStore.kycComponent;
 

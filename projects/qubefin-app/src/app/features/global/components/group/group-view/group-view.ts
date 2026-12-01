@@ -8,12 +8,13 @@ import { AlertService, StatusBadgeComponentComponent } from 'qubefin-core';
 import { GROUP_DAYS, IGroupDecisionRequest } from '../../../models/group';
 import { GroupService } from '../../../services/group-service';
 import { GroupStore } from '../../../stores/group-store';
+import { GroupMembers } from '../group-members/group-members';
 
 // A group's details. The Head of the branch or the Area Manager approves or rejects a Pending group here;
 // the owner Credit Officer or the Head can edit it. The server decides who can do what.
 @Component({
   selector: 'qfin-group-view',
-  imports: [DatePipe, MatFormFieldModule, MatInputModule, LucideDynamicIcon, StatusBadgeComponentComponent],
+  imports: [DatePipe, MatFormFieldModule, MatInputModule, LucideDynamicIcon, StatusBadgeComponentComponent, GroupMembers],
   templateUrl: './group-view.html',
 })
 export class GroupView {

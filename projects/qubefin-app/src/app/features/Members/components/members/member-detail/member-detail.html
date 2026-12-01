@@ -1,4 +1,37 @@
 <div class="">
+    @if (signedForm(); as form) { @if (form.required) {
+    <div class="mb-4 rounded-xl border px-4 py-3 flex items-center justify-between gap-3 flex-wrap"
+        [class]="form.uploaded ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-amber-500/40 bg-amber-500/5'">
+        <div class="flex items-center gap-3 text-[13px] dark:text-slate-200">
+            @if (form.uploaded) { <svg lucideIcon="file-check" class="w-5 h-5 shrink-0"></svg> }
+            @else { <svg lucideIcon="file-warning" class="w-5 h-5 shrink-0"></svg> }
+            <div>
+                <p class="font-semibold">Signed Member Application Form</p>
+                @if (form.uploaded) {
+                <p class="text-xs text-slate-500">{{ form.fileName }}</p>
+                } @else {
+                <p class="text-xs text-slate-500">Personal, KYC and address can be filled after the signed form is uploaded by the Credit Officer of the group.</p>
+                }
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            @if (form.uploaded && form.fileUrl) {
+            <a [href]="form.fileUrl" target="_blank" rel="noopener"
+                class="h-9 px-4 rounded-lg border border-slate-200/60 dark:border-white/10 bg-white dark:bg-slate-800 text-[13px] font-semibold inline-flex items-center gap-2 dark:text-slate-200">
+                View
+            </a>
+            }
+            @if (form.canUpload) {
+            <label class="h-9 px-4 rounded-lg border border-slate-200/60 dark:border-white/10 bg-white dark:bg-slate-800 text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer dark:text-slate-200"
+                [class.opacity-60]="uploading()">
+                {{ form.uploaded ? 'Replace' : 'Upload Signed Form' }}
+                <input type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp" [disabled]="uploading()" (change)="uploadSignedForm($event)" />
+            </label>
+            }
+        </div>
+    </div>
+    } }
+    @if (!locked()) {
     <div class="flex-1 overflow-y-auto overflow-x-hidden scroll-thin min-h-0 min-w-0">
         <mat-stepper #stepper class="scrollable-stepper-header bg-transparent" [selectedIndex]="activeStepIndex()"
             (selectedIndexChange)="onStepChange($event)">
@@ -38,4 +71,5 @@
             }
         </mat-stepper>
     </div>
+    }
 </div>
