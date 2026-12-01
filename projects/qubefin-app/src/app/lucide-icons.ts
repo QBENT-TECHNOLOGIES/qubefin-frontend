@@ -238,8 +238,7 @@ import {
   LucideLassoSelect,
   LucideEraser,
   LucideMapPinPlus,
-  LucideFileChartColumn,
-  LucideFileSpreadsheet,
+  LucideFileChartColumn
 } from '@lucide/angular';
 
 export const APP_ICONS = [
@@ -727,6 +726,5 @@ export const APP_ICONS_MAP: Record<string, any> = {
   LassoSelect: LucideLassoSelect,
   Eraser: LucideEraser,
   MapPinPlus: LucideMapPinPlus,
-  FileChartColumn: LucideFileChartColumn,
-  FileSpreadsheet: LucideFileSpreadsheet,
+  FileChartColumn: LucideFileChartColumn
 };
