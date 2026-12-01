@@ -85,7 +85,8 @@
               <p class="gen-title mt-1">
                 {{ data.employeeName || 'N/A' }}
                 @if (data.employeeCode) {
-                <span class="text-[11px] text-primary-700 dark:text-primary-600 font-medium">({{ data.employeeCode }})</span>
+                <span class="text-[11px] text-primary-700 dark:text-primary-600 font-medium">({{ data.employeeCode
+                  }})</span>
                 }
               </p>
             </div>
@@ -252,7 +253,8 @@
                   {{ isPendingEvent(item.eventStatus) ? 'Pending With' : item.eventStatus }}
                 </span>
 
-                <div class="flex items-center gap-4 mt-2 text-[12px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                <div
+                  class="flex items-center gap-4 mt-2 text-[12px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
                   <div class="flex items-center gap-2">
                     <svg lucideIcon="calendar-days" class="w-4 h-4"></svg>
                     @if (isPendingEvent(item.eventStatus)) {
@@ -308,5 +310,37 @@
       }
     </div>
   </div>
+  <!-- ============ DECISION ACTION (Pending: Leave / Prayer / Regularization) ============ -->
+  @if (canTakeDecision()) {
+  <div class="bg-white/20 dark:bg-glass-dark rounded-xl shadow dark:shadow p-4">
+    <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1 w-full">
+        <mat-label>Remarks (Required)</mat-label>
+        <div class="w-12 flex justify-center" matPrefix>
+          <svg lucideIcon="message-square-plus" class="w-5 h-5"></svg>
+        </div>
+        <input matInput [formField]="decisionForm.remarks"
+          placeholder="Enter remarks (required for approve or reject)..." />
+        <mat-error class="cus-error">
+          {{ decisionForm.remarks().errors()[0]?.message }}
+        </mat-error>
+      </mat-form-field>
+
+      <div class="flex items-center justify-end gap-2.5 shrink-0">
+        <button type="button" (click)="onSubmitDecision('Rejected')"
+          class="cursor-pointer bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/20 shadow-sm rounded-lg px-4 py-2 flex items-center gap-2 text-sm font-medium hover:bg-rose-100 dark:hover:bg-rose-500/20 transition lift">
+          <svg lucideIcon="x-circle" class="w-4 h-4"></svg>
+          Reject
+        </button>
+
+        <button type="button" (click)="onSubmitDecision('Approved')"
+          class="cursor-pointer bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20 shadow-sm rounded-lg px-4 py-2 flex items-center gap-2 text-sm font-medium hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition lift">
+          <svg lucideIcon="check-circle" class="w-4 h-4"></svg>
+          Approve
+        </button>
+      </div>
+    </div>
+  </div>
+  }
 </div>
 }

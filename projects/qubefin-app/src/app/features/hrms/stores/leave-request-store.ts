@@ -13,7 +13,7 @@ import { SessionService } from '../../../services/session.service';
 })
 export class LeaveRequestStore {
   private readonly basePath = `${ApiPaths.HRMS}/leaves/requests`;
-
+  private readonly balanceEmployeeId = signal<string | undefined>(undefined);
   private readonly leaveRequestId = signal<string | undefined>(undefined);
   private readonly sessionService = inject(SessionService);
 
@@ -56,6 +56,24 @@ export class LeaveRequestStore {
   readonly leaveRequestLoading = computed(() => this.leaveRequestResource.isLoading());
   readonly leaveRequestError = computed(() => this.leaveRequestResource.error());
 
+  readonly employeeLeaveTypeBalancesResource = httpResource<ILeaveTypeBalance[]>(() => {
+    const employeeId = this.balanceEmployeeId();
+    return employeeId && employeeId !== EMPTY_UUID
+      ? `${ApiPaths.HRMS}/leave-types/balances/${employeeId}`
+      : undefined;
+  });
+
+  readonly employeeLeaveTypeBalances = computed(() => {
+    if (!this.balanceEmployeeId()) return [];
+    return this.employeeLeaveTypeBalancesResource.value()?.filter((m) => m.isEligible) ?? [];
+  });
+
+  readonly employeeLeaveTypeBalancesLoading = computed(() =>
+    this.employeeLeaveTypeBalancesResource.isLoading(),
+  );
+  setBalanceEmployeeId(employeeId: string | undefined) {
+    this.balanceEmployeeId.set(employeeId);
+  }
   setYearQuery(year: number) {
     this.yearQuery.set(year);
   }

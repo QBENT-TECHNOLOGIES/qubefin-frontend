@@ -201,4 +201,7 @@ export class EmployeeRecordsStore {
     const day = `${value.getDate()}`.padStart(2, '0');
     return `${value.getFullYear()}-${month}-${day}`;
   }
+  refreshDetail() {
+    this.detailResource.reload();
+  }
 }

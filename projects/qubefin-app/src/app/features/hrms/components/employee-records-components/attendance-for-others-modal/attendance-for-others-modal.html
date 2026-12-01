@@ -1,0 +1,201 @@
+<!-- Modal Header -->
+<div
+    class="flex items-center justify-between px-5 py-3 bg-white/60 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+    <div class="flex items-center gap-4">
+        <div
+            class="flex items-center justify-center w-12 h-12 rounded-full bg-indigo-50 dark:bg-secondary-600/50 text-indigo-600 dark:text-indigo-500 border border-indigo-100 dark:border-0">
+            <svg lucideIcon="calendar-check" class="w-6 h-6"></svg>
+        </div>
+        <div>
+            <h2 class="text-xl font-bold text-slate-800 dark:text-slate-100 leading-tight">
+                Add Attendance for Others
+            </h2>
+        </div>
+    </div>
+    <button type="button" (click)="onCancel()"
+        class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-full transition-colors cursor-pointer focus:outline-none">
+        <svg lucideIcon="x" class="w-5 h-5"></svg>
+    </button>
+</div>
+
+<!-- Modal Body -->
+<div class="box glass p-4 pb-6 m-2 max-h-[80vh] overflow-y-auto scroll-thin">
+    <div class="space-y-4">
+        <div>
+            <h3 class="text-base font-bold text-slate-800 dark:text-white">
+                Attendance Information
+            </h3>
+            <div class="w-10 h-1 rounded-full bg-primary-500 mt-2 mb-6"></div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Searchable Employee Dropdown -->
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                    <mat-label>Employee</mat-label>
+                    <div class="w-12 flex justify-center" matPrefix>
+                        <svg lucideIcon="user-search" class="w-5 h-5"></svg>
+                    </div>
+                    <input matInput [value]="employeeSearchText()" (input)="searchEmployees($any($event.target).value)"
+                        [matAutocomplete]="employeeAuto" autocomplete="off"
+                        placeholder="Search employee by name or code" />
+                    <mat-autocomplete class="autoList" #employeeAuto="matAutocomplete"
+                        [displayWith]="displayEmployeeName" (optionSelected)="selectEmployee($event)">
+                        @for (employee of employeeOptions(); track employee.id) {
+                        <mat-option [value]="employee" class="!h-auto !py-1.5">
+                            <div class="flex flex-col leading-tight">
+                                <span class="text-[13px] font-medium text-slate-800 dark:text-slate-100">
+                                    {{ employee.employeeName }}
+                                </span>
+                                @if (employee.designation) {
+                                <span class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 mt-0.5">
+                                    {{ employee.designation }}
+                                </span>
+                                }
+                            </div>
+                        </mat-option>
+                        } @empty {
+                        @if (employeeSearchText().trim()) {
+                        <mat-option disabled>No employees found</mat-option>
+                        }
+                        }
+                    </mat-autocomplete>
+                    @if (attendanceForm.employeeId().touched() && attendanceForm.employeeId().errors().length) {
+                    <mat-error class="cus-error">
+                        {{ attendanceForm.employeeId().errors()[0]?.message }}
+                    </mat-error>
+                    }
+                </mat-form-field>
+
+                <!-- Attendance Date -->
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                    <mat-label>Attendance Date</mat-label>
+                    <div class="w-12 flex justify-center" matPrefix>
+                        <svg lucideIcon="calendar-days" class="w-5 h-5"></svg>
+                    </div>
+                    <input matInput [matDatepicker]="attendancePicker" [max]="maxDate"
+                        [formField]="attendanceForm.attendanceDate" placeholder="Select date" readonly />
+                    <mat-datepicker-toggle matIconSuffix [for]="attendancePicker"></mat-datepicker-toggle>
+                    <mat-datepicker #attendancePicker></mat-datepicker>
+                    <mat-error class="cus-error">
+                        {{ attendanceForm.attendanceDate().errors()[0]?.message }}
+                    </mat-error>
+                </mat-form-field>
+
+                <!-- In Time -->
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                    <mat-label>In Time</mat-label>
+                    <div class="w-10 flex justify-center text-slate-400" matPrefix>
+                        <svg lucideIcon="clock-3" class="w-[16px] h-[16px]"></svg>
+                    </div>
+                    <input matInput type="text" [formField]="attendanceForm.inTime" placeholder="Select in time"
+                        (click)="openInTimePicker()" />
+                    <button type="button" mat-icon-button matSuffix (click)="openInTimePicker()"
+                        class="text-primary-600">
+                        <svg lucideIcon="clock-3" class="w-[16px] h-[16px]"></svg>
+                    </button>
+                    <mat-error class="cus-error">
+                        {{ attendanceForm.inTime().errors()[0]?.message }}
+                    </mat-error>
+                </mat-form-field>
+
+                <!-- In Time Document (Optional) -->
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                    <mat-label>In Time Document (Optional)</mat-label>
+                    <div class="w-12 flex justify-center" matPrefix>
+                        <svg lucideIcon="paperclip" class="w-5 h-5 text-slate-500"></svg>
+                    </div>
+                    <input matInput [value]="inTimeDocName()" readonly placeholder="No file chosen" />
+                    <input hidden accept="image/*, application/pdf" (change)="onFileSelected($event, 'in')" #inFileInput
+                        type="file" />
+
+                    <div matSuffix class="flex items-center gap-1.5 pr-1.5 py-1">
+                        @if (selectedInTimeFile()) {
+                        <button type="button" mat-icon-button (click)="removeFile('in', inFileInput)"
+                            class="text-rose-500">
+                            <svg lucideIcon="x" class="w-4 h-4"></svg>
+                        </button>
+                        }
+
+                        <button type="button"
+                            class="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-200 dark:border-slate-700 cursor-pointer"
+                            (click)="inFileInput.click()">
+                            <svg lucideIcon="upload" class="w-3.5 h-3.5"></svg>
+                            Choose
+                        </button>
+
+                        @if (inTimeDocUrl()) {
+                        <button type="button" (click)="openDocument('in')"
+                            class="bg-primary-50 hover:bg-primary-100 dark:bg-primary-900/20 dark:hover:bg-primary-900/40 text-primary-600 dark:text-primary-400 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors border border-primary-200 dark:border-primary-800/30 cursor-pointer">
+                            <svg lucideIcon="eye" class="w-3.5 h-3.5"></svg>
+                            View
+                        </button>
+                        }
+                    </div>
+                </mat-form-field>
+
+                <!-- Out Time -->
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                    <mat-label>Out Time</mat-label>
+                    <div class="w-10 flex justify-center text-slate-400" matPrefix>
+                        <svg lucideIcon="clock-3" class="w-[16px] h-[16px]"></svg>
+                    </div>
+                    <input matInput type="text" [formField]="attendanceForm.outTime" placeholder="Select out time"
+                        (click)="openOutTimePicker()" />
+                    <button type="button" mat-icon-button matSuffix (click)="openOutTimePicker()"
+                        class="text-primary-600">
+                        <svg lucideIcon="clock-3" class="w-[16px] h-[16px]"></svg>
+                    </button>
+                    <mat-error class="cus-error">
+                        {{ attendanceForm.outTime().errors()[0]?.message }}
+                    </mat-error>
+                </mat-form-field>
+
+                <!-- Out Time Document (Optional) -->
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                    <mat-label>Out Time Document (Optional)</mat-label>
+                    <div class="w-12 flex justify-center" matPrefix>
+                        <svg lucideIcon="paperclip" class="w-5 h-5 text-slate-500"></svg>
+                    </div>
+                    <input matInput [value]="outTimeDocName()" readonly placeholder="No file chosen" />
+                    <input hidden accept="image/*, application/pdf" (change)="onFileSelected($event, 'out')"
+                        #outFileInput type="file" />
+
+                    <div matSuffix class="flex items-center gap-1.5 pr-1.5 py-1">
+                        @if (selectedOutTimeFile()) {
+                        <button type="button" mat-icon-button (click)="removeFile('out', outFileInput)"
+                            class="text-rose-500">
+                            <svg lucideIcon="x" class="w-4 h-4"></svg>
+                        </button>
+                        }
+
+                        <button type="button"
+                            class="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-200 dark:border-slate-700 cursor-pointer"
+                            (click)="outFileInput.click()">
+                            <svg lucideIcon="upload" class="w-3.5 h-3.5"></svg>
+                            Choose
+                        </button>
+
+                        @if (outTimeDocUrl()) {
+                        <button type="button" (click)="openDocument('out')"
+                            class="bg-primary-50 hover:bg-primary-100 dark:bg-primary-900/20 dark:hover:bg-primary-900/40 text-primary-600 dark:text-primary-400 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors border border-primary-200 dark:border-primary-800/30 cursor-pointer">
+                            <svg lucideIcon="eye" class="w-3.5 h-3.5"></svg>
+                            View
+                        </button>
+                        }
+                    </div>
+                </mat-form-field>
+            </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="border-t border-slate-200 dark:border-slate-400/10 pt-4 mt-6 flex justify-end gap-3">
+            <button type="button" (click)="onCancel()" class="reset-btn lift">
+                <svg lucideIcon="x" class="w-4 h-4"></svg>
+                Cancel
+            </button>
+            <button type="button" (click)="onSubmit()" class="global-btn ripple-btn shine-sweep lift">
+                <svg lucideIcon="check" class="w-4 h-4"></svg>
+                Submit
+            </button>
+        </div>
+    </div>
+</div>

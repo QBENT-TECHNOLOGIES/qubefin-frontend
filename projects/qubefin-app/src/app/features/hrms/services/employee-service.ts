@@ -74,6 +74,12 @@ export class EmployeeService {
   getEmployeesBySearchText(searchText: any) {
     return this.httpClient.post(`${ApiPaths.HRMS}/employees/search-by-text`, searchText);
   }
+  getOtherDesignationEmployeesBySearchText(searchText: any) {
+    return this.httpClient.post(
+      `${ApiPaths.HRMS}/employees/other-designation-employee`,
+      searchText,
+    );
+  }
   updateOfficialInfo(employeeId: string, model: EmployeeOfficialInfo) {
     return this.httpClient.put(`${ApiPaths.HRMS}/employees/update/official/` + employeeId, model);
   }

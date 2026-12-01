@@ -30,7 +30,10 @@ import {
 import { EmployeeService } from '../../services/employee-service';
 import { EmployeeRecordsStore } from '../../stores/employee-records-store';
 import { ReportService } from '../../../Report/Service/report-service';
-
+import { MatDialog } from '@angular/material/dialog';
+import { LeaveForOthersModal } from '../../components/employee-records-components/leave-for-others-modal/leave-for-others-modal';
+import { RegularizationForOthersModal } from '../../components/employee-records-components/regularization-for-others-modal/regularization-for-others-modal';
+import { AttendanceForOthersModal } from '../../components/employee-records-components/attendance-for-others-modal/attendance-for-others-modal';
 @Component({
   selector: 'qfin-employee-records-component',
   imports: [
@@ -53,7 +56,7 @@ import { ReportService } from '../../../Report/Service/report-service';
 export class EmployeeRecordsComponent {
   public readonly EMPTY_UUID = EMPTY_UUID;
   readonly iconMap = APP_ICONS_MAP;
-
+  private readonly dialog = inject(MatDialog);
   readonly recordsStore = inject(EmployeeRecordsStore);
   readonly companyStore = inject(CompanyStore);
   private readonly employeeService = inject(EmployeeService);
@@ -333,5 +336,32 @@ export class EmployeeRecordsComponent {
   }
   private formatDate(date: Date | null): string | null {
     return date ? this.datePipe.transform(date, 'yyyy-MM-dd') : null;
+  }
+  protected onAddForOthers() {
+    const activeTab = this.recordsStore.activeTab();
+
+    let modalComponent: any = null;
+    if (activeTab === 'leave') {
+      modalComponent = LeaveForOthersModal;
+    } else if (activeTab === 'regularization') {
+      modalComponent = RegularizationForOthersModal;
+    } else if (activeTab === 'attendance') {
+      modalComponent = AttendanceForOthersModal;
+    }
+
+    if (!modalComponent) return;
+
+    const dialogRef = this.dialog.open(modalComponent, {
+      width: '780px',
+      maxWidth: '95vw',
+      disableClose: true,
+      panelClass: 'glass-modal',
+    });
+
+    dialogRef.afterClosed().subscribe((saved) => {
+      if (saved) {
+        this.recordsStore.refreshActive();
+      }
+    });
   }
 }

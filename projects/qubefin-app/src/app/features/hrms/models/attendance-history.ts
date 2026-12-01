@@ -6,3 +6,9 @@ export interface IAttendanceHistory {
   workingHours: string | null;
   status: string | null;
 }
+export interface IAttendanceForOthersForm {
+  employeeId: string;
+  attendanceDate: Date | string | null;
+  inTime: string;
+  outTime: string;
+}

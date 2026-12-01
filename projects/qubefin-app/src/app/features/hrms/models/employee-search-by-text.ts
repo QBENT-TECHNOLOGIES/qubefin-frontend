@@ -3,5 +3,6 @@ export interface EmployeeSearchByText {
   userId: string;
   employeeName: string;
   employeeCode?: string;
+  designation?: string;
   hasSignaturePhoto: boolean;
 }

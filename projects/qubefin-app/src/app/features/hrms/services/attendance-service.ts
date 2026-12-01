@@ -16,4 +16,13 @@ export class AttendanceService {
   getCalendarDaysByEmployee(year: number, month: number) {
     return this.httpClient.get(`${ApiPaths.HRMS}/holidays/calendar?year=${year}&month=${month}`);
   }
+  applyRegularizationForOthers(formData: FormData) {
+    return this.httpClient.post(
+      `${ApiPaths.HRMS}/attendances/regularizations/apply-for-others`,
+      formData,
+    );
+  }
+  applyAttendanceForOthers(formData: FormData) {
+    return this.httpClient.post(`${ApiPaths.HRMS}/attendances/apply-for-others`, formData);
+  }
 }

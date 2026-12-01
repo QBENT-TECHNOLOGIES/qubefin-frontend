@@ -1,16 +1,30 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { form, FormField, required, schema, Schema } from '@angular/forms/signals';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { EMPTY_UUID } from 'qubefin-core';
+import { EMPTY, Observable } from 'rxjs';
+import { AlertService, EMPTY_UUID } from 'qubefin-core';
 
 import { APP_ICONS_MAP } from '../../../../../lucide-icons';
-import { IEmployeeRecordTabConfig } from '../../../models/employee-record';
+import { EmployeeRecordTab, IEmployeeRecordTabConfig } from '../../../models/employee-record';
+import { AttendanceService } from '../../../services/attendance-service';
+import { LeavePrayerService } from '../../../services/leave-prayer-service';
+import { LeaveRequestService } from '../../../services/leave-request-service';
 import { EmployeeRecordsStore } from '../../../stores/employee-records-store';
 
 @Component({
   selector: 'qfin-employee-records-detail',
-  imports: [CommonModule, MatTooltipModule, LucideDynamicIcon],
+  imports: [
+    CommonModule,
+    MatTooltipModule,
+    MatFormFieldModule,
+    MatInputModule,
+    FormField,
+    LucideDynamicIcon,
+  ],
   templateUrl: './employee-records-detail.html',
   styles: ``,
 })
@@ -19,6 +33,10 @@ export class EmployeeRecordsDetail {
   readonly iconMap = APP_ICONS_MAP;
 
   private readonly recordsStore = inject(EmployeeRecordsStore);
+  private readonly alertService = inject(AlertService);
+  private readonly attendanceService = inject(AttendanceService);
+  private readonly leavePrayerService = inject(LeavePrayerService);
+  private readonly leaveRequestService = inject(LeaveRequestService);
 
   readonly tabConfig = input.required<IEmployeeRecordTabConfig>();
 
@@ -27,6 +45,31 @@ export class EmployeeRecordsDetail {
   readonly detail = this.recordsStore.detail;
   readonly loading = this.recordsStore.detailLoading;
   readonly error = this.recordsStore.detailError;
+
+  private readonly actionAllowedTabs: EmployeeRecordTab[] = ['leave', 'prayer', 'regularization'];
+
+  readonly canTakeDecision = computed(() => {
+    const data = this.detail();
+    const tabKey = this.tabConfig().key;
+    return (
+      !!data && this.actionAllowedTabs.includes(tabKey) && data.status?.toLowerCase() === 'pending'
+    );
+  });
+
+  readonly decisionModel = signal({ remarks: '' });
+
+  protected readonly decisionSchema: Schema<{ remarks: string }> = schema((path) => {
+    required(path.remarks, { message: 'Remarks are required' });
+  });
+
+  protected readonly decisionForm = form(this.decisionModel, this.decisionSchema);
+
+  constructor() {
+    effect(() => {
+      this.recordsStore.selectedRecordId();
+      this.decisionModel.set({ remarks: '' });
+    });
+  }
 
   readonly initials = computed(() => {
     const name = (this.detail()?.employeeName ?? '').trim();
@@ -41,6 +84,65 @@ export class EmployeeRecordsDetail {
 
   protected onClose() {
     this.closePanel.emit();
+  }
+
+  protected onSubmitDecision(decision: 'Approved' | 'Rejected') {
+    this.decisionForm().markAsTouched();
+    const currentRemarks = this.decisionModel().remarks.trim();
+
+    if (!this.decisionForm().valid() || !currentRemarks) {
+      this.alertService.warning('Warning', 'Remarks are mandatory.');
+      return;
+    }
+
+    const recordId = this.recordsStore.selectedRecordId();
+    const tabKey = this.tabConfig().key;
+
+    if (!recordId || recordId === EMPTY_UUID) {
+      return;
+    }
+
+    const payload = {
+      id: recordId,
+      decision,
+      remarks: currentRemarks,
+    };
+
+    this.alertService
+      .confirm('Confirmation', `You are about to submit the decision as: ${decision}`, 'Yes', 'No')
+      .then((result: any) => {
+        if (result.isConfirmed) {
+          this.submitDecisionRequest(tabKey, payload).subscribe({
+            next: (resp: any) => {
+              this.alertService.success('Success', resp).then(() => {
+                this.decisionModel.set({ remarks: '' });
+                this.recordsStore.refreshDetail();
+                this.recordsStore.refreshActive();
+              });
+            },
+            error: () => {},
+          });
+        }
+      });
+  }
+
+  private submitDecisionRequest(
+    tabKey: EmployeeRecordTab,
+    payload: { id: string; decision: 'Approved' | 'Rejected'; remarks: string },
+  ): Observable<any> {
+    switch (tabKey) {
+      case 'leave':
+        return this.leaveRequestService.leaveAction(payload);
+
+      case 'prayer':
+        return this.leavePrayerService.leavePrayerAction(payload);
+
+      case 'regularization':
+        return this.attendanceService.submitRegularization(payload);
+
+      default:
+        return EMPTY;
+    }
   }
 
   protected getStatusClass(status: string | null | undefined): string {
