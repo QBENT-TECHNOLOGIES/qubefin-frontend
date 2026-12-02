@@ -30,12 +30,40 @@
                     <div class="w-[150px]">
                         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
                             <mat-label>Branch</mat-label>
-                            <mat-select [value]="store.branchId()" (valueChange)="setFilter(store.branchId, $event)">
+                            <mat-select [value]="store.branchId()" (valueChange)="onBranch($event)">
                                 <mat-option [value]="null">All branches</mat-option>
                                 @for (b of lookup.branches(); track b.id) { <mat-option [value]="b.id">{{ b.name }}</mat-option> }
                             </mat-select>
                         </mat-form-field>
                     </div>
+                    @if (hasCo() && creditOfficers().length) {
+                    <div class="w-[180px]">
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                            <mat-label>Credit Officer</mat-label>
+                            <mat-select [value]="store.creditOfficerId()" (valueChange)="onCreditOfficer($event)">
+                                <mat-option [value]="null">All Credit Officers</mat-option>
+                                @for (o of creditOfficers(); track o.id) {
+                                <mat-option [value]="o.id">{{ o.name }} <span class="text-[11px] text-slate-400">· {{ o.employeeCode }}@if (!store.branchId()) { · {{ o.organizationUnitName }} }</span></mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                    }
+                    @if (hasGroup()) {
+                    <div class="w-[200px]">
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full" [matTooltip]="groupHint() ?? ''">
+                            <mat-label>Group</mat-label>
+                            <mat-select [value]="store.groupId()" (valueChange)="setFilter(store.groupId, $event)" [disabled]="!!groupHint()">
+                                <mat-option [value]="null">{{ store.groupsLoading() ? 'Loading groups…' : 'All groups' }}</mat-option>
+                                @for (g of store.groups(); track g.id) {
+                                <mat-option [value]="g.id">
+                                    {{ g.name }} <span class="text-[11px] text-slate-400">· {{ g.code }}{{ !store.creditOfficerId() && g.coName ? ' · ' + g.coName : '' }}</span>
+                                </mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                    }
                     <div class="w-[150px]">
                         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
                             <mat-label>Location</mat-label>
@@ -73,9 +101,27 @@
                         </td>
                     </ng-container>
 
+                    <ng-container matColumnDef="group">
+                        <th mat-header-cell *matHeaderCellDef>Group</th>
+                        <td mat-cell *matCellDef="let t" class="px-3 py-2">
+                            @if (t.groupName) {
+                            <p class="text-[13px] text-slate-600 dark:text-slate-300">{{ t.groupName }}</p>
+                            <p class="text-[11px] text-slate-400 tabular-nums">{{ t.groupCode }}</p>
+                            } @else { <span class="text-[12px] text-slate-400">–</span> }
+                        </td>
+                    </ng-container>
+
                     <ng-container matColumnDef="branch">
-                        <th mat-header-cell *matHeaderCellDef>Branch</th>
-                        <td mat-cell *matCellDef="let t" class="px-3 py-2 text-[13px] text-slate-500 dark:text-slate-300">{{ t.branchName }}</td>
+                        <th mat-header-cell *matHeaderCellDef>{{ hasCo() ? 'Branch / Credit Officer' : 'Branch' }}</th>
+                        <td mat-cell *matCellDef="let t" class="px-3 py-2">
+                            <p class="text-[13px] text-slate-500 dark:text-slate-300">{{ t.branchName }}</p>
+                            @if (hasCo()) {
+                            <p class="text-[11px] text-slate-400">
+                                @if (t.fieldOfficerName) { CO: {{ t.fieldOfficerName }}<span class="tabular-nums">{{ t.fieldOfficerCode ? ' · ' + t.fieldOfficerCode : '' }}</span> }
+                                @else { No CO mapped }
+                            </p>
+                            }
+                        </td>
                     </ng-container>
 
                     <ng-container matColumnDef="location">
@@ -99,12 +145,12 @@
                         </td>
                     </ng-container>
 
-                    <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
-                    <tr mat-row *matRowDef="let row; columns: columns" class="transition-colors cursor-pointer"
+                    <tr mat-header-row *matHeaderRowDef="columns(); sticky: true"></tr>
+                    <tr mat-row *matRowDef="let row; columns: columns()" class="transition-colors cursor-pointer"
                         [class.trk-row-selected]="selectedId() === row.refId" (click)="selectedId.set(row.refId)"></tr>
 
                     <tr class="mat-row" *matNoDataRow>
-                        <td class="mat-cell px-8 py-6 text-center! text-slate-400 border-b-0" [attr.colspan]="columns.length">
+                        <td class="mat-cell px-8 py-6 text-center! text-slate-400 border-b-0" [attr.colspan]="columns().length">
                             <div class="flex justify-center items-center gap-2">
                                 @if (store.loading()) {
                                 <svg lucideIcon="loader" class="w-5 h-5 animate-spin"></svg> Loading…
@@ -159,6 +205,19 @@
                         <p class="text-[11px] text-slate-400 tabular-nums">{{ s.refCode }} · {{ s.branchName }}</p>
                         <p class="text-base font-bold text-slate-800 dark:text-white">{{ s.name }}</p>
                         @if (s.address) { <p class="text-xs text-slate-500">{{ s.address }}</p> }
+                        @if (s.groupName || s.fieldOfficerName) {
+                        <p class="text-xs text-slate-500 mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
+                            @if (s.groupName) {
+                            <span class="flex items-center gap-1"><svg lucideIcon="users" class="w-3.5 h-3.5"></svg> {{ s.groupName }}<span class="text-slate-400 tabular-nums">{{ s.groupCode ? ' · ' + s.groupCode : '' }}</span></span>
+                            }
+                            @if (s.fieldOfficerName) {
+                            <span class="flex items-center gap-1"><svg lucideIcon="user-round-check" class="w-3.5 h-3.5"></svg> CO: {{ s.fieldOfficerName }}<span class="text-slate-400 tabular-nums">{{ s.fieldOfficerCode ? ' · ' + s.fieldOfficerCode : '' }}</span></span>
+                            }
+                        </p>
+                        }
+                        @if (s.taggedAt || s.taggedByName) {
+                        <p class="text-[11px] text-slate-400 mt-1">Tagged{{ s.taggedByName ? ' by ' + s.taggedByName : '' }}{{ s.taggedAt ? ' on ' + (s.taggedAt | date: 'dd MMM yyyy, hh:mm a') : '' }}</p>
+                        }
                         <p class="text-xs text-slate-500 mt-1">
                             @if (s.location) {
                             <a class="trk-link"

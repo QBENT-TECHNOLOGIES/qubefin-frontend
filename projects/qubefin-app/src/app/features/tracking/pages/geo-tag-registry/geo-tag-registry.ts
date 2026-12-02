@@ -1,5 +1,5 @@
 import { DatePipe, NgClass } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GoogleMap, MapAdvancedMarker, MapCircle } from '@angular/google-maps';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -12,7 +12,8 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { DocumentModalService } from 'qubefin-core';
 import { GeoTag, GeoTagKind } from '../../models/geo-tag';
 import { MapsLoaderService } from '../../services/maps-loader.service';
-import { GeoTagStore } from '../../stores/geo-tag-store';
+import { CO_KINDS, GROUP_KINDS, GeoTagStore } from '../../stores/geo-tag-store';
+import { unitIdsOf } from '../../models/field-officer';
 import { TrackingLookupStore } from '../../stores/tracking-lookup-store';
 import { DEFAULT_CENTER, centroid, formatCoords, formatDistance, googleMapsLink } from '../../utils/geo-utils';
 import { MarkerContentCache } from '../../utils/marker-content';
@@ -42,7 +43,26 @@ export class GeoTagRegistry {
   readonly googleMapsLink = googleMapsLink;
   private readonly markers = new MarkerContentCache();
 
-  readonly columns = ['name', 'branch', 'location'];
+  /** Group and Credit Officer columns only where they apply (groups: CO; members / OD members: group + CO). */
+  readonly columns = computed(() => {
+    const kind = this.store.kind();
+    return ['name', ...(GROUP_KINDS.includes(kind) ? ['group'] : []), 'branch', 'location'];
+  });
+  readonly hasCo = computed(() => CO_KINDS.includes(this.store.kind()));
+  readonly hasGroup = computed(() => GROUP_KINDS.includes(this.store.kind()));
+
+  /** Credit Officers for the filter (in the chosen branch). The mapping is for filtering only. */
+  readonly creditOfficers = computed(() => {
+    const branchId = this.store.branchId();
+    return this.lookup
+      .officers()
+      .filter((o) => o.role === 'Credit Officer' && (!branchId || unitIdsOf(o).includes(branchId)))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  });
+  /** The group list needs a branch or a Credit Officer first, unless the user's scope is a single branch. */
+  readonly groupHint = computed(() =>
+    !this.store.branchId() && !this.store.creditOfficerId() && this.lookup.branches().length !== 1 ? 'Choose a branch or Credit Officer first' : null,
+  );
   /** Filter row inside the list card (same pattern as Jobs & Tasks); the Filter button shows/hides it. */
   readonly showFilters = signal(true);
   readonly searchDraft = signal(this.store.searchText());
@@ -72,10 +92,27 @@ export class GeoTagRegistry {
 
   constructor() {
     this.maps.load().catch(() => undefined);
+    effect(() => this.store.groupsEnabled.set(this.lookup.branches().length === 1));
   }
 
+  /** A kind without a CO / group drops those filters, so they do not come back hidden. */
   setKind(kind: GeoTagKind) {
+    if (!CO_KINDS.includes(kind)) this.store.creditOfficerId.set(null);
+    if (!GROUP_KINDS.includes(kind)) this.store.groupId.set(null);
     this.store.setFilter(this.store.kind, kind);
+    this.selectedId.set(null);
+  }
+
+  onBranch(branchId: string | null) {
+    this.store.setBranch(branchId, (id) => {
+      const o = this.lookup.officerById().get(id);
+      return o ? unitIdsOf(o) : undefined;
+    });
+    this.selectedId.set(null);
+  }
+
+  onCreditOfficer(coId: string | null) {
+    this.store.setCreditOfficer(coId);
     this.selectedId.set(null);
   }
 
@@ -94,6 +131,8 @@ export class GeoTagRegistry {
     this.searchDraft.set('');
     this.store.searchText.set('');
     this.store.branchId.set(null);
+    this.store.creditOfficerId.set(null);
+    this.store.groupId.set(null);
     this.setFilter(this.store.onlyUntagged, false);
   }
 

@@ -30,6 +30,12 @@ export interface GeoTag {
   radiusMeters: number;
   /** Photo captured at tagging time (e.g. borrower + co-borrower in front of the residence). */
   photoUrl: string | null;
+  /** Mapped Credit Officer of a group, member or OD member (null for branches and employee homes). Added 1 Dec 2026. */
+  fieldOfficerName?: string | null;
+  fieldOfficerCode?: string | null;
+  /** Group of a member or OD member (null for other kinds). Added 1 Dec 2026. */
+  groupCode?: string | null;
+  groupName?: string | null;
   /** Contract rule 3.2.13; **not sent by E1 yet** (13 Nov 2026). While absent the page shows no verification state. */
   verified?: boolean;
   taggedByName: string | null;
@@ -53,6 +59,10 @@ export interface GeoTagSearchRequest {
   organizationUnitId: string | null;
   /** true = only places with no location yet. */
   onlyUntagged: boolean;
+  /** Places mapped to this Credit Officer (groups, members, OD members); null = any. Added 1 Dec 2026. */
+  coId: string | null;
+  /** Members / OD members of this group; null = any. Added 1 Dec 2026. */
+  groupId: string | null;
   sortOn: GeoTagSortOn;
   sortDirection: SortDirection;
   pageIndex: number;
