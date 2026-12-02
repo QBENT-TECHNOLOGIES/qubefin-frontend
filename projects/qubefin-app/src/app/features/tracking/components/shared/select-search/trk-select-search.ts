@@ -27,7 +27,7 @@ export function matchesWords(query: string, ...fields: (string | null | undefine
       <input #box type="text" autocomplete="off" [placeholder]="placeholder()" [attr.aria-label]="placeholder()"
         [value]="query()" (input)="setQuery($any($event.target).value)" (keydown)="onKeydown($event)">
       @if (query()) {
-      <button type="button" class="trk-icon-btn !w-6 !h-6" aria-label="Clear search" (click)="clear()">
+      <button type="button" class="trk-icon-btn w-6! h-6!" aria-label="Clear search" (click)="clear()">
         <svg lucideIcon="x" class="w-3.5 h-3.5"></svg>
       </button>
       }
