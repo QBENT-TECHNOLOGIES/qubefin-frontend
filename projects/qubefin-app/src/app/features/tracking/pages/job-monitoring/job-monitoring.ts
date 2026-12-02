@@ -157,8 +157,12 @@ export class JobMonitoring {
   async planRoute() {
     const j = this.job();
     if (!j) return;
-    const tasks = this.pendingTasks();
-    if (!tasks.length) return;
+    // Tasks at a place that is not geo-tagged have no location: they cannot be routed.
+    const tasks = this.pendingTasks().filter((t): t is JobTask & { target: { targetLocation: GeoPoint } } => !!t.target.targetLocation);
+    if (!tasks.length) {
+      this.planError.set('None of the pending tasks has a location (their places are not geo-tagged).');
+      return;
+    }
     const officer = j.assigneeId ? this.lookup.officerById().get(j.assigneeId) : undefined;
     const branch = this.lookup.branchById().get(officer?.organizationUnitId ?? tasks[0].target.organizationUnitId);
     const now = this.assigneeNow();
@@ -206,11 +210,13 @@ export class JobMonitoring {
     if (this.selectedJobId()) return [];
     const byPlace = new Map<string, JobTaskPoint[]>();
     (this.pointsResource.value() ?? []).forEach((p) => {
-      const key = p.originRefId ? `${p.targetKind}:${p.originRefId}` : `${p.targetLocation.lat.toFixed(5)},${p.targetLocation.lng.toFixed(5)}`;
+      const at = p.targetLocation;
+      if (!at) return; // not geo-tagged: no marker
+      const key = p.originRefId ? `${p.targetKind}:${p.originRefId}` : `${at.lat.toFixed(5)},${at.lng.toFixed(5)}`;
       byPlace.set(key, [...(byPlace.get(key) ?? []), p]);
     });
     return [...byPlace].map(([key, points]) => {
-      const p = points[0];
+      const p = points[0] as JobTaskPoint & { targetLocation: GeoPoint };
       if (points.length === 1) {
         return {
           key: p.taskId,
@@ -241,12 +247,14 @@ export class JobMonitoring {
 
   readonly taskMarkers = computed(() => {
     const seq = this.planSeq();
-    return this.visibleTasks().map((t) => ({
-      task: t,
-      content: this.markers.pin(`t-${t.id}`, seq.has(t.id) ? String(seq.get(t.id)) : TASK_TYPE_CODE[t.taskType], t.verification?.locationMatched === false ? '#E11D48' : JOB_TASK_STATUS[t.status].color, {
-        selected: t.id === this.selectedTaskId(),
-      }),
-    }));
+    // A task at a place that is not geo-tagged has no marker (it is still in the task list).
+    return this.visibleTasks().flatMap((t) => {
+      const position = t.target.targetLocation;
+      if (!position) return [];
+      const color = t.verification?.locationMatched === false ? '#E11D48' : JOB_TASK_STATUS[t.status].color;
+      const content = this.markers.pin(`t-${t.id}`, seq.has(t.id) ? String(seq.get(t.id)) : TASK_TYPE_CODE[t.taskType], color, { selected: t.id === this.selectedTaskId() });
+      return [{ task: t, position, content }];
+    });
   });
 
   readonly evidenceMarkers = computed(() => {
@@ -261,8 +269,9 @@ export class JobMonitoring {
   readonly evidenceLines = computed(() => {
     const t = this.task();
     const v = t?.verification;
-    if (!t || !v) return [];
-    return [v.arrivalLocation, v.completionLocation].filter((p): p is NonNullable<typeof p> => !!p).map((p) => [t.target.targetLocation, p]);
+    const target = t?.target.targetLocation;
+    if (!t || !v || !target) return [];
+    return [v.arrivalLocation, v.completionLocation].filter((p): p is NonNullable<typeof p> => !!p).map((p) => [target, p]);
   });
 
   readonly assigneeMarker = computed(() => {
@@ -306,11 +315,11 @@ export class JobMonitoring {
       const key = t ? `t:${t.id}` : j ? `j:${j.id}` : ov.length ? `ov:${this.branchId()}:${this.assigneeId()}` : '';
       if (!key || key === fitted) return;
       fitted = key;
-      if (t) {
+      if (t?.target.targetLocation) {
         this.center.set({ ...t.target.targetLocation });
         this.zoom.set(16);
       } else if (j) {
-        const pts = this.visibleTasks().map((x) => x.target.targetLocation);
+        const pts = this.visibleTasks().flatMap((x) => (x.target.targetLocation ? [x.target.targetLocation] : []));
         this.center.set(centroid(pts, DEFAULT_CENTER));
         this.zoom.set(pts.length > 1 ? 12 : 15);
       } else {

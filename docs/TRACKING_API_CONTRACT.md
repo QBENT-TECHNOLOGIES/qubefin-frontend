@@ -24,6 +24,19 @@ Member whose loan account is overdue (Loan Status Report). Use these names in la
 > `GeoTagKind`/`TaskTargetKind` `Customer` / `OdCustomer` → `Member` / `OdMember`, `OutOfRadiusActivity` `CustomerVisit` → `MemberVisit`.
 > Added 27 Oct 2026: DPD range filter (`dpdRange`) on `od-members/search` (replaces `minDpd`) and `jobs/search`;
 > location verification for groups and members (`GeoTagPoint.verified`, `OdMember.locationVerified`, rule 3.2.13).
+> **Changed 2 Dec 2026** (client decision: a task can be created and added even when its place has no geo-tag):
+> * **A task may have no location.** `TaskTarget.targetLocation` (and `JobTaskPoint.targetLocation`) is **nullable**. A `GroupCentre`,
+>   `Member` or `OdMember` that is not geo-tagged gets a task with `targetLocation: null` (rule 3.2.1). A `Custom` map point and a
+>   `Branch` still need one. Such a task has no arrival / photo location check (`locationMatched: null`, rule 3.2.10) and is not
+>   drawn on maps (Job Monitoring, Tracking History, the picker map), but it is listed, counted and completed like any other.
+> * **From the list, not the map.** The task picker's list (B5a) and "Select all" (B5c with no area) now also return places that
+>   are **not geo-tagged** (`location: null`, with a "Not geo-tagged" badge); a new optional filter `tagging` (`All` · `Tagged` ·
+>   `Untagged`) narrows the list. The map (B5b) and area selections (B5c with `bounds` / `polygon`) only ever have geo-tagged places.
+> * **Unverified locations no longer block** (rule 3.2.13 replaced): a place whose geo-tag is not verified can be put in a job; the
+>   task carries the unverified location and the web shows the "Location Not Verified" badge as a warning only. Availability
+>   `LocationNotVerified` is no longer sent.
+> * **OD Members page:** every member can be selected and added to a job, including members whose home is not geo-tagged (their
+>   follow-up has no location) or not verified (§7).
 > **Changed 2 Nov 2026** (client request: an AM first spreads every point across the COs, then still needs to give the BM jobs
 > on the same points):
 > * **Duplicate rule relaxed** (rule 3.2.3, replaces the old "conflict rule" and rule 3.2.4): the same place may have the same
@@ -231,7 +244,7 @@ self-added on the mobile app; the web only offers them as a point clicked on the
 |---|---|---|---|
 | POST | `jobs/search` | `JobSearchRequest` | `JobSearchResponse` `{ jobs: JobSummary[], totalRecords, summary }` |
 | GET | `jobs/open?organizationUnitId=&assigneeId=` | – | `JobSummary[]`: open jobs, soonest due first (for "add to existing job"; D3) |
-| GET | `jobs/task-points?organisationUnitId=&assigneeId=&pendingOnly=true` | – | `JobTaskPoint[]`: task locations of open jobs (overview map, duplicate hints) |
+| GET | `jobs/task-points?organisationUnitId=&assigneeId=&pendingOnly=true` | – | `JobTaskPoint[]`: task locations of open jobs (overview map, duplicate hints). Include tasks with no location (`targetLocation: null`, 2 Dec 2026): the duplicate rule needs them; the maps skip them. |
 | GET | `jobs/{id}` | – | `Job` (with `tasks`) |
 | GET | `jobs/{id}/history` | – | `JobHistoryEntry[]` (newest first) |
 | POST | `jobs` | `CreateJobRequest` (`assigneeId` **required**) | `CreateJobResponse` `{ jobId, message }` |
@@ -278,8 +291,12 @@ web shows the type icons (`types`) without numbers.
 
 ### 3.2 Rules the server must enforce
 
-1. **Every task needs a location** (`target.location`) and a `target.branchId`. Geo-tagged places (`kind` + `refId`) copy the
-   location from the geo-tag at the time the task is added; `kind: "Custom"` is a point picked on the map.
+1. **Every task needs a place and a branch** (`target.organizationUnitId`). Geo-tagged places (`kind` + `refId`) copy the
+   location from the geo-tag at the time the task is added; `kind: "Custom"` is a point picked on the map and must have a location.
+   **Since 2 Dec 2026** a `GroupCentre`, `Member` or `OdMember` that is **not geo-tagged** may still get a task: `targetLocation` is
+   `null` (400 only when a `Custom` / `Branch` target has no location, or a target has neither a location nor a `refId`).
+   If the place is geo-tagged later, the server may fill in the location of its **pending** tasks (optional; the web just shows
+   whatever `targetLocation` comes back).
 2. **Branch rule.** A CO, ABM or BM may only hold a job whose tasks are all in their own branch. An AM or DM may hold a job whose
    tasks are in any branch they cover (`branchIds`). Checked on create, transfer and add tasks. Return 400 with the reason.
 3. **Duplicate rule** (since 2 Nov 2026; `duplicateCheck` in `utils/job-rules.ts`). Key = task type + place (`kind` + `refId`).
@@ -316,16 +333,18 @@ web shows the type icons (`types`) without numbers.
    Clients can never send or edit them (requirement 4.4).
 10. On completion (mobile), store the photo URL, the photo's GPS fix, `completionDistanceMeters`, and
     `locationMatched = distance ≤ target.matchRadiusMeters` (requirement 3.2). `isLate` = completed after `completeBy`
-    (or still pending after it).
+    (or still pending after it). For a task with **no location** (rule 1) there is nothing to compare: `arrivalDistanceMeters`,
+    `completionDistanceMeters` and `locationMatched` are `null` (the photo and its GPS fix are still stored), and no
+    location-mismatch alert is raised.
 11. **Audit trail** (`JobHistoryEntry`) is append-only: `Created, Transferred, TasksTransferredOut, TasksTransferredIn,
     TasksAdded, TaskSelfAdded, TaskCompleted, TaskCancelled, TaskRejected, DateExtended, BecameDelayed, Completed, Cancelled`,
     with performer, server time, from / to assignee, task numbers, related job and remarks.
 12. A nightly job writes `BecameDelayed` (and raises a `DelayedJob` alert, §6) for jobs that pass `completeBy` with pending tasks.
-13. **Verified locations only.** A `GroupCentre`, `Member` or `OdMember` target can be put in a job (create, add tasks,
-    `od-members/add-to-job`) only when its geo-tag is **verified**. Otherwise the task is **skipped** with the reason
-    "Location not verified" (same as rule 3 conflicts). The web shows these places with a "Location Not Verified" badge and does not
-    let them be selected. Verification is done from the **mobile app** (the web never changes a location, §8). Branches and map points
-    are not affected. Tasks already in a job, and tasks self-added on the mobile app, are not affected.
+13. **Unverified locations do not block** (since 2 Dec 2026; replaces "Verified locations only"). A `GroupCentre`, `Member` or
+    `OdMember` whose geo-tag is **not verified** can be put in a job (create, add tasks); the task gets the unverified location.
+    Do **not** skip it with "Location not verified" any more, and do not return availability `LocationNotVerified` in B5a/B5b/B5c.
+    The web shows a "Location Not Verified" badge as a warning only. Verification is still done from the **mobile app** (the web
+    never changes a location, §8), and `verified` / `notVerifiedCount` are still sent for the badge and the count.
 
 ### 3.3 Roles: who may see and do what
 
@@ -381,13 +400,14 @@ gets no such right over a BM's jobs.
 * Filters: `searchText` (member, loan account, group or CO name), `organizationUnitId` (branch), `creditOfficerId` (mapped CO), `groupId` (mapped group),
   `dpdRange` (§1 DPD ranges; replaces `minDpd`), `onlyUnassigned`, paging, `sortOn` ∈
   `dpd`·`memberName`·`overdueAmount`.
-* `locationVerified` = the member's home geo-tag is verified (rule 3.2.13). The web disables selection and shows a
-  "Location Not Verified" badge when it is false.
+* `locationVerified` = the member's home geo-tag is verified (rule 3.2.13). The web shows a "Location Not Verified" badge when it
+  is false; since 2 Dec 2026 the member can still be selected.
 * OD members are **never assigned directly**: each becomes an `OdFollowUp` task in a job, saved with C1 / C2 (§2). Per member the
   dialog collects its own priority (default `Medium`), Instruction (`notes`) and optional companion (no job-level defaults), plus an
-  open job or a new job's header. It leaves out members with no home geo-tag, already pending with the chosen assignee, or outside
-  the assignee's branch; the server checks the same (rules 3.2.2, 3.2.3, 3.2.13) and notes in its message any member also pending
-  with someone else.
+  open job or a new job's header. It leaves out members already pending with the chosen assignee, or outside the assignee's
+  branch; the server checks the same (rules 3.2.2, 3.2.3) and notes in its message any member also pending with someone else.
+  Since 2 Dec 2026 a member with **no home geo-tag** is added with `targetLocation: null` (rule 3.2.1), and one whose home is not
+  verified with the unverified location (rule 3.2.13).
 * Outcome rules (mobile side, validated by the server): if paid, the photo is optional. If not paid, `ptpDate` is required.
 
 ---
@@ -574,9 +594,20 @@ Remarks are required when rejecting. An approved request suppresses `OutsideBran
 | PUT | `settings` | `TrackingSettings` | `TrackingSettings` |
 
 * **Task picker since 1 Dec 2026:** B5a/B5b/B5c above, one filter body for all three (`organizationUnitId` required; `kinds`,
-  `searchText`, `creditOfficerId`, `groupId`, `dpdRange`, `verification`, `availability`, `assigneeId`, `startDate`, `endDate`, `jobId`).
+  `searchText`, `creditOfficerId`, `groupId`, `dpdRange`, `verification`, `tagging`, `availability`, `assigneeId`, `startDate`, `endDate`, `jobId`).
   The server returns each place's `availability` (rule 3.2.3) and the facet counts; full spec in the project doc
   "Geo-tag points API split". The web sends `zoom` rounded (vector maps zoom in fractions; a fraction is a 400).
+  **Places that are not geo-tagged (2 Dec 2026):**
+  * **B5a** (list) returns them too, with `location: null` and `verified: false`; they are selectable (availability follows rule
+    3.2.3 like any other place; never `Blocked` for having no location). Default sort: unchanged (they mix in with the rest).
+  * **B5b** (map) never returns them (no pin, not in clusters or `totalInBounds`), whatever `tagging` says.
+  * **B5c** (select): with no area ("Select all") it returns them too (`location: null`); with `bounds` or `polygon` only
+    geo-tagged places.
+  * New optional filter **`tagging`**: `All` (default, also when missing) · `Tagged` · `Untagged`. The web sends `Tagged` on B5b
+    and on area selections, and lets the user pick "Not geo-tagged only" (`Untagged`) on the list.
+  * Facets: `countByKind`, `countByState`, `countByDpdRange` and `creditOfficers` count geo-tagged **and** untagged places;
+    `untaggedByKind` stays = the part of `countByKind` with no location. `notVerifiedCount` counts only places **with** a location
+    that is not verified.
 * *(Until 1 Dec 2026)* `geo-tags/points` was the **light** call behind the task picker: every geo-tagged place of the listed kinds in one branch, with no
   photo or history, so a branch with thousands of members stays small. `GeoTagPoint`: id, kind, refId, name, refCode, branchId/Name,
   address, location, radiusMeters, `verified` (rule 3.2.13: an unverified `Member` / `OdMember` is shown with a badge and cannot be
@@ -671,8 +702,8 @@ Found while connecting the web to the dev backend (A1–A3, B1–B5, C1–C7, D1
    The page needs `verified` (rule 3.2.13, "Location Not Verified" badge) and `history` (location changes, read only). Is `refId`
    the intended key?
 7. ~~**`branchOperatingRadiusInKm` holds metres (A2).**~~ **Settled (27 Nov 2026):** the backend now sends km (`30`); the web follows.
-   **New (27 Nov 2026), B5 `geo-tags/points`:** `points` also carries places with `location: null`. The contract says only
-   geo-tagged places (the rest are counted in `untaggedByKind`); the web now drops them, but please stop sending them.
+   ~~**New (27 Nov 2026), B5 `geo-tags/points`:** `points` also carries places with `location: null`.~~ **Superseded (2 Dec 2026):**
+   places with `location: null` are now **wanted** in the list (B5a) and "Select all" (B5c), see §8; never on the map (B5b).
 8. ~~**`organizationUnitId` vs `organisationUnitId`.**~~ **Settled (18 Nov 2026):** the backend uses the z spelling everywhere;
    the web follows. Remaining: `geo-tags` (E1) rows send `branchId` (could be `organizationUnitId` too).
 9. **`typeCounts` (B1)** is not sent yet; the list shows the task-type icons without numbers.

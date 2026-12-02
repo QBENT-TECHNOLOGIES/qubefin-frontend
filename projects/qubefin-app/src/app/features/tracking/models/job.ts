@@ -4,8 +4,9 @@ import { GeoPoint, SortDirection } from './geo';
 
 /*
  * A JOB is what gets assigned: a container with one "complete by" date.
- * TASKS live inside a job. Every task has a location, no time of its own and no order:
- * the employee does them in any sequence before the job's date.
+ * TASKS live inside a job. A task has a place, no time of its own and no order: the employee does them in any
+ * sequence before the job's date. Since Dec 2026 a task may have no location: a group, member or OD member that is
+ * not geo-tagged yet can still get a task from the picker's list (never from the map).
  */
 
 /** Group Visit also covers the group / centre meeting (one type since Oct 2026). */
@@ -30,18 +31,22 @@ export type TaskPriority = 'VeryHigh' | 'High' | 'Medium' | 'Low';
 export const TASK_PRIORITIES: readonly TaskPriority[] = ['VeryHigh', 'High', 'Medium', 'Low'];
 export const DEFAULT_TASK_PRIORITY: TaskPriority = 'Medium';
 
-/** Where the task must be done. Required for every task. */
 /** Where a task is done (B2, inside `JobTask`; also sent in new tasks). Names as the API sends them. */
 export interface TaskTarget {
   kind: TaskTargetKind;
   /** Id of the geo-tagged entity (group, member, OD member, branch); null for a point picked on the map. */
   originRefId: string | null;
   targetName: string;
-  targetLocation: GeoPoint;
+  /**
+   * The place's geo-tag. **null** when the group / member / OD member is not geo-tagged yet (client decision, Dec 2026):
+   * such a task has no arrival / photo location check and is not drawn on maps. Always set for a point on the map
+   * (`Custom`) and for a branch.
+   */
+  targetLocation: GeoPoint | null;
   /** Branch the place belongs to: CO / ABM / BM jobs may only hold tasks of their own branch. */
   organizationUnitId: string;
   branchName: string;
-  /** Arrival and the completion photo must be within this distance of `targetLocation` (match radius). */
+  /** Arrival and the completion photo must be within this distance of `targetLocation` (match radius); unused when it is null. */
   radiusMeters: number;
 }
 
@@ -50,7 +55,7 @@ export interface TaskVerification {
   arrivalDistanceMeters: number | null;
   completionLocation: GeoPoint | null;
   completionDistanceMeters: number | null;
-  /** True when the completion photo was taken within `matchRadiusMeters` of the target. */
+  /** True when the completion photo was taken within `matchRadiusMeters` of the target; null when the task has no location. */
   locationMatched: boolean | null;
   photoUrl: string | null;
   photoTakenAt: string | null;
@@ -362,7 +367,8 @@ export interface JobTaskPoint {
   originRefId: string | null;
   /** Branch the task is in. */
   organizationUnitId: string;
-  targetLocation: GeoPoint;
+  /** null for a task at a place that is not geo-tagged (Dec 2026): kept for the duplicate rule, skipped on maps. */
+  targetLocation: GeoPoint | null;
   /** Completion photo taken outside the match radius. */
   locationMismatch: boolean;
 }

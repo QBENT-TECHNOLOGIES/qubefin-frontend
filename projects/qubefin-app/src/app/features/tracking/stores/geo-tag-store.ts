@@ -1,11 +1,25 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable, computed, signal } from '@angular/core';
 import { ApiPaths } from 'qubefin-core';
-import { GroupSearchRequest, PagedResult, SortDirection, TrackingGroup } from '../models/geo';
+import { PagedResult, SortDirection } from '../models/geo';
 import { GeoTag, GeoTagKind, GeoTagSearchRequest, GeoTagSortOn } from '../models/geo-tag';
 
-/** Most groups the Group filter loads at once (the most `groups/search` returns in one page). */
-const GROUP_OPTIONS_LIMIT = 500;
+/** Cascading filter options (2 Dec 2026): branch → Credit Officer → group, each from its own reference call. */
+export interface BranchOption {
+  id: string;
+  name: string;
+  code: string;
+}
+export interface CreditOfficerOption {
+  employeeId: string;
+  employeeCode: string;
+  name: string;
+}
+export interface GroupOption {
+  id: string;
+  code: string;
+  name: string;
+}
 
 /** Kinds mapped to a Credit Officer (the CO filter and column apply). */
 export const CO_KINDS: readonly GeoTagKind[] = ['GroupCentre', 'Member', 'OdMember'];
@@ -55,42 +69,44 @@ export class GeoTagStore {
   /** Rows on this page with no location yet. */
   readonly untaggedCount = computed(() => this.tags().filter((t) => !t.location).length);
 
-  /**
-   * Group options for the filter, narrowed by the chosen branch and Credit Officer. Loaded only for members / OD members,
-   * and once a branch or CO is chosen (or the user's scope is a single branch), so a whole division's groups are never listed.
-   */
-  readonly groupsEnabled = signal(false);
-  private readonly groupsResource = httpResource<PagedResult<TrackingGroup>>(() => {
-    if (!GROUP_KINDS.includes(this.kind())) return undefined;
+  // ---- Cascading filter options: branch → Credit Officer → group ----
+
+  /** The signed-in user's branches (`GET user-wise-branches`). */
+  private readonly branchesResource = httpResource<BranchOption[]>(() => `${ApiPaths.TRACKING}/user-wise-branches`);
+  readonly branches = computed(() => (this.branchesResource.hasValue() ? (this.branchesResource.value() ?? []) : []));
+  readonly branchesLoading = computed(() => this.branchesResource.isLoading());
+
+  /** Credit Officers of the chosen branch (`GET branch-wise-credit-officers`; a branch is required). */
+  private readonly creditOfficersResource = httpResource<CreditOfficerOption[]>(() => {
     const branchId = this.branchId();
-    const coId = this.creditOfficerId();
-    if (!branchId && !coId && !this.groupsEnabled()) return undefined;
-    return {
-      url: `${ApiPaths.TRACKING}/groups/search`,
-      method: 'POST',
-      body: {
-        searchText: null,
-        organizationUnitId: branchId,
-        coEmployeeId: coId,
-        sortOn: 'name',
-        sortDirection: 'asc',
-        pageIndex: 0,
-        pageSize: GROUP_OPTIONS_LIMIT,
-      } satisfies GroupSearchRequest,
-    };
+    if (!branchId || !CO_KINDS.includes(this.kind())) return undefined;
+    return { url: `${ApiPaths.TRACKING}/branch-wise-credit-officers`, params: { organizationUnitId: branchId } };
   });
-  readonly groups = computed(() => (this.groupsResource.hasValue() ? this.groupsResource.value().items : []));
+  readonly creditOfficers = computed(() =>
+    this.branchId() && this.creditOfficersResource.hasValue() ? [...(this.creditOfficersResource.value() ?? [])].sort((a, b) => a.name.localeCompare(b.name)) : [],
+  );
+  readonly creditOfficersLoading = computed(() => this.creditOfficersResource.isLoading());
+
+  /** Groups of the chosen Credit Officer (`GET credit-officer-wise-groups`; a CO is required). */
+  private readonly groupsResource = httpResource<GroupOption[]>(() => {
+    const coId = this.creditOfficerId();
+    if (!coId || !GROUP_KINDS.includes(this.kind())) return undefined;
+    return { url: `${ApiPaths.TRACKING}/credit-officer-wise-groups`, params: { coId } };
+  });
+  readonly groups = computed(() =>
+    this.creditOfficerId() && this.groupsResource.hasValue() ? [...(this.groupsResource.value() ?? [])].sort((a, b) => a.name.localeCompare(b.name)) : [],
+  );
   readonly groupsLoading = computed(() => this.groupsResource.isLoading());
 
-  /** Branch → Credit Officer → group: a wider choice drops a narrower pick that no longer fits. */
-  setBranch(branchId: string | null, coBranchIds: (coId: string) => string[] | undefined) {
+  /** A new branch clears the Credit Officer and group chosen under the old one. */
+  setBranch(branchId: string | null) {
     this.branchId.set(branchId);
-    const co = this.creditOfficerId();
-    if (branchId && co && !(coBranchIds(co) ?? []).includes(branchId)) this.creditOfficerId.set(null);
+    this.creditOfficerId.set(null);
     this.groupId.set(null);
     this.pageIndex.set(0);
   }
 
+  /** A new Credit Officer clears the group chosen under the old one. */
   setCreditOfficer(coId: string | null) {
     this.creditOfficerId.set(coId);
     this.groupId.set(null);

@@ -144,8 +144,8 @@ export class TaskBuilder {
   readonly fieldPoints = computed<FieldPointMarker[]>(() =>
     this.tasks()
       .map((t, i) => ({ t, i }))
-      .filter(({ t }) => t.target.kind === 'Custom' && (t.taskType === 'LeadSourcing' || t.taskType === 'Survey'))
-      .map(({ t, i }) => ({ key: `${i}`, type: t.taskType as FieldPointType, name: t.target.targetName, location: t.target.targetLocation, radiusMeters: t.target.radiusMeters })),
+      .filter(({ t }) => t.target.kind === 'Custom' && !!t.target.targetLocation && (t.taskType === 'LeadSourcing' || t.taskType === 'Survey'))
+      .map(({ t, i }) => ({ key: `${i}`, type: t.taskType as FieldPointType, name: t.target.targetName, location: t.target.targetLocation!, radiusMeters: t.target.radiusMeters })),
   );
 
   constructor() {
@@ -172,7 +172,7 @@ export class TaskBuilder {
     this.error.set(null);
   }
 
-  /** Places are always from the chosen branch. */
+  /** Places are always from the chosen branch. A place that is not geo-tagged gives a task with no location (Dec 2026). */
   private targetOf(p: SelectablePlace): TaskTarget {
     const b = this.branch();
     return {
@@ -245,7 +245,6 @@ export class TaskBuilder {
       kind: 'Custom',
       originRefId: null,
       targetName: d.name,
-      
       targetLocation: d.location,
       organizationUnitId: b.id,
       branchName: b.name,

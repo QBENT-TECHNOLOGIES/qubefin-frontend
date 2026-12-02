@@ -1,7 +1,8 @@
 import { DatePipe, NgClass } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GoogleMap, MapAdvancedMarker, MapCircle } from '@angular/google-maps';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -13,13 +14,12 @@ import { DocumentModalService } from 'qubefin-core';
 import { GeoTag, GeoTagKind } from '../../models/geo-tag';
 import { MapsLoaderService } from '../../services/maps-loader.service';
 import { CO_KINDS, GROUP_KINDS, GeoTagStore } from '../../stores/geo-tag-store';
-import { unitIdsOf } from '../../models/field-officer';
-import { TrackingLookupStore } from '../../stores/tracking-lookup-store';
 import { DEFAULT_CENTER, centroid, formatCoords, formatDistance, googleMapsLink } from '../../utils/geo-utils';
 import { MarkerContentCache } from '../../utils/marker-content';
 import { GEO_TAG_KIND } from '../../utils/tracking-labels';
 import { needsVerifiedLocation } from '../../utils/job-rules';
 import { MapStatus } from '../../components/shared/map-status/map-status';
+import { TrkSelectSearch, matchesWords } from '../../components/shared/select-search/trk-select-search';
 
 /**
  * View only (product owner, 4 Nov 2026): no location is changed from the web. Group, member and employee-home locations
@@ -27,12 +27,11 @@ import { MapStatus } from '../../components/shared/map-status/map-status';
  */
 @Component({
   selector: 'qfin-geo-tag-registry',
-  imports: [DatePipe, NgClass, FormsModule, MatFormFieldModule, MatInputModule, MatPaginatorModule, MatSelectModule, MatTableModule, MatTooltipModule, LucideDynamicIcon, GoogleMap, MapAdvancedMarker, MapCircle, MapStatus],
+  imports: [DatePipe, NgClass, FormsModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatPaginatorModule, MatSelectModule, MatTableModule, MatTooltipModule, LucideDynamicIcon, GoogleMap, MapAdvancedMarker, MapCircle, MapStatus, TrkSelectSearch],
   templateUrl: './geo-tag-registry.html',
 })
 export class GeoTagRegistry {
   readonly store = inject(GeoTagStore);
-  readonly lookup = inject(TrackingLookupStore);
   readonly maps = inject(MapsLoaderService);
   private readonly documents = inject(DocumentModalService);
 
@@ -46,23 +45,22 @@ export class GeoTagRegistry {
   /** Group and Credit Officer columns only where they apply (groups: CO; members / OD members: group + CO). */
   readonly columns = computed(() => {
     const kind = this.store.kind();
-    return ['name', ...(GROUP_KINDS.includes(kind) ? ['group'] : []), 'branch', 'location'];
+    return [...(kind !== 'Branch' ? ['photo'] : []), 'name', ...(GROUP_KINDS.includes(kind) ? ['group'] : []), 'branch', 'location'];
   });
   readonly hasCo = computed(() => CO_KINDS.includes(this.store.kind()));
   readonly hasGroup = computed(() => GROUP_KINDS.includes(this.store.kind()));
 
-  /** Credit Officers for the filter (in the chosen branch). The mapping is for filtering only. */
-  readonly creditOfficers = computed(() => {
-    const branchId = this.store.branchId();
-    return this.lookup
-      .officers()
-      .filter((o) => o.role === 'Credit Officer' && (!branchId || unitIdsOf(o).includes(branchId)))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  });
-  /** The group list needs a branch or a Credit Officer first, unless the user's scope is a single branch. */
-  readonly groupHint = computed(() =>
-    !this.store.branchId() && !this.store.creditOfficerId() && this.lookup.branches().length !== 1 ? 'Choose a branch or Credit Officer first' : null,
-  );
+  /** Cascading filters (2 Dec 2026): branch → Credit Officer → group; each list comes from the one above it. */
+  readonly coHint = computed(() => (!this.store.branchId() ? 'Choose a branch first' : null));
+  readonly groupHint = computed(() => (!this.store.creditOfficerId() ? 'Choose a Credit Officer first' : null));
+
+  /** Search text inside each filter's dropdown (name or code). */
+  readonly branchQuery = signal('');
+  readonly coQuery = signal('');
+  readonly groupQuery = signal('');
+  readonly branchOptions = computed(() => this.store.branches().filter((b) => matchesWords(this.branchQuery(), b.name, b.code)));
+  readonly coOptions = computed(() => this.store.creditOfficers().filter((o) => matchesWords(this.coQuery(), o.name, o.employeeCode)));
+  readonly groupOptions = computed(() => this.store.groups().filter((g) => matchesWords(this.groupQuery(), g.name, g.code)));
   /** Filter row inside the list card (same pattern as Jobs & Tasks); the Filter button shows/hides it. */
   readonly showFilters = signal(true);
   readonly searchDraft = signal(this.store.searchText());
@@ -92,7 +90,6 @@ export class GeoTagRegistry {
 
   constructor() {
     this.maps.load().catch(() => undefined);
-    effect(() => this.store.groupsEnabled.set(this.lookup.branches().length === 1));
   }
 
   /** A kind without a CO / group drops those filters, so they do not come back hidden. */
@@ -104,10 +101,7 @@ export class GeoTagRegistry {
   }
 
   onBranch(branchId: string | null) {
-    this.store.setBranch(branchId, (id) => {
-      const o = this.lookup.officerById().get(id);
-      return o ? unitIdsOf(o) : undefined;
-    });
+    this.store.setBranch(branchId);
     this.selectedId.set(null);
   }
 
@@ -145,13 +139,17 @@ export class GeoTagRegistry {
     return t.kind === 'Branch' ? `${t.radiusMeters / 1000} km operating radius` : `${t.radiusMeters} m match radius`;
   }
 
-  /** Groups, members and OD members need a verified location (from the mobile app) before they can get tasks. */
+  /** Groups, members and OD members whose location is not verified yet (from the mobile app): badge only, they can still get tasks. */
   unverified(t: GeoTag) {
     // `verified` is not sent by E1 yet: only a definite false shows the badge.
     return !!t.location && t.verified === false && needsVerifiedLocation(t.kind);
   }
 
-  openPhoto(t: GeoTag) {
-    if (t.photoUrl) this.documents.open({ url: t.photoUrl, documentName: `${t.refCode}-geotag`, extension: 'png', downloadAccess: true });
+  /** Opens the tagging photo (a signed S3 link, valid for about 30 minutes after the list loaded). */
+  openPhoto(t: GeoTag, e?: Event) {
+    e?.stopPropagation();
+    if (!t.photoUrl) return;
+    const ext = /\.(\w{3,4})(?:\?|$)/.exec(new URL(t.photoUrl).pathname + '?')?.[1]?.toLowerCase() ?? 'jpg';
+    this.documents.open({ url: t.photoUrl, documentName: `${t.refCode}-geotag`, extension: ext, downloadAccess: true });
   }
 }

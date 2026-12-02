@@ -33,8 +33,8 @@ export interface OdMember {
   lastPaymentDate: string | null;
   homeLocation: GeoPoint | null;
   /**
-   * The home geo-tag has been verified. A member whose location is not verified cannot be put in a job
-   * (shown with a "Location Not Verified" badge) until it is.
+   * The home geo-tag has been verified. A member whose location is not verified shows a "Location Not Verified" badge;
+   * since Dec 2026 they can still be put in a job (so can a member with no home geo-tag).
    */
   locationVerified: boolean;
   /** Latest OD follow-up task for this member (in whichever job it was added to), if any. */
@@ -134,8 +134,8 @@ export interface AddOdToJobResponse {
   job: Job;
   addedTaskIds: string[];
   /**
-   * Members not added: no home geo-tag, location not verified, already pending with the same person,
-   * or outside the assignee's branch.
+   * Members not added: already pending with the same person, or outside the assignee's branch
+   * (a missing or unverified home geo-tag no longer stops a member, Dec 2026).
    */
   skipped: { memberId: string; reason: string }[];
   /** Members added that are also pending with someone else (information only). */

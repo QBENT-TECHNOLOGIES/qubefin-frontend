@@ -17,7 +17,7 @@
     <div class="header-group">
         <div class="flex items-center gap-2 text-xs text-slate-500">
             <svg lucideIcon="info" class="w-4 h-4"></svg>
-            Source: Loan Status Report. Select members with a verified home location and no pending visit, then add them to a job.
+            Source: Loan Status Report. Select members and add them to a job; a member whose home is not geo-tagged gets a follow-up with no location.
         </div>
         <div class="headerBtn-area">
             @if (selectedCount()) {
@@ -153,12 +153,13 @@
                             <svg lucideIcon="map-pin-house" class="w-3.5 h-3.5"></svg> Tagged
                         </a>
                         @if (isUnverified(c)) {
-                        <span class="trk-badge is-amber mt-1" matTooltip="Cannot be added to a job until the home location is verified from the mobile app">
+                        <span class="trk-badge is-amber mt-1" matTooltip="Not verified yet from the mobile app. Can still be added to a job: the follow-up uses this location.">
                             <svg lucideIcon="shield-alert" class="w-3 h-3"></svg> Location Not Verified
                         </span>
                         }
                         } @else {
-                        <span class="text-xs text-amber-600 flex items-center gap-1"><svg lucideIcon="map-pin-off" class="w-3.5 h-3.5"></svg> Missing</span>
+                        <span class="text-xs text-amber-600 flex items-center gap-1" matTooltip="Not geo-tagged yet. Can still be added to a job: the follow-up will have no location.">
+                            <svg lucideIcon="map-pin-off" class="w-3.5 h-3.5"></svg> Missing</span>
                         }
                     </td>
                 </ng-container>

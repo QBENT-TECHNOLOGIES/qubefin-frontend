@@ -20,6 +20,7 @@ import {
   GeoTagPointFilter,
   GeoTagPointMapResponse,
   GeoTagPointSummary,
+  GeoTagPresence,
   PickerPlace,
   PlaceAvailability,
   PlacePendingWith,
@@ -30,7 +31,7 @@ import { MapsLoaderService } from '../../../services/maps-loader.service';
 import { PlacePickerService } from '../../../services/place-picker-service';
 import { PlannedRoute, RoutingService, TRAVEL_MODE_LABEL, formatDuration } from '../../../services/routing.service';
 import { DEFAULT_CENTER, distanceMeters, formatCoords } from '../../../utils/geo-utils';
-import { LOCATION_NOT_VERIFIED, PICKER_KINDS, PickerKind, defaultTypeFor, needsVerifiedLocation, targetKey } from '../../../utils/job-rules';
+import { LOCATION_NOT_VERIFIED, NO_LOCATION, PICKER_KINDS, PickerKind, defaultTypeFor, needsVerifiedLocation, targetKey } from '../../../utils/job-rules';
 import { DPD_RANGES, DpdRange, dpdRangeOf } from '../../../utils/dpd';
 import { MarkerContentCache, initials } from '../../../utils/marker-content';
 import { TASK_TYPE } from '../../../utils/tracking-labels';
@@ -44,13 +45,16 @@ interface Px {
 }
 /** A place on the list or the map (B5a / B5b), or a ticked one (B5c shape). */
 type AnyPlace = PickerPlace | SelectablePlace;
+/** A place with a geo-tag: only these go on the map (a place that is not geo-tagged is picked from the list). */
+type Located = AnyPlace & { location: GeoPoint };
+const isLocated = <T extends AnyPlace>(p: T): p is T & { location: GeoPoint } => !!p.location;
 /** A badge on the map: a server cluster (B5b, many places) or overlapping pins grouped here. */
 interface MapGroup {
   key: string;
   position: GeoPoint;
   count: number;
   /** Places it holds, when grouped here (null for a server cluster). */
-  members: AnyPlace[] | null;
+  members: Located[] | null;
   bounds: GeoBounds;
   title: string;
 }
@@ -146,7 +150,7 @@ function boundsOf(points: GeoPoint[]): GeoBounds {
 }
 
 /** Greedy grouping by on-screen distance: any pin closer than `radius` px to a group's first pin joins it. */
-function groupOverlapping(places: AnyPlace[], z: number): { singles: AnyPlace[]; groups: AnyPlace[][] } {
+function groupOverlapping(places: Located[], z: number): { singles: Located[]; groups: Located[][] } {
   if (z >= GROUP_UNTIL_ZOOM) return { singles: places, groups: [] };
   const radius = z < ZOOMED_OUT ? 44 : 26;
   const px = places.map((p) => worldPx(p.location, z));
@@ -158,8 +162,8 @@ function groupOverlapping(places: AnyPlace[], z: number): { singles: AnyPlace[];
     else grid.set(key, [i]);
   });
   const taken = new Uint8Array(places.length);
-  const singles: AnyPlace[] = [];
-  const groups: AnyPlace[][] = [];
+  const singles: Located[] = [];
+  const groups: Located[][] = [];
   places.forEach((p, i) => {
     if (taken[i]) return;
     taken[i] = 1;
@@ -224,15 +228,18 @@ export function toSelectable(p: AnyPlace): SelectablePlace {
 }
 
 /**
- * Picks the task points of one branch: geo-tagged groups, members and OD members, from a checklist or the map.
+ * Picks the task points of one branch: groups, members and OD members, from a checklist or the map.
+ * Since Dec 2026 the list also has places that are not geo-tagged ("Not geo-tagged" badge): they can be ticked and become
+ * tasks with no location. The map only has geo-tagged places. A place whose location is not verified can be ticked too
+ * ("Location Not Verified" badge, a warning only).
  * The task type follows from the place (group → Group Visit, member → Member Visit, OD member → OD Follow-up).
  *
  * Everything heavy runs on the server (1 Dec 2026), with one filter body for all three calls:
  *  - list: B5a `v2/geo-tags/points/search`, 50 rows a page with infinite scroll, plus the counts behind the chips;
  *  - map: B5b `geo-tags/points/map`, pins or server clusters for the visible area, reloaded when the map stops moving;
  *  - selecting many: B5c `geo-tags/points/select` for "Select all", "Select in view" and "Draw area".
- * Availability (rule 3.2.3: same person + overlapping job → locked; someone else → warning; location not verified →
- * locked) comes with each place from the server. Places already in the task list being built are locked here too.
+ * Availability (rule 3.2.3: same person + overlapping job → locked; someone else → warning) comes with each place from
+ * the server. Places already in the task list being built are locked here too.
  *
  * The selection keeps each ticked place's details, so it survives paging, filtering and switching views.
  * Clicking empty ground on the map drops a field point for lead sourcing or a survey. "Trip estimate" routes a round
@@ -279,6 +286,8 @@ export class PlaceMultiSelect implements OnDestroy {
   readonly hiddenKinds = signal<ReadonlySet<PickerKind>>(new Set());
   /** Only places mapped to this Credit Officer; null = all. Filter only: anyone's place can be given to anyone. */
   readonly creditOfficerId = signal<string | null>(null);
+  /** List only: geo-tagged or not. The map always has geo-tagged places only. */
+  readonly tagging = signal<GeoTagPresence>('All');
   readonly showAssignee = signal(true);
   /** Map legend; collapsed by default so it never hides pins. */
   readonly showLegend = signal(false);
@@ -290,6 +299,7 @@ export class PlaceMultiSelect implements OnDestroy {
   readonly HOME_COLOR = HOME_COLOR;
   readonly DPD_RANGES = DPD_RANGES;
   readonly LOCATION_NOT_VERIFIED = LOCATION_NOT_VERIFIED;
+  readonly NO_LOCATION = NO_LOCATION;
   readonly TASK_TYPE = TASK_TYPE;
   readonly KIND_STYLE = KIND_STYLE;
   readonly PICKER_KINDS = PICKER_KINDS;
@@ -303,27 +313,35 @@ export class PlaceMultiSelect implements OnDestroy {
   // ---------- Filter body (B5a, B5b and B5c) ----------
 
   readonly visibleKinds = computed(() => PICKER_KINDS.filter((k) => !this.hiddenKinds().has(k)));
-  /** The shared filter body; null until a branch is chosen. `kinds: []` = every kind switched off (nothing to load). */
-  readonly filterBody = computed<GeoTagPointFilter | null>(() => {
-    const b = this.branch();
-    if (!b) return null;
-    const kinds = this.visibleKinds();
-    const w = this.window();
-    return {
-      organizationUnitId: b.id,
-      kinds: [...kinds],
-      searchText: this.searchQuery() || null,
-      creditOfficerId: this.creditOfficerId(),
-      groupId: null,
-      dpdRange: kinds.includes('OdMember') ? this.dpdRange() : null,
-      verification: 'All',
-      availability: 'All',
-      assigneeId: this.assigneeId(),
-      startDate: w?.[0] ?? null,
-      endDate: w?.[1] ?? null,
-      jobId: this.jobId(),
-    };
-  });
+  /**
+   * The shared filter body; null until a branch is chosen. `kinds: []` = every kind switched off (nothing to load).
+   * Compared by value, so the list and the map reload only when a filter really changes (not when a parent hands down
+   * an equal but new `window` array, e.g. while typing in the job form).
+   */
+  readonly filterBody = computed<GeoTagPointFilter | null>(
+    () => {
+      const b = this.branch();
+      if (!b) return null;
+      const kinds = this.visibleKinds();
+      const w = this.window();
+      return {
+        organizationUnitId: b.id,
+        kinds: [...kinds],
+        searchText: this.searchQuery() || null,
+        creditOfficerId: this.creditOfficerId(),
+        groupId: null,
+        dpdRange: kinds.includes('OdMember') ? this.dpdRange() : null,
+        verification: 'All',
+        tagging: this.tagging(),
+        availability: 'All',
+        assigneeId: this.assigneeId(),
+        startDate: w?.[0] ?? null,
+        endDate: w?.[1] ?? null,
+        jobId: this.jobId(),
+      };
+    },
+    { equal: (a, b) => a === b || (!!a && !!b && JSON.stringify(a) === JSON.stringify(b)) },
+  );
 
   // ---------- List (B5a) ----------
 
@@ -354,8 +372,9 @@ export class PlaceMultiSelect implements OnDestroy {
     return (s?.Available ?? 0) + (s?.Warned ?? 0);
   });
   readonly warnedTotal = computed(() => this.summary()?.countByState.Warned ?? 0);
+  /** Can still be selected (warning only, Dec 2026). */
   readonly notVerifiedTotal = computed(() => this.summary()?.notVerifiedCount ?? 0);
-  readonly unavailableTotal = computed(() => Math.max(0, (this.summary()?.countByState.Blocked ?? 0) - this.notVerifiedTotal()));
+  readonly unavailableTotal = computed(() => this.summary()?.countByState.Blocked ?? 0);
   readonly nothingInBranch = computed(() => {
     const s = this.summary();
     return !!s && PICKER_KINDS.every((k) => !s.countByKind[k]);
@@ -364,6 +383,9 @@ export class PlaceMultiSelect implements OnDestroy {
   // ---------- Selection ----------
 
   readonly selectedIds = computed(() => new Set(this.selected().map((p) => p.id)));
+  /** Ticked places with a geo-tag (on the map, in the trip estimate); the others are only in the list. */
+  readonly selectedLocated = computed(() => this.selected().filter(isLocated));
+  readonly selectedUnlocated = computed(() => this.selected().length - this.selectedLocated().length);
   /** Places already made into tasks in the list being built (the server still counts them as available). */
   readonly inListCount = computed(() => [...this.takenKeys()].filter((k) => /\|(GroupCentre|Member|OdMember):/.test(k)).length);
   readonly selecting = signal(false);
@@ -409,7 +431,7 @@ export class PlaceMultiSelect implements OnDestroy {
   readonly tripValid = computed(() => {
     const t = this.trip();
     if (!t) return null;
-    const sel = this.selectedIds();
+    const sel = new Set(this.selectedLocated().map((p) => p.id));
     return sel.size === t.ids.length && t.ids.every((id) => sel.has(id)) ? t : null;
   });
   /** Place id → visiting order (1-based) in the trip estimate. */
@@ -468,15 +490,15 @@ export class PlaceMultiSelect implements OnDestroy {
   private readonly layout = computed(() => {
     const data = this.mapData();
     const z = this.viewport()?.zoom ?? 13;
-    const byId = new Map<string, AnyPlace>();
-    (data?.points ?? []).forEach((p) => byId.set(p.id, p));
-    this.selected().forEach((p) => {
+    const byId = new Map<string, Located>();
+    (data?.points ?? []).filter(isLocated).forEach((p) => byId.set(p.id, p));
+    this.selectedLocated().forEach((p) => {
       if (!byId.has(p.id)) byId.set(p.id, p);
     });
     const all = [...byId.values()];
     if (data?.mode === 'Clusters') {
       const sel = this.selectedIds();
-      return { singles: all.filter((p) => sel.has(p.id)), groups: [] as AnyPlace[][], server: data.clusters };
+      return { singles: all.filter((p) => sel.has(p.id)), groups: [] as Located[][], server: data.clusters };
     }
     return { ...groupOverlapping(all, z), server: [] as GeoTagPointCluster[] };
   });
@@ -500,7 +522,10 @@ export class PlaceMultiSelect implements OnDestroy {
       const co = 'creditOfficerName' in p && p.creditOfficerName ? ` · CO: ${p.creditOfficerName}` : '';
       const extra = (dpd != null ? ` · ${dpd} DPD · ₹${this.money('overdueAmount' in p ? p.overdueAmount : null)}` : '') + co;
       const warn = this.warnText(p);
-      const state = (why ? ` · ${why}` : on ? `${n ? ` · stop ${n}` : ''} · selected (click to remove)` : ' · click to select') + (!why && warn ? ` · ⚠ ${warn}` : '');
+      const state =
+        (why ? ` · ${why}` : on ? `${n ? ` · stop ${n}` : ''} · selected (click to remove)` : ' · click to select') +
+        (!why && warn ? ` · ⚠ ${warn}` : '') +
+        (this.isUnverified(p) ? ` · ${LOCATION_NOT_VERIFIED.toLowerCase()}` : '');
       return { id: p.id, place: p, position: p.location, title: `${style.becomes}: ${p.name} · ${p.refCode}${extra}${state}`, content, z: on ? 300 : why ? 50 : 100 };
     });
   });
@@ -539,17 +564,20 @@ export class PlaceMultiSelect implements OnDestroy {
     const b = this.viewBounds();
     if (!data || !b || data.mode !== 'Points') return null;
     const sel = this.selectedIds();
-    return data.points.filter((p) => inBounds(p.location, b) && !sel.has(p.id) && !this.blockedReason(p)).length;
+    return data.points.filter((p) => isLocated(p) && inBounds(p.location, b) && !sel.has(p.id) && !this.blockedReason(p)).length;
   });
 
   readonly assigneeMarkers = computed(() =>
     this.showAssignee()
-      ? this.assigneeTasks().map((t) => ({
-          id: t.taskId,
-          position: t.targetLocation,
-          title: `${this.assigneeName() ?? 'Assignee'}: ${t.taskNo} · ${t.taskTitle} · ${t.jobCode} (due ${t.jobEndDate})`,
-          content: this.pins.dot(`a:${t.taskId}`, TASK_TYPE[t.taskType].color, 12),
-        }))
+      ? this.assigneeTasks()
+          // A task at a place that is not geo-tagged has no pin.
+          .filter((t): t is JobTaskPoint & { targetLocation: GeoPoint } => !!t.targetLocation)
+          .map((t) => ({
+            id: t.taskId,
+            position: t.targetLocation,
+            title: `${this.assigneeName() ?? 'Assignee'}: ${t.taskNo} · ${t.taskTitle} · ${t.jobCode} (due ${t.jobEndDate})`,
+            content: this.pins.dot(`a:${t.taskId}`, TASK_TYPE[t.taskType].color, 12),
+          }))
       : [],
   );
   readonly homeMarker = computed(() => {
@@ -571,6 +599,7 @@ export class PlaceMultiSelect implements OnDestroy {
         if (id !== this.branchKey && this.branchKey) {
           this.creditOfficerId.set(null);
           this.dpdRange.set(null);
+          this.tagging.set('All');
           this.searchText.set('');
           this.searchQuery.set('');
           this.summary.set(null);
@@ -684,7 +713,7 @@ export class PlaceMultiSelect implements OnDestroy {
     this.mapSub?.unsubscribe();
     this.mapLoading.set(true);
     this.mapError.set(null);
-    this.mapSub = this.api.map({ ...f, bounds: vp.bounds, zoom: vp.zoom, maxPoints: MAP_MAX_POINTS }).subscribe({
+    this.mapSub = this.api.map({ ...f, tagging: 'Tagged', bounds: vp.bounds, zoom: vp.zoom, maxPoints: MAP_MAX_POINTS }).subscribe({
       next: (r) => {
         this.clusterCache.clear();
         this.mapData.set(r);
@@ -701,6 +730,8 @@ export class PlaceMultiSelect implements OnDestroy {
 
   setView(view: PlacePickerView) {
     this.view.set(view);
+    // "Not geo-tagged only" is a list filter: those places are never on the map.
+    if (view === 'map' && this.tagging() === 'Untagged') this.tagging.set('All');
     if (view === 'list') {
       this.cancelDraw();
       this.cancelDraft();
@@ -728,6 +759,11 @@ export class PlaceMultiSelect implements OnDestroy {
       const q = value.trim();
       this.searchQuery.set(q.length >= 2 ? q : '');
     }, SEARCH_DEBOUNCE_MS);
+  }
+
+  /** List: show only the places that are not geo-tagged, or everything again. */
+  toggleUntaggedOnly() {
+    this.tagging.update((t) => (t === 'Untagged' ? 'All' : 'Untagged'));
   }
 
   toggleKind(kind: PickerKind) {
@@ -760,10 +796,9 @@ export class PlaceMultiSelect implements OnDestroy {
     return keys.has(targetKey(defaultTypeFor(p.kind as PickerKind), { kind: p.kind, originRefId: p.refId, targetLocation: p.location } as TaskTarget));
   }
 
-  /** Why the place cannot be ticked, or null. */
+  /** Why the place cannot be ticked, or null. A missing or unverified location never blocks (Dec 2026). */
   blockedReason(p: AnyPlace): string | null {
     if (this.takenInList(p)) return 'already in this list';
-    if (this.isUnverified(p)) return LOCATION_NOT_VERIFIED;
     return p.availability?.state === 'Blocked' ? availabilityText(p.availability) : null;
   }
 
@@ -772,9 +807,14 @@ export class PlaceMultiSelect implements OnDestroy {
     return p.availability?.state === 'Warned' ? availabilityText(p.availability) : null;
   }
 
-  /** A group, member or OD member whose location is not verified yet: badge, and not selectable. */
+  /** A group, member or OD member with a location that is not verified yet: badge only, still selectable. */
   isUnverified(p: AnyPlace): boolean {
-    return p.availability?.reason === 'LocationNotVerified' || ('verified' in p && needsVerifiedLocation(p.kind) && !p.verified);
+    return !!p.location && needsVerifiedLocation(p.kind) && 'verified' in p && p.verified === false;
+  }
+
+  /** Not geo-tagged: selectable from the list, becomes a task with no location; never on the map. */
+  isUntagged(p: AnyPlace): boolean {
+    return !p.location;
   }
 
   // ---------- Selection ----------
@@ -821,7 +861,9 @@ export class PlaceMultiSelect implements OnDestroy {
     const f = this.filterBody();
     if (!f || !f.kinds.length || this.selecting()) return;
     this.selecting.set(true);
-    this.api.select({ ...f, availability: 'Selectable', ...area, limit: SELECT_LIMIT }).subscribe({
+    // An area (in view / drawn) can only hold geo-tagged places; "Select all" keeps the list's own filter.
+    const tagging = area.bounds || area.polygon ? 'Tagged' : f.tagging;
+    this.api.select({ ...f, tagging, availability: 'Selectable', ...area, limit: SELECT_LIMIT }).subscribe({
       next: (r) => {
         this.selecting.set(false);
         const added = this.addPlaces(r.items);
@@ -959,7 +1001,8 @@ export class PlaceMultiSelect implements OnDestroy {
 
   async estimateTrip() {
     const origin = this.branch()?.location;
-    const places = this.selected();
+    // Places that are not geo-tagged cannot be routed: the estimate covers the geo-tagged ones only.
+    const places = this.selectedLocated();
     if (!origin || !places.length) return;
     this.tripLoading.set(true);
     this.tripError.set(null);
@@ -1023,7 +1066,7 @@ export class PlaceMultiSelect implements OnDestroy {
 
     if (mode === 'remove') {
       // The ticked places are all known here: test them on screen, no server call.
-      const ids = this.selected()
+      const ids = this.selectedLocated()
         .filter((p) => {
           const pt = proj.fromLatLngToContainerPixel(new google.maps.LatLng(p.location.lat, p.location.lng));
           return !!pt && insidePolygon(pt.x, pt.y, path);

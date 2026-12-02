@@ -150,7 +150,13 @@ export class JobForm {
   /** Tasks the assignee cannot take (e.g. the assignee was changed to someone who already has them pending). */
   readonly blockedTasks = computed(() => this.builder()?.blockedTaskCount() ?? 0);
 
-  readonly window = computed<[string, string]>(() => [this.model().startFrom || this.today, this.model().completeBy || this.today]);
+  /**
+   * Days the job is active. Compared by value: `model()` changes on every keystroke (title, description), and a new array
+   * each time would make the task picker search again (B5a `geo-tags/points/search` on every key press).
+   */
+  readonly window = computed<[string, string]>(() => [this.model().startFrom || this.today, this.model().completeBy || this.today], {
+    equal: (a, b) => a[0] === b[0] && a[1] === b[1],
+  });
 
   readonly taskBranchIds = computed(() => [...new Set(this.tasks().map((t) => t.target.organizationUnitId))]);
 

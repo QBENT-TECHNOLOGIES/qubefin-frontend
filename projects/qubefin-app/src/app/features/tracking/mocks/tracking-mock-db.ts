@@ -706,14 +706,15 @@ function buildDb(): MockDb {
   function completeTask(t: JobTask, o: FieldOfficer, stop: { location: GeoPoint; from: string; to: string }, done: Date, job: Job, r: () => number) {
     const arrival = offsetPoint(stop.location, r() * 20, r() * 360);
     const photo = offsetPoint(stop.location, r() * 12, r() * 360);
-    const dist = Math.round(distanceMeters(photo, t.target.targetLocation));
+    // Seeded tasks are all at geo-tagged places.
+    const dist = Math.round(distanceMeters(photo, t.target.targetLocation!));
     t.status = 'Completed';
     t.arrivedOn = stop.from;
     t.taskCompletedOn = iso(done);
     t.completedByName = o.name;
     t.verification = {
       arrivalLocation: arrival,
-      arrivalDistanceMeters: Math.round(distanceMeters(arrival, t.target.targetLocation)),
+      arrivalDistanceMeters: Math.round(distanceMeters(arrival, t.target.targetLocation!)),
       completionLocation: photo,
       completionDistanceMeters: dist,
       locationMatched: dist <= t.target.radiusMeters,
@@ -832,12 +833,12 @@ function simulateDay(
 ): { day: SimDay; taskStops: ({ location: GeoPoint; from: string; to: string } | undefined)[] } {
   const home = o.presentLocation ?? offsetPoint(branch.location!, 4000, 200);
   type Wp = { p: GeoPoint; stay: number; task?: number };
-  const order = targets.map((t, k) => ({ t, k })).sort((a, b) => distanceMeters(branch.location!, a.t.targetLocation) - distanceMeters(branch.location!, b.t.targetLocation));
+  const order = targets.map((t, k) => ({ t, k })).sort((a, b) => distanceMeters(branch.location!, a.t.targetLocation!) - distanceMeters(branch.location!, b.t.targetLocation!));
   const wps: Wp[] = [
     { p: home, stay: 0 },
     { p: branch.location!, stay: 45 + Math.floor(r() * 35) },
     ...order.map(({ t, k }) => ({
-      p: k === opts.mismatchIdx ? offsetPoint(t.targetLocation, 260 + r() * 300, r() * 360) : offsetPoint(t.targetLocation, r() * 25, r() * 360),
+      p: k === opts.mismatchIdx ? offsetPoint(t.targetLocation!, 260 + r() * 300, r() * 360) : offsetPoint(t.targetLocation!, r() * 25, r() * 360),
       stay: 35 + Math.floor(r() * 40),
       task: k,
     })),
@@ -846,7 +847,7 @@ function simulateDay(
   // Unplanned halts: a tea stall / market, and for some people a visit home during duty.
   if (r() < 0.55) wps.splice(2 + Math.floor(r() * Math.max(1, order.length)), 0, { p: offsetPoint(branch.location!, 1800 + r() * 4000, r() * 360), stay: 12 + Math.floor(r() * 18) });
   // Lunch at a roadside hotel on most days (undesignated).
-  if (order.length >= 2 && r() < 0.7) wps.splice(2 + Math.ceil(order.length / 2), 0, { p: offsetPoint(order[0].t.targetLocation, 900 + r() * 1500, r() * 360), stay: 30 + Math.floor(r() * 15) });
+  if (order.length >= 2 && r() < 0.7) wps.splice(2 + Math.ceil(order.length / 2), 0, { p: offsetPoint(order[0].t.targetLocation!, 900 + r() * 1500, r() * 360), stay: 30 + Math.floor(r() * 15) });
   if (opts.nearHome && o.presentLocation) wps.splice(wps.length - 1, 0, { p: offsetPoint(o.presentLocation, 15 + r() * 20, r() * 360), stay: 25 + Math.floor(r() * 25) });
 
   const points: RoutePoint[] = [];
@@ -903,7 +904,7 @@ function taskPointsFor(d: MockDb, employeeId: string, day: string): (RouteTaskPo
         const doneDay = t.taskCompletedOn ? dayOf(t.taskCompletedOn) : null;
         const activeThatDay = day <= j.endDate || j.status === 'Delayed';
         const relevant = doneDay === day || (t.status === 'Pending' && activeThatDay && dayOf(t.taskAddedOn) <= day) || (doneDay !== null && doneDay > day && activeThatDay && dayOf(t.taskAddedOn) <= day);
-        if (!relevant) return;
+        if (!relevant || !t.target.targetLocation) return;
         out.push({
           taskId: t.id,
           taskNo: t.taskNo,

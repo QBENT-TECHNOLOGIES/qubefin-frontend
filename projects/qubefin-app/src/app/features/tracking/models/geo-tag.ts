@@ -76,9 +76,10 @@ export interface UpdateGeoTagRequest {
 }
 
 /**
- * Light view of one geo-tagged place, for the task picker that loads a whole branch at once
- * (B5, `GET geo-tags/points?organizationUnitId=&kinds=GroupCentre,Member,OdMember`; organizationUnitId required; names as the API sends them). Only places that have a location;
- * no photo or history. A member who is currently overdue is returned once, as `OdMember`.
+ * Light view of one place, for the task picker (B5a list items, B5b map pins, B5c selections; names as the API sends
+ * them). No photo or history. A member who is currently overdue is returned once, as `OdMember`.
+ * Since Dec 2026 the list (B5a) and "Select all" (B5c with no area) also return places that are **not geo-tagged**,
+ * with `location: null`: they can get a task from the list. The map (B5b) and area selections only have geo-tagged places.
  */
 export interface GeoTagPoint {
   id: string;
@@ -90,12 +91,14 @@ export interface GeoTagPoint {
   /** Optional (B5 is slimmed for large branches): the web takes the name from `organization-units` when absent. */
   branchName?: string | null;
   address: string | null;
-  location: GeoPoint;
+  /** null = not geo-tagged yet (list only; never on the map). */
+  location: GeoPoint | null;
   /** Match radius a task at this place gets (arrival / completion photo must be within it). */
   taskLocationMatchInMeters: number;
   /**
-   * The geo-tag has been verified (done from the mobile app). Groups, members and OD members whose location is not
-   * verified are shown with a "Location Not Verified" badge in the task picker and cannot be put in a job until they are.
+   * The geo-tag has been verified (done from the mobile app). A group, member or OD member whose location is not verified
+   * shows a "Location Not Verified" badge in the task picker, as a warning only: since Dec 2026 it can be put in a job
+   * (the task carries the unverified location). false when there is no location.
    */
   verified: boolean;
   /**
@@ -119,7 +122,7 @@ export interface GeoTagPoint {
 /** v1 (`GET v1/geo-tags/points`): the whole branch in one answer. Retired from the web on 1 Dec 2026 (B5a/B5b/B5c below). */
 export interface GeoTagPointsResponse {
   points: GeoTagPoint[];
-  /** Per kind: places in the branch with no geo-tag yet (they cannot get a task). */
+  /** Per kind: places in the branch with no geo-tag yet (v1 only; since Dec 2026 they can get a task from the list). */
   untaggedByKind: Partial<Record<GeoTagKind, number>>;
 }
 
@@ -129,9 +132,12 @@ export interface GeoTagPointsResponse {
 // ---------------------------------------------------------------------------------------------
 
 export type GeoTagVerification = 'All' | 'Verified' | 'NotVerified';
+/** `Tagged` = has a location; `Untagged` = not geo-tagged yet. B5b and area selections always behave as `Tagged`. */
+export type GeoTagPresence = 'All' | 'Tagged' | 'Untagged';
 /** `Selectable` = Available + Warned; `Available` = Available only. */
 export type GeoTagAvailabilityFilter = 'All' | 'Selectable' | 'Available';
 export type PlaceAvailabilityState = 'Available' | 'Warned' | 'Blocked';
+/** `LocationNotVerified` is no longer sent (Dec 2026: an unverified place can get a task); kept so an old answer still reads. */
 export type PlaceAvailabilityReason = 'LocationNotVerified' | 'AlreadyInJob' | 'PendingWithAssignee' | 'PendingWithOthers';
 
 export interface PlacePendingWith {
@@ -160,6 +166,8 @@ export interface GeoTagPointFilter {
   /** OD members only; other kinds are unaffected. */
   dpdRange: DpdRange | null;
   verification: GeoTagVerification;
+  /** Geo-tagged or not (Dec 2026). Optional for older servers: missing = `All`. */
+  tagging?: GeoTagPresence;
   availability: GeoTagAvailabilityFilter;
   /** The job's assignee and dates (yyyy-MM-dd), for availability. */
   assigneeId: string | null;
@@ -192,7 +200,9 @@ export interface GeoTagPointSearchRequest extends GeoTagPointFilter {
 
 /** Facet counts: each one applies every filter except its own. */
 export interface GeoTagPointSummary {
+  /** Every matching place, geo-tagged or not. */
   countByKind: Partial<Record<GeoTagKind, number>>;
+  /** The part of `countByKind` that is not geo-tagged (in the list, not on the map). */
   untaggedByKind: Partial<Record<GeoTagKind, number>>;
   countByDpdRange: Partial<Record<DpdRange, number>>;
   countByState: Partial<Record<PlaceAvailabilityState, number>>;
@@ -259,7 +269,8 @@ export interface SelectablePlace {
   refId: string;
   name: string;
   refCode: string;
-  location: GeoPoint;
+  /** null = not geo-tagged (only from "Select all" with no area). */
+  location: GeoPoint | null;
   taskLocationMatchInMeters: number;
   availability: PlaceAvailability;
 }

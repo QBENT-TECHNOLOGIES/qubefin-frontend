@@ -158,7 +158,6 @@ export class AddToJobDialog {
     const j = this.mode() === 'existing' ? this.job() : undefined;
     const holder = this.holder();
     this.members.forEach((c) => {
-      if (!c.homeLocation) return map.set(c.id, 'home not geo-tagged');
       if (j?.tasks.some((t) => t.taskType === 'OdFollowUp' && t.target.originRefId === c.id && t.status === 'Pending')) return map.set(c.id, 'already in this job');
       const mine = holder ? c.pendingWith.find((p) => p.assigneeId === holder.id) : undefined;
       if (mine) return map.set(c.id, `already pending with ${mine.assigneeName} in ${mine.jobCode}`);

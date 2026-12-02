@@ -96,20 +96,24 @@ export class OdMembers {
     return c.followUp?.status === 'Pending';
   }
 
-  /** Home geo-tagged but not verified yet: cannot be put in a job until it is. */
+  /** Home geo-tagged but not verified yet: badge only, can still be put in a job (Dec 2026). */
   isUnverified(c: OdMember) {
     return !!c.homeLocation && !c.locationVerified;
   }
 
-  /** A member pending with someone already can still be added for another person (only the same person twice is refused). */
-  canAssign(c: OdMember) {
-    return !!c.homeLocation && c.locationVerified;
+  /**
+   * Every member can be selected (Dec 2026): one whose home is not geo-tagged gets a task with no location, one whose
+   * location is not verified a task at the unverified location. A member pending with someone already can still be
+   * added for another person (only the same person twice is refused, in the dialog).
+   */
+  canAssign(_c: OdMember) {
+    return true;
   }
 
-  /** Why the row cannot be selected, for the checkbox tooltip. */
+  /** A note on the row, for the checkbox tooltip. */
   blockedReason(c: OdMember): string {
-    if (!c.homeLocation) return 'Home not geo-tagged yet';
-    if (!c.locationVerified) return 'Location not verified: the member can be added to a job once the home location is verified from the mobile app';
+    if (!c.homeLocation) return 'Home not geo-tagged yet: the follow-up will have no location';
+    if (!c.locationVerified) return 'Location not verified yet: the follow-up uses the unverified home location';
     if (c.pendingWith.length) return 'Already pending with ' + c.pendingWith.map((p) => `${p.assigneeName} (${p.jobCode})`).join(', ') + '. Can still be added for someone else.';
     return '';
   }

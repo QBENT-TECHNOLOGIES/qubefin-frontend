@@ -24,7 +24,8 @@ export class OdMemberService {
   /**
    * Adds the members as OD follow-up tasks to an existing job (C2, `POST jobs/{id}/tasks`) or to a new one (C1, `POST jobs`).
    * There is no separate `od-members/add-to-job` call (decided 18 Nov 2026): each member is a normal task with an `OdMember`
-   * target, so the server applies the same duplicate, branch and verified-location rules as for any other task.
+   * target, so the server applies the same duplicate and branch rules as for any other task. A member whose home is not
+ * geo-tagged (or not verified) can be added too since Dec 2026; with no geo-tag the task has no location.
    */
   addToJob(req: AddOdToJobRequest, members: OdMember[]): Observable<OdAddResult> {
     const byId = new Map(members.map((m) => [m.id, m]));
@@ -45,7 +46,7 @@ export class OdMemberService {
   }
 }
 
-/** One OD follow-up at the member's geo-tagged home, with the priority, instruction and companion set in the dialog. */
+/** One OD follow-up at the member's home (null when not geo-tagged), with the priority, instruction and companion set in the dialog. */
 function odFollowUpTask(m: OdMember, d: OdTaskInput): NewTaskInput {
   return {
     taskType: 'OdFollowUp',
@@ -57,7 +58,7 @@ function odFollowUpTask(m: OdMember, d: OdTaskInput): NewTaskInput {
       kind: 'OdMember',
       originRefId: m.id,
       targetName: m.memberName,
-      targetLocation: m.homeLocation!,
+      targetLocation: m.homeLocation,
       organizationUnitId: m.organizationUnitId,
       branchName: m.branchName,
       radiusMeters: OD_HOME_RADIUS_METERS,

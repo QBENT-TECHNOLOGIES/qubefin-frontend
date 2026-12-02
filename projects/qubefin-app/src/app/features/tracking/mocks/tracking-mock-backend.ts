@@ -50,7 +50,7 @@ import { GeoTag, GeoTagKind, GeoTagPoint, GeoTagPointsResponse, GeoTagSearchRequ
 import { TrackingSettings } from '../models/tracking-settings';
 import { GroupSearchRequest, PagedResult, TrackingGroup } from '../models/geo';
 import { toDateKey } from '../utils/geo-utils';
-import { LOCATION_NOT_VERIFIED, PendingElsewhere, ROLE_RANK, canAssignWorkTo, canMonitor, duplicateCheck, inScope, isOpenJob, oversees, jobBranchConflict, needsVerifiedLocation, targetKey } from '../utils/job-rules';
+import { PendingElsewhere, ROLE_RANK, canAssignWorkTo, canMonitor, duplicateCheck, inScope, isOpenJob, oversees, jobBranchConflict, needsVerifiedLocation, targetKey } from '../utils/job-rules';
 import { inDpdRange } from '../utils/dpd';
 import { roleLabel, TASK_TYPE } from '../utils/tracking-labels';
 
@@ -444,7 +444,7 @@ function companionOf(d: MockDb, job: Job, t: NewTaskInput): { id: string; name: 
   return { id: o.id, name: o.name };
 }
 
-/** Groups, members and OD members can only be put in a job once their location is verified (from the mobile app). */
+/** The place's geo-tag is verified (from the mobile app). Shown as a badge only: since Dec 2026 it does not block a task. */
 function locationVerified(d: MockDb, kind: string, refId: string | null): boolean {
   if (!needsVerifiedLocation(kind) || !refId) return true;
   return !!d.geoTags.find((g) => g.kind === kind && g.refId === refId)?.verified;
@@ -454,14 +454,20 @@ function validateTaskInput(t: NewTaskInput): string | null {
   if (!t.taskTitle?.trim()) return 'Title is required.';
   if (!TASK_TYPE[t.taskType]) return 'Unknown task type.';
   if (t.priority && !PRIORITIES.includes(t.priority)) return 'Unknown priority.';
-  if (!t.target?.targetLocation || typeof t.target.targetLocation.lat !== 'number') return 'Every task needs a location.';
+  if (!t.target) return 'Every task needs a place.';
+  // Dec 2026: a group / member / OD member that is not geo-tagged gets a task with no location. A map point or a branch still needs one.
+  const loc = t.target.targetLocation;
+  if (loc != null && typeof loc.lat !== 'number') return 'Invalid location.';
+  if (!loc && (t.target.kind === 'Custom' || t.target.kind === 'Branch')) return 'A point on the map needs a location.';
+  if (!loc && !t.target.originRefId) return 'A task without a location must point at a group or member.';
   if (!t.target.organizationUnitId) return 'The task location must belong to a branch.';
   return null;
 }
 
 /**
- * Adds tasks. Skipped (not failed): listed twice, already pending in this job, already pending with the same person,
- * location not verified. Added with a warning: pending with someone else. The branch rule fails the whole request.
+ * Adds tasks. Skipped (not failed): listed twice, already pending in this job, already pending with the same person.
+ * Added with a warning: pending with someone else. The branch rule fails the whole request. A missing or unverified
+ * location no longer skips a task (Dec 2026).
  */
 function addTasks(d: MockDb, job: Job, tasks: NewTaskInput[], action: 'TasksAdded' | 'Created', silent = false): AddTasksResponse {
   if (!isOpenJob(job.status) && action === 'TasksAdded') throw bad(`${job.jobCode} is ${job.status.toLowerCase()}; tasks can no longer be added.`);
@@ -485,7 +491,6 @@ function addTasks(d: MockDb, job: Job, tasks: NewTaskInput[], action: 'TasksAdde
     const key = targetKey(t.taskType, t.target);
     if (seen.has(key)) return skipped.push({ title: t.taskTitle, reason: 'Listed twice in this request' });
     seen.add(key);
-    if (!locationVerified(d, t.target.kind, t.target.originRefId)) return skipped.push({ title: t.taskTitle, reason: LOCATION_NOT_VERIFIED });
     if (job.tasks.some((x) => x.status === 'Pending' && targetKey(x.taskType, x.target) === key)) return skipped.push({ title: t.taskTitle, reason: 'Already pending in this job' });
     const dup = duplicateCheck(job.assigneeId, t.taskType, windowOf(job), pendingElsewhere(d, { type: t.taskType, target: t.target }, job.id));
     if (dup.block) return skipped.push({ title: t.taskTitle, reason: cap(dup.block) });
@@ -802,8 +807,7 @@ function addOdToJob(d: MockDb, r: AddOdToJobRequest): AddOdToJobResponse {
     const id = m.memberId;
     const c = d.odMembers.find((x) => x.id === id);
     if (!c) return skipped.push({ memberId: id, reason: 'Member not found' });
-    if (!c.homeLocation) return skipped.push({ memberId: id, reason: `${c.memberName}: home is not geo-tagged` });
-    if (!locationVerified(d, 'OdMember', c.id)) return skipped.push({ memberId: id, reason: `${c.memberName}: ${LOCATION_NOT_VERIFIED.toLowerCase()}` });
+    // A home that is not geo-tagged (or not verified) no longer stops the member (Dec 2026).
     // Pending with the same person → skipped; with someone else → added with a warning (both in addTasks).
     inputs.push({
       memberId: id,

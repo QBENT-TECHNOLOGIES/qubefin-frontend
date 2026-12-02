@@ -6,7 +6,7 @@
         <div>
             <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100 leading-tight">Add {{ members.length }} OD member{{ members.length > 1 ? 's' : '' }} to a job</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                ₹{{ amount | number }} overdue · {{ branchNames.join(', ') }}. Each member becomes an OD follow-up task at the geo-tagged home.
+                ₹{{ amount | number }} overdue · {{ branchNames.join(', ') }}. Each member becomes an OD follow-up task at the home (with no location when the home is not geo-tagged).
             </p>
         </div>
     </div>

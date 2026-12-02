@@ -80,8 +80,8 @@
                     <map-advanced-marker [position]="m.position" [title]="m.title" [content]="m.content" [zIndex]="m.points.length > 1 ? 200 : 100" (mapClick)="openOverviewMarker(m)" />
                     }
                     @for (m of taskMarkers(); track m.task.id) {
-                    <map-circle [center]="m.task.target.targetLocation" [radius]="m.task.target.radiusMeters" [options]="circleOptions(colorOf(m.task))" />
-                    <map-advanced-marker [position]="m.task.target.targetLocation" [title]="m.task.taskNo + ' · ' + m.task.taskTitle" [content]="m.content"
+                    <map-circle [center]="m.position" [radius]="m.task.target.radiusMeters" [options]="circleOptions(colorOf(m.task))" />
+                    <map-advanced-marker [position]="m.position" [title]="m.task.taskNo + ' · ' + m.task.taskTitle" [content]="m.content"
                         [zIndex]="m.task.id === selectedTaskId() ? 900 : 100" (mapClick)="selectTask(m.task)" />
                     }
                     @for (m of evidenceMarkers(); track m.key) {
@@ -203,6 +203,9 @@
                                     </div>
                                     @if (planSeq().get(t.id); as n) {
                                     <span class="trk-badge" matTooltip="Stop number in the planned route">#{{ n }}</span>
+                                    }
+                                    @if (!t.target.targetLocation) {
+                                    <svg lucideIcon="map-pin-off" class="w-4 h-4 text-slate-400" matTooltip="Not geo-tagged: no location, not on the map"></svg>
                                     }
                                     @if (t.verification?.locationMatched === false) {
                                     <svg lucideIcon="crosshair" class="w-4 h-4 text-rose-600" matTooltip="Photo outside the match radius"></svg>

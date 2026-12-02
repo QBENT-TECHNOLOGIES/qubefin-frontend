@@ -14,7 +14,7 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 xl:grid-cols-[1fr_1fr] gap-4 items-start xl:items-stretch">
+    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4 items-start xl:items-stretch">
         <div class="mainCard-area glass w-full">
             @if (showFilters()) {
             <div class="filter-area trk-filters">
@@ -27,23 +27,25 @@
                                 (keydown.enter)="applySearch()" (blur)="applySearch()" placeholder="Name or code">
                         </mat-form-field>
                     </div>
-                    <div class="w-[150px]">
+                    <div class="w-[170px]">
                         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
                             <mat-label>Branch</mat-label>
-                            <mat-select [value]="store.branchId()" (valueChange)="onBranch($event)">
-                                <mat-option [value]="null">All branches</mat-option>
-                                @for (b of lookup.branches(); track b.id) { <mat-option [value]="b.id">{{ b.name }}</mat-option> }
+                            <mat-select [value]="store.branchId()" (valueChange)="onBranch($event)" panelWidth="280px">
+                                <qfin-trk-select-search placeholder="Search branch or code" [(query)]="branchQuery" [noMatch]="!branchOptions().length" />
+                                <mat-option [value]="null">{{ store.branchesLoading() ? 'Loading branches…' : 'All branches' }}</mat-option>
+                                @for (b of branchOptions(); track b.id) { <mat-option [value]="b.id">{{ b.name }}</mat-option> }
                             </mat-select>
                         </mat-form-field>
                     </div>
-                    @if (hasCo() && creditOfficers().length) {
-                    <div class="w-[180px]">
-                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                    @if (hasCo()) {
+                    <div class="w-[240px]">
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full" [matTooltip]="coHint() ?? ''">
                             <mat-label>Credit Officer</mat-label>
-                            <mat-select [value]="store.creditOfficerId()" (valueChange)="onCreditOfficer($event)">
-                                <mat-option [value]="null">All Credit Officers</mat-option>
-                                @for (o of creditOfficers(); track o.id) {
-                                <mat-option [value]="o.id">{{ o.name }} <span class="text-[11px] text-slate-400">· {{ o.employeeCode }}@if (!store.branchId()) { · {{ o.organizationUnitName }} }</span></mat-option>
+                            <mat-select [value]="store.creditOfficerId()" (valueChange)="onCreditOfficer($event)" [disabled]="!!coHint()" panelWidth="300px">
+                                <qfin-trk-select-search placeholder="Search name or employee code" [(query)]="coQuery" [noMatch]="!coOptions().length" />
+                                <mat-option [value]="null">{{ store.creditOfficersLoading() ? 'Loading Credit Officers…' : 'All Credit Officers' }}</mat-option>
+                                @for (o of coOptions(); track o.employeeId) {
+                                <mat-option [value]="o.employeeId">{{ o.name }} <span class="text-[11px] text-slate-400">· {{ o.employeeCode }}</span></mat-option>
                                 }
                             </mat-select>
                         </mat-form-field>
@@ -53,25 +55,23 @@
                     <div class="w-[200px]">
                         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full" [matTooltip]="groupHint() ?? ''">
                             <mat-label>Group</mat-label>
-                            <mat-select [value]="store.groupId()" (valueChange)="setFilter(store.groupId, $event)" [disabled]="!!groupHint()">
+                            <mat-select [value]="store.groupId()" (valueChange)="setFilter(store.groupId, $event)" [disabled]="!!groupHint()" panelWidth="300px">
+                                <qfin-trk-select-search placeholder="Search group name or code" [(query)]="groupQuery" [noMatch]="!groupOptions().length" />
                                 <mat-option [value]="null">{{ store.groupsLoading() ? 'Loading groups…' : 'All groups' }}</mat-option>
-                                @for (g of store.groups(); track g.id) {
+                                @for (g of groupOptions(); track g.id) {
                                 <mat-option [value]="g.id">
-                                    {{ g.name }} <span class="text-[11px] text-slate-400">· {{ g.code }}{{ !store.creditOfficerId() && g.coName ? ' · ' + g.coName : '' }}</span>
+                                    {{ g.name }} <span class="text-[11px] text-slate-400">· {{ g.code }}</span>
                                 </mat-option>
                                 }
                             </mat-select>
                         </mat-form-field>
                     </div>
                     }
-                    <div class="w-[150px]">
-                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
-                            <mat-label>Location</mat-label>
-                            <mat-select [value]="store.onlyUntagged() || null" (valueChange)="setFilter(store.onlyUntagged, !!$event)">
-                                <mat-option [value]="null">All locations</mat-option>
-                                <mat-option [value]="true">Missing only</mat-option>
-                            </mat-select>
-                        </mat-form-field>
+                    <div class="flex items-center">
+                        <mat-checkbox color="primary" [checked]="store.onlyUntagged()" (change)="setFilter(store.onlyUntagged, $event.checked)"
+                            matTooltip="Only places with no location yet">
+                            <span class="text-xs font-medium whitespace-nowrap">Missing location only</span>
+                        </mat-checkbox>
                     </div>
                     <div class="flex items-center">
                         <button type="button" class="trk-link-btn" (click)="resetFilters()">Reset</button>
@@ -93,6 +93,19 @@
             } @else {
             <div class="overflow-auto scroll-thin" [ngClass]="showFilters() ? 'h-[calc(100vh-170px-170px)]' : 'h-[calc(100vh-170px-106px)]'">
                 <table mat-table [dataSource]="store.tags()" class="w-full table">
+                    <ng-container matColumnDef="photo">
+                        <th mat-header-cell *matHeaderCellDef class="w-14">Photo</th>
+                        <td mat-cell *matCellDef="let t" class="px-3 py-2 w-14">
+                            @if (t.photoUrl) {
+                            <button type="button" class="trk-geo-thumb" (click)="openPhoto(t, $event)" title="Open the tagging photo">
+                                <img [src]="t.photoUrl" alt="Tagging photo of {{ t.name }}" loading="lazy">
+                            </button>
+                            } @else {
+                            <span class="trk-geo-thumb is-empty" title="No photo yet"><svg lucideIcon="image-off" class="w-4 h-4"></svg></span>
+                            }
+                        </td>
+                    </ng-container>
+
                     <ng-container matColumnDef="name">
                         <th mat-header-cell *matHeaderCellDef>Name</th>
                         <td mat-cell *matCellDef="let t" class="px-3 py-2">
@@ -129,7 +142,7 @@
                         <td mat-cell *matCellDef="let t" class="px-3 py-2">
                             @if (t.location) {
                             @if (unverified(t)) {
-                            <span class="trk-badge is-amber" matTooltip="Verify this location from the mobile app before it can get tasks">
+                            <span class="trk-badge is-amber" matTooltip="Not verified yet from the mobile app. It can still get tasks; they use this location.">
                                 <svg lucideIcon="shield-alert" class="w-3 h-3"></svg> Location Not Verified
                             </span>
                             } @else {
@@ -138,7 +151,7 @@
                                 {{ t.verified ? 'Verified' : 'Tagged' }}
                             </span>
                             }
-                            <span class="text-[11px] text-slate-400">{{ t.taggedAt | date: 'dd MMM yyyy' }}</span>
+                            <span class="text-[11px] text-slate-400 whitespace-nowrap">{{ t.taggedAt | date: 'dd MMM yyyy' }}</span>
                             } @else {
                             <span class="text-[12px] text-amber-600 flex items-center gap-1"><svg lucideIcon="map-pin-off" class="w-3.5 h-3.5"></svg> Missing</span>
                             }

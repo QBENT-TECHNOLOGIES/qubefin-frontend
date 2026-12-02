@@ -119,7 +119,11 @@
                         </p>
                         <p class="text-[11px] text-slate-400 truncate">
                             <span class="tabular-nums">{{ t.taskNo }}</span> ·
-                            <a class="trk-link" [href]="googleMapsLink(t.target.targetLocation)" target="_blank" rel="noopener" (click)="$event.stopPropagation()">{{ t.target.targetName }}</a>
+                            @if (t.target.targetLocation; as at) {
+                            <a class="trk-link" [href]="googleMapsLink(at)" target="_blank" rel="noopener" (click)="$event.stopPropagation()">{{ t.target.targetName }}</a>
+                            } @else {
+                            <span matTooltip="Not geo-tagged: this task has no location">{{ t.target.targetName }} (not geo-tagged)</span>
+                            }
                             · {{ t.target.branchName }}
                             @if (t.taskCompletedOn) { · done {{ t.taskCompletedOn | date: 'dd MMM, hh:mm a' }} by {{ t.completedByName }} }
                         </p>

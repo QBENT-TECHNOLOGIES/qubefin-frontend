@@ -128,22 +128,24 @@ export const TARGET_KIND_LABEL: Record<TaskTargetKind, string> = {
 };
 
 /**
- * Place kinds whose location must be verified before the place can be put in a job: a group / centre, member or
- * OD member whose geo-tag is not verified is shown with a "Location Not Verified" badge and cannot be selected.
- * Locations are verified from the mobile app.
+ * Place kinds whose geo-tag is verified from the mobile app: a group / centre, member or OD member whose location is not
+ * verified shows a "Location Not Verified" badge. Since Dec 2026 that is a warning only: the place can still be put in a
+ * job (with its unverified location), and so can one that is not geo-tagged at all (with no location).
  */
 export const VERIFIED_LOCATION_KINDS: readonly TaskTargetKind[] = ['GroupCentre', 'Member', 'OdMember'];
 
 export const LOCATION_NOT_VERIFIED = 'Location not verified';
+export const NO_LOCATION = 'Not geo-tagged';
 
-/** True when a place of this kind can only take a task once its location is verified. */
+/** True when places of this kind have their location verified from the mobile app (badge when not verified). */
 export function needsVerifiedLocation(kind: string): boolean {
   return (VERIFIED_LOCATION_KINDS as readonly string[]).includes(kind);
 }
 
 /** Key of "this task type at this place", used by the duplicate rule below. */
 export function targetKey(type: TaskType, t: TaskTarget): string {
-  const where = t.originRefId ? `${t.kind}:${t.originRefId}` : `pt:${t.targetLocation.lat.toFixed(4)},${t.targetLocation.lng.toFixed(4)}`;
+  const p = t.targetLocation;
+  const where = t.originRefId ? `${t.kind}:${t.originRefId}` : p ? `pt:${p.lat.toFixed(4)},${p.lng.toFixed(4)}` : `name:${t.targetName}`;
   return `${type}|${where}`;
 }
 

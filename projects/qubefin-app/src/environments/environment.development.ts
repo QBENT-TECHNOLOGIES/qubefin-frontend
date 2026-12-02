@@ -1,7 +1,7 @@
 export const environment = {
     production: false,
     // gatewayPath: 'http://15.206.8.100:9900/services/',
-    gatewayPath: 'http://192.168.0.120:5172/',
+    gatewayPath: 'http://192.168.0.134:5172/',
     MAP_API_KEY: 'AIzaSyBMH6O__K5BpmQ-Dd3hbhhHrJ1UPfFJs3c',
     // MAP_API_KEY: 'AIzaSyCYKJdymo-OpaC4tk4-4AGz1JfLrI5avms',
     // Map ID for Advanced Markers. 'DEMO_MAP_ID' is Google's test ID; create a real one in Cloud Console > Map Management.
@@ -26,6 +26,9 @@ export const environment = {
       'POST v2/geo-tags/points/search', // B5a task picker list (1 Dec 2026; replaces GET geo-tags/points)
       'POST geo-tags/points/map', // B5b task picker map
       'POST geo-tags/points/select', // B5c task picker Select all / in view / Draw area
+      'GET user-wise-branches', // Geo Tags filter: the user's branches (2 Dec 2026)
+      'GET branch-wise-credit-officers', // Geo Tags filter: Credit Officers of a branch
+      'GET credit-officer-wise-groups', // Geo Tags filter: groups of a Credit Officer
       'POST jobs', // C1
       'POST jobs/{id}/tasks', // C2
       'PUT jobs/{id}/transfer', // C3

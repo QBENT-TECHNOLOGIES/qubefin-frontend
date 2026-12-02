@@ -59,7 +59,8 @@ export function buildDayRoute(i: DayRouteInput): EmployeeRoute {
   const minutes = (m: { start: number; end: number }) => Math.round((m.end - m.start) / 60_000);
 
   const taskPoints: RouteTaskPoint[] = i.tasks
-    .filter((t) => activeOn(t, i.date))
+    // A task at a place that is not geo-tagged has no point on the route.
+    .filter((t): t is typeof t & { targetLocation: GeoPoint } => activeOn(t, i.date) && !!t.targetLocation)
     .map((t) => ({
       taskId: t.taskId,
       taskNo: t.taskNo,
