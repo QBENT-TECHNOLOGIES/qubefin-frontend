@@ -1,4 +1,3 @@
-<!-- Modal Header -->
 <div
     class="flex items-center justify-between px-5 py-3 bg-white/60 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
     <div class="flex items-center gap-4">
@@ -18,7 +17,6 @@
     </button>
 </div>
 
-<!-- Modal Body -->
 <div class="box glass p-4 pb-6 m-2 max-h-[80vh] overflow-y-auto scroll-thin">
     <div class="space-y-4">
         <div>
@@ -28,7 +26,6 @@
             <div class="w-10 h-1 rounded-full bg-primary-500 mt-2 mb-6"></div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <!-- Searchable Employee Dropdown -->
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
                     <mat-label>Employee</mat-label>
                     <div class="w-12 flex justify-center" matPrefix>
@@ -65,7 +62,6 @@
                     }
                 </mat-form-field>
 
-                <!-- Attendance Date -->
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
                     <mat-label>Attendance Date</mat-label>
                     <div class="w-12 flex justify-center" matPrefix>
@@ -80,14 +76,13 @@
                     </mat-error>
                 </mat-form-field>
 
-                <!-- In Time -->
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
                     <mat-label>In Time</mat-label>
                     <div class="w-10 flex justify-center text-slate-400" matPrefix>
                         <svg lucideIcon="clock-3" class="w-[16px] h-[16px]"></svg>
                     </div>
                     <input matInput type="text" [formField]="attendanceForm.inTime" placeholder="Select in time"
-                        (click)="openInTimePicker()" />
+                        (keydown)="$event.preventDefault()" (click)="openInTimePicker()" />
                     <button type="button" mat-icon-button matSuffix (click)="openInTimePicker()"
                         class="text-primary-600">
                         <svg lucideIcon="clock-3" class="w-[16px] h-[16px]"></svg>
@@ -97,7 +92,6 @@
                     </mat-error>
                 </mat-form-field>
 
-                <!-- In Time Document (Optional) -->
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
                     <mat-label>In Time Document (Optional)</mat-label>
                     <div class="w-12 flex justify-center" matPrefix>
@@ -132,14 +126,13 @@
                     </div>
                 </mat-form-field>
 
-                <!-- Out Time -->
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
                     <mat-label>Out Time</mat-label>
                     <div class="w-10 flex justify-center text-slate-400" matPrefix>
                         <svg lucideIcon="clock-3" class="w-[16px] h-[16px]"></svg>
                     </div>
                     <input matInput type="text" [formField]="attendanceForm.outTime" placeholder="Select out time"
-                        (click)="openOutTimePicker()" />
+                        (keydown)="$event.preventDefault()" (click)="openOutTimePicker()" />
                     <button type="button" mat-icon-button matSuffix (click)="openOutTimePicker()"
                         class="text-primary-600">
                         <svg lucideIcon="clock-3" class="w-[16px] h-[16px]"></svg>
@@ -149,7 +142,6 @@
                     </mat-error>
                 </mat-form-field>
 
-                <!-- Out Time Document (Optional) -->
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
                     <mat-label>Out Time Document (Optional)</mat-label>
                     <div class="w-12 flex justify-center" matPrefix>
@@ -186,7 +178,6 @@
             </div>
         </div>
 
-        <!-- Modal Footer -->
         <div class="border-t border-slate-200 dark:border-slate-400/10 pt-4 mt-6 flex justify-end gap-3">
             <button type="button" (click)="onCancel()" class="reset-btn lift">
                 <svg lucideIcon="x" class="w-4 h-4"></svg>

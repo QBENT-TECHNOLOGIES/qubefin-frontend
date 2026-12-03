@@ -32,6 +32,9 @@ export class LeaveRequestService {
   leaveAction(action: any) {
     return this.http.post(`${ApiPaths.HRMS}/leaves/action`, action);
   }
+  leaveActionForOthers(action: any) {
+    return this.http.post(`${ApiPaths.HRMS}/leaves/action-for-others`, action);
+  }
   getLeaveBalanceByEmployee(employeeId: string) {
     return this.http.get(`${ApiPaths.HRMS}/leave-types/balances/${employeeId}`);
   }

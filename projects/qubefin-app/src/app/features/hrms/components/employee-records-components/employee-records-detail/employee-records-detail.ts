@@ -132,13 +132,23 @@ export class EmployeeRecordsDetail {
   ): Observable<any> {
     switch (tabKey) {
       case 'leave':
-        return this.leaveRequestService.leaveAction(payload);
+        return this.leaveRequestService.leaveActionForOthers({
+          leaveRequestId: payload.id,
+          isApproved: payload.decision === 'Approved',
+          isRejected: payload.decision === 'Rejected',
+          remarks: payload.remarks,
+        });
 
       case 'prayer':
-        return this.leavePrayerService.leavePrayerAction(payload);
+        return this.leavePrayerService.leavePrayerActionForOthers({
+          leavePrayerId: payload.id,
+          isApproved: payload.decision === 'Approved',
+          isRejected: payload.decision === 'Rejected',
+          remarks: payload.remarks,
+        });
 
       case 'regularization':
-        return this.attendanceService.submitRegularization(payload);
+        return this.attendanceService.actionRegularizationForOthers(payload);
 
       default:
         return EMPTY;

@@ -65,7 +65,6 @@ export class RegularizationForOthersModal {
   private readonly datePipe = inject(DatePipe);
   private readonly store = inject(AttendanceRegularizationsStore);
 
-  // Employee Searchable Dropdown
   readonly employeeOptions = signal<EmployeeSearchByText[]>([]);
   readonly employeeSearchText = signal('');
   private readonly employeeSearch$ = new Subject<{ searchText: string }>();
@@ -156,7 +155,6 @@ export class RegularizationForOthersModal {
     });
   }
 
-  // Employee Search Actions
   protected searchEmployees(searchText: string) {
     this.employeeSearchText.set(searchText);
     this.formModel.update((m) => ({ ...m, employeeId: '' }));

@@ -56,7 +56,6 @@ export class LeaveForOthersModal {
   readonly documentModal = inject(DocumentModalService);
   private readonly datePipe = inject(DatePipe);
 
-  // Employee Searchable Dropdown
   readonly employeeOptions = signal<EmployeeSearchByText[]>([]);
   readonly employeeSearchText = signal('');
   private readonly employeeSearch$ = new Subject<{ searchText: string }>();
@@ -264,7 +263,10 @@ export class LeaveForOthersModal {
     }
 
     this.alertService
-      .confirm('Confirmation', 'Do you want to apply leave for this employee?', 'Yes', 'No')
+      .confirm(
+        'Confirmation',
+        'Are you sure you want to submit? Once submitted, you will not be able to make any changes.',
+      )
       .then((result: any) => {
         if (result.isConfirmed) {
           const formData = this.buildFormData();

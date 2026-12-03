@@ -76,9 +76,9 @@ export class AttendanceForOthersModal {
     required(path.attendanceDate, { message: 'Attendance Date is required' });
     required(path.inTime, { message: 'In Time is required' });
     required(path.outTime, { message: 'Out Time is required' });
-    readonly(path.attendanceDate, { when: () => true });
-    readonly(path.inTime, { when: () => true });
-    readonly(path.outTime, { when: () => true });
+    // readonly(path.attendanceDate, { when: () => true });
+    // readonly(path.inTime, { when: () => true });
+    // readonly(path.outTime, { when: () => true });
   });
 
   protected readonly attendanceForm = form(this.formModel, this.formSchema);
@@ -104,7 +104,6 @@ export class AttendanceForOthersModal {
     });
   }
 
-  // Employee Search Actions
   protected searchEmployees(searchText: string) {
     this.employeeSearchText.set(searchText);
     this.formModel.update((m) => ({ ...m, employeeId: '' }));
@@ -128,7 +127,6 @@ export class AttendanceForOthersModal {
     return typeof employee === 'string' ? employee : employee.employeeName;
   }
 
-  // Time Picker Actions
   openInTimePicker() {
     this.openTimePicker('In Time', this.formModel().inTime, (time: string) => {
       this.formModel.update((m) => ({ ...m, inTime: time }));
@@ -198,7 +196,6 @@ export class AttendanceForOthersModal {
     return `${hour}:${minute}:${second}`;
   }
 
-  // Document Upload Helpers (In Time & Out Time)
   onFileSelected(event: Event, type: 'in' | 'out') {
     const inputElement = event.target as HTMLInputElement;
     const file = inputElement.files?.[0];

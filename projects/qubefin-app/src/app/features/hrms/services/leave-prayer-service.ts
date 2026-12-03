@@ -15,4 +15,7 @@ export class LeavePrayerService {
   leavePrayerAction(payload: any): Observable<any> {
     return this.http.post(`${this.baseUrl}/action`, payload);
   }
+  leavePrayerActionForOthers(payload: any): Observable<any> {
+    return this.http.post(`${this.baseUrl}/action-for-others`, payload);
+  }
 }

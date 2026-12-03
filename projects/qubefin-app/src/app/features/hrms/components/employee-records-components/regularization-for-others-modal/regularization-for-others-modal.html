@@ -18,7 +18,6 @@
     </button>
 </div>
 
-<!-- Modal Body -->
 <div class="box glass p-4 pb-6 m-2 max-h-[80vh] overflow-y-auto scroll-thin">
     <div class="space-y-4">
         <div class="grid grid-cols-1 gap-4">
@@ -29,7 +28,6 @@
                 <div class="w-10 h-1 rounded-full bg-primary-500 mt-2 mb-6"></div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <!-- Searchable Employee Dropdown (First Field) -->
                     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full md:col-span-2">
                         <mat-label>Employee</mat-label>
                         <div class="w-12 flex justify-center" matPrefix>
@@ -138,7 +136,6 @@
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:col-span-2">
-                        <!-- Actual In Time -->
                         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full"
                             [class.opacity-50]="isInTimeDisabled()">
                             <mat-label>In Time</mat-label>
@@ -156,7 +153,6 @@
                             </mat-error>
                         </mat-form-field>
 
-                        <!-- Actual Out Time -->
                         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full"
                             [class.opacity-50]="isOutTimeDisabled()">
                             <mat-label>Out Time</mat-label>
@@ -223,7 +219,6 @@
             </div>
         </div>
 
-        <!-- Modal Footer -->
         <div class="border-t border-slate-200 dark:border-slate-400/10 pt-4 mt-6 flex justify-end gap-3">
             <button type="button" (click)="onCancel()" class="reset-btn lift">
                 <svg lucideIcon="x" class="w-4 h-4"></svg>
