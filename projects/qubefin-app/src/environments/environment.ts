@@ -10,9 +10,9 @@ export const environment = {
     useTrackingMocks: true,
     // Live GPS fixes and alarms (STOMP over SockJS; the access token goes in ?token=). Topics per employee:
     // /topic/employee/{employeeId}/gps and /topic/employee/{employeeId}/alarms. Empty = polling only.
-    liveSocketUrl: 'http://3.111.193.85:8080/ws/live',
+    liveSocketUrl: 'https://wegrowindiaapp.com/tracking/ws/live',
     // GPS service (same server as the socket): GET {gpsServiceUrl}/api/v1/gps?employeeId= = today's fixes, sent with Authorization: Bearer <access token>.
-    gpsServiceUrl: 'http://3.111.193.85:8080',
+    gpsServiceUrl: 'https://wegrowindiaapp.com/tracking',
     // Step-by-step integration: these tracking-api endpoints go to the real backend while the mock answers the rest.
     // Format 'METHOD path'; {x} matches one GUID segment. Add each endpoint here once the backend has it.
     trackingLiveEndpoints: [
@@ -25,6 +25,9 @@ export const environment = {
       'POST v2/geo-tags/points/search', // B5a task picker list (1 Dec 2026; replaces GET geo-tags/points)
       'POST geo-tags/points/map', // B5b task picker map
       'POST geo-tags/points/select', // B5c task picker Select all / in view / Draw area
+      'GET user-wise-branches', // Geo Tags filter: the user's branches (2 Dec 2026)
+      'GET branch-wise-credit-officers', // Geo Tags filter: Credit Officers of a branch
+      'GET credit-officer-wise-groups', // Geo Tags filter: groups of a Credit Officer
       'POST jobs', // C1
       'POST jobs/{id}/tasks', // C2
       'PUT jobs/{id}/transfer', // C3

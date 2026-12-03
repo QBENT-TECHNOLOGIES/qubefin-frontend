@@ -11,7 +11,7 @@ import {
   LucideUserRound,
   LucideUsers,
 } from '@lucide/angular';
-import { Subscription } from 'rxjs';
+import { EMPTY, Observable, Subscription, expand, map, of, reduce, switchMap } from 'rxjs';
 import { GeoPoint, TrackingBranch } from '../../../models/geo';
 import {
   GeoBounds,
@@ -19,6 +19,8 @@ import {
   GeoTagPointCluster,
   GeoTagPointFilter,
   GeoTagPointMapResponse,
+  GeoTagPointSearchResponse,
+  GeoTagPointSelectResponse,
   GeoTagPointSummary,
   GeoTagPresence,
   PickerPlace,
@@ -863,21 +865,44 @@ export class PlaceMultiSelect implements OnDestroy {
     this.selecting.set(true);
     // An area (in view / drawn) can only hold geo-tagged places; "Select all" keeps the list's own filter.
     const tagging = area.bounds || area.polygon ? 'Tagged' : f.tagging;
-    this.api.select({ ...f, tagging, availability: 'Selectable', ...area, limit: SELECT_LIMIT }).subscribe({
-      next: (r) => {
-        this.selecting.set(false);
-        const added = this.addPlaces(r.items);
-        const skipped = r.items.length - added;
-        let text = `${added} added ${what}`;
-        if (skipped) text += ` · ${skipped} already selected or in the list`;
-        if (r.truncated) text += ` · only the first ${SELECT_LIMIT.toLocaleString('en-IN')} of ${r.total.toLocaleString('en-IN')}: narrow the filters for the rest`;
-        this.flash(`${text}.`, r.truncated ? 8000 : 4000);
-      },
-      error: () => {
-        this.selecting.set(false);
-        this.flash('The places could not be selected. Try again.');
-      },
-    });
+    // `All`, not `Selectable`: the backend still marks unverified / untagged places Blocked (3 Dec 2026), which the
+    // service turns back into Available; `addPlaces` drops what is really blocked. Back to `Selectable` once fixed.
+    const noArea = !area.bounds && !area.polygon;
+    this.api
+      .select({ ...f, tagging, availability: 'All', ...area, limit: SELECT_LIMIT })
+      .pipe(
+        // The backend's B5c leaves out places that are not geo-tagged (3 Dec 2026). When "Select all" comes back empty
+        // but the list has selectable places, collect them from the list (B5a) instead. Not needed once B5c is fixed.
+        switchMap((r) => (noArea && !r.items.length && this.selectableTotal() > 0 ? this.selectViaList(f) : of(r))),
+      )
+      .subscribe({
+        next: (r) => {
+          this.selecting.set(false);
+          const added = this.addPlaces(r.items);
+          const skipped = r.items.length - added;
+          let text = `${added} added ${what}`;
+          if (skipped) text += ` · ${skipped} skipped (already selected, in the list or unavailable)`;
+          if (r.truncated) text += ` · only the first ${SELECT_LIMIT.toLocaleString('en-IN')} of ${r.total.toLocaleString('en-IN')}: narrow the filters for the rest`;
+          this.flash(`${text}.`, r.truncated ? 8000 : 4000);
+        },
+        error: () => {
+          this.selecting.set(false);
+          this.flash('The places could not be selected. Try again.');
+        },
+      });
+  }
+
+  /** Every place matching the filters, read from the list API 100 at a time (up to SELECT_LIMIT), in the B5c shape. */
+  private selectViaList(f: GeoTagPointFilter): Observable<GeoTagPointSelectResponse> {
+    const page = (pageIndex: number) =>
+      this.api.search({ ...f, pageIndex, pageSize: 100, sortOn: 'default', sortDirection: 'asc', includeSummary: false }).pipe(map((r) => ({ r, pageIndex })));
+    return page(0).pipe(
+      expand(({ r, pageIndex }) => ((pageIndex + 1) * 100 < Math.min(r.totalRecords, SELECT_LIMIT) ? page(pageIndex + 1) : EMPTY)),
+      reduce<{ r: GeoTagPointSearchResponse }, GeoTagPointSelectResponse>(
+        (acc, { r }) => ({ items: [...acc.items, ...r.items.map(toSelectable)], total: r.totalRecords, truncated: r.totalRecords > SELECT_LIMIT }),
+        { items: [], total: 0, truncated: false },
+      ),
+    );
   }
 
   /** List: every available place matching the filters and search (not just the loaded rows). */
