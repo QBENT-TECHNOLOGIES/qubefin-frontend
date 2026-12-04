@@ -223,12 +223,14 @@ export interface LiveMotion {
 }
 
 /**
- * The state change in a `/motion` message, or null when it names no state the web knows. Read like the GPS service's
- * `GET /api/v1/motion` record: `{ employeeId, motion, startedAt, endedAt, latitude, longitude, source }`.
+ * The state change in a `/motion` message, or null when it names no state the web knows. The socket sends the backend's
+ * `MotionAlarmPayload` `{ employeeId, previousMotion, newMotion, latitude, longitude, timestamp }` (wegrow-gps-service,
+ * checked 4 Dec 2026); the GPS service's `GET /api/v1/motion` record is `{ employeeId, motion, startedAt, endedAt, latitude,
+ * longitude, source }`. Both are read here.
  */
 export function readMotion(employeeId: string, body: unknown, receivedAt: string): LiveMotion | null {
   const o = unwrap(body);
-  const raw = str(field(o, 'motion', 'motionState', 'motionStatus', 'state', 'status', 'newState', 'toState', 'currentState'));
+  const raw = str(field(o, 'motion', 'newMotion', 'motionState', 'motionStatus', 'state', 'status', 'newState', 'toState', 'currentState'));
   const status = readStatus(raw);
   if (!raw || !status) return null;
   return {

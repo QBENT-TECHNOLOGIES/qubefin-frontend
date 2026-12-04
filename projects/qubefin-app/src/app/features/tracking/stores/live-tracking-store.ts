@@ -9,7 +9,7 @@ import { DayRouteService } from '../services/day-route.service';
 import { GpsHistoryService } from '../services/gps-history.service';
 import { LiveSocketMessage, LiveSocketService } from '../services/live-socket.service';
 import { distanceMeters, toDateKey } from '../utils/geo-utils';
-import { GeoPoint } from '../models/geo';
+import { GeoPoint, TrackingBranch } from '../models/geo';
 import { LiveGpsFix, LiveRosterEntry, MotionSegment, readActiveUsers, readGpsFixes, readMotion } from '../utils/live-message';
 import { TrackingLookupStore } from './tracking-lookup-store';
 
@@ -103,6 +103,7 @@ export class LiveTrackingStore {
       this.lookup.officers(),
       this.branchId(),
       this.clock(),
+      this.lookup.branchById(),
     ),
   );
   readonly loading = computed(() => this.positionsResource.isLoading() || this.lookup.loading());
@@ -185,7 +186,7 @@ export class LiveTrackingStore {
     const last = this.trail().at(-1);
     if (!id || !last) return fixes;
     const current = fixes.get(id);
-    return current && !isNewer(last.at, current.at) ? fixes : new Map(fixes).set(id, last);
+    return current && !replaces(last, current) ? fixes : new Map(fixes).set(id, last);
   });
 
   readonly countsByStatus = computed(() => {
@@ -321,19 +322,27 @@ export class LiveTrackingStore {
       distanceTodayKm: null,
       mockLocation: null,
     };
+    POSITION_ONLY.add(fix);
     this.liveFixes.update((f) => new Map(f).set(employeeId, fix));
   }
 
+  /**
+   * A pushed GPS fix. The server sends the `/active-users` update of a batch **before** its `/gps` fixes (wegrow-gps-service
+   * `GpsBatchProcessor`: the roster at once, the fixes on another thread), with `lastGpsTime` = the batch's last fix. So the
+   * roster's position (no speed, battery or accuracy) usually arrives first: the batch's last fix, at the same time, replaces it,
+   * and the trail grows with every fix whatever the marker holds (seen 4 Dec 2026: every fix was dropped, the panel showed
+   * "–" and the trail stopped at the history call).
+   */
   private applyFix(fix: LiveGpsFix) {
-    const current = this.liveFixes().get(fix.employeeId);
-    if (current && !isNewer(fix.at, current.at)) return;
-    this.liveFixes.update((f) => new Map(f).set(fix.employeeId, fix));
-
     // The clicked person's trail grows from the socket.
     if (fix.employeeId === this.trailEmployeeId()) {
       const last = this.trail().at(-1);
       if (!last || isNewer(fix.at, last.at)) this.trailLive.update((t) => [...t, fix]);
     }
+
+    const current = this.liveFixes().get(fix.employeeId);
+    if (current && !replaces(fix, current)) return;
+    this.liveFixes.update((f) => new Map(f).set(fix.employeeId, fix));
 
     // Today's trail of the person on the map grows with each fix (the 30 s route poll replaces it with the server's).
     if (this.routeEmployeeId() !== fix.employeeId || this.routeDate() !== toDateKey() || !this.routeResource.hasValue()) return;
@@ -350,6 +359,15 @@ function isNewer(at: string, than: string | null | undefined): boolean {
   const a = Date.parse(at);
   const b = Date.parse(than);
   return Number.isNaN(b) || a > b;
+}
+
+/** Positions taken from an `/active-users` update: a place and a time, no speed, battery or accuracy. */
+const POSITION_ONLY = new WeakSet<LiveGpsFix>();
+
+/** `next` takes the marker from `current`: it is newer, or a real GPS fix at the same time as a roster-only position. */
+function replaces(next: LiveGpsFix, current: LiveGpsFix): boolean {
+  if (isNewer(next.at, current.at)) return true;
+  return POSITION_ONLY.has(current) && !POSITION_ONLY.has(next) && Date.parse(next.at) === Date.parse(current.at);
 }
 
 interface LiveUpdates {
@@ -369,10 +387,23 @@ function teamPositions(
   officers: FieldOfficer[],
   branchId: string | null,
   now: number,
+  branches: ReadonlyMap<string, TrackingBranch>,
 ): LivePosition[] {
-  if (!officers.length) return polled.map((p) => applyLive(p, live, now));
+  const withBranch = (p: LivePosition) => fromBranch(applyLive(p, live, now), branches);
+  if (!officers.length) return polled.map(withBranch);
   const polledById = new Map(polled.map((p) => [p.employeeId, p]));
-  return officers.filter((o) => inBranch(o, branchId)).map((o) => applyLive(polledById.get(o.id) ?? fromOfficer(o), live, now));
+  return officers.filter((o) => inBranch(o, branchId)).map((o) => withBranch(polledById.get(o.id) ?? fromOfficer(o)));
+}
+
+/**
+ * *From branch*: straight-line distance from the person's posting branch (`organization-units` location) to their latest
+ * position, when `live/positions` (not delivered yet, §12 item 13) has not sent `distanceFromBranchKm`.
+ */
+function fromBranch(p: LivePosition, branches: ReadonlyMap<string, TrackingBranch>): LivePosition {
+  if (p.distanceFromBranchKm !== null || !p.location || !p.branchId) return p;
+  const branch = branches.get(p.branchId)?.location;
+  if (!branch) return p;
+  return { ...p, distanceFromBranchKm: Math.round(distanceMeters(branch, p.location) / 100) / 10 };
 }
 
 /**

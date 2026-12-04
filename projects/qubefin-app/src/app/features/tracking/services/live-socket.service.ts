@@ -40,7 +40,8 @@ interface Destination {
 
 /**
  * Live updates from the tracking backend: STOMP over SockJS at `environment.liveSocketUrl`
- * (dev: `http://3.111.193.85:8080/ws/live`), the access token in `?token=`. Two connections:
+ * (`https://wegrowindiaapp.com/tracking/ws/live`), the access token in the STOMP CONNECT header `Authorization: Bearer …`.
+ * Two connections:
  *
  * - **Team** (`watchTeam()`): `/topic/employee/{me}/active-users`, the roster of the active people under the signed-in user, where
  *   `me` is the `employeeId` from `app-api/users/login-info` (the token's `EmployeeId` until that has loaded; they are the same). Live Tracking takes the list's status badges and the KPI counts from it.
@@ -259,7 +260,10 @@ class StompChannel {
     const client: Client = new Client({
       webSocketFactory: () => {
         this.connectedToken = this.auth.accessToken();
-        return new SockJS(`${this.url}?token=${encodeURIComponent(this.connectedToken ?? '')}`);
+        // The token goes in the STOMP CONNECT frame, not the URL (as the backend's test.html, 4 Dec 2026): SockJS's HTTP
+        // fallbacks (used behind the IIS gateway) are authenticated only from CONNECT, and a long JWT would not fit in a URL.
+        client.connectHeaders = this.connectedToken ? { Authorization: `Bearer ${this.connectedToken}` } : {};
+        return new SockJS(this.url);
       },
       reconnectDelay: RECONNECT_MS,
       reconnectTimeMode: ReconnectionTimeMode.EXPONENTIAL,
