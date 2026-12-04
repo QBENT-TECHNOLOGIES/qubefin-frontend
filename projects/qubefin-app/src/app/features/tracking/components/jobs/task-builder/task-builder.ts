@@ -7,12 +7,13 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiPaths } from 'qubefin-core';
-import { SelectablePlace } from '../../../models/geo-tag';
+import { EmployeeGeoTag, SelectablePlace } from '../../../models/geo-tag';
 import { DEFAULT_TASK_PRIORITY, JobTaskPoint, NewTaskInput, TASK_PRIORITIES, TaskTarget, TaskTargetKind, TaskType } from '../../../models/job';
 import { TrackingLookupStore } from '../../../stores/tracking-lookup-store';
 import { formatCoords, toDateKey } from '../../../utils/geo-utils';
 import { PendingElsewhere, TYPES_FOR_KIND, defaultTypeFor, duplicateCheck, targetKey } from '../../../utils/job-rules';
 import { roleLabel, TASK_PRIORITY, TASK_TYPE } from '../../../utils/tracking-labels';
+import { EmployeeHomePicker } from '../employee-home-picker/employee-home-picker';
 import { FieldPointDraft, FieldPointMarker, FieldPointType, PlaceMultiSelect } from '../place-multi-select/place-multi-select';
 
 /** Why a task (or a place) cannot be added, or a note that it is also pending with someone else. */
@@ -29,6 +30,9 @@ export interface Companion {
 
 const NO_ISSUE: TaskCheck = { block: null, warn: null };
 
+/** Where tasks are picked from: branch places (groups, members, OD members, map points) or employees (Employee Visit). */
+export type TaskSource = 'places' | 'employees';
+
 /**
  * Builds the list of tasks for a job. The assignee is known first (it is required). Pick a branch, then select places (list or map):
  * the task type follows from the place — group → Group Visit, member → Member Visit, OD member → OD Follow-up.
@@ -36,12 +40,15 @@ const NO_ISSUE: TaskCheck = { block: null, warn: null };
  * group → Survey). Priority (default Medium), instruction and accompanied by are set on each task in the list (task level only).
  * Tasks have no time and no order.
  *
+ * Employee homes (Dec 2026): a second source lists employees (`POST geo-tags/employees/search`); each one ticked becomes an
+ * Employee Visit (go to the home and geo-tag it). It needs no branch choice: the task takes the employee's branch.
+ *
  * Duplicate rule (since Nov 2026): a place whose same task is pending with the SAME person in an overlapping job is
  * locked; pending with someone else is allowed, with a warning (`utils/job-rules.ts` → `duplicateCheck`).
  */
 @Component({
   selector: 'qfin-task-builder',
-  imports: [MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, LucideDynamicIcon, PlaceMultiSelect],
+  imports: [MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, LucideDynamicIcon, PlaceMultiSelect, EmployeeHomePicker],
   templateUrl: './task-builder.html',
 })
 export class TaskBuilder {
@@ -70,6 +77,9 @@ export class TaskBuilder {
   readonly error = signal<string | null>(null);
   /** Places ticked in the picker, with what is needed to make their tasks (they may come from any page or map area). */
   readonly selected = signal<SelectablePlace[]>([]);
+  readonly source = signal<TaskSource>('places');
+  /** Employees ticked in the employee picker. */
+  readonly selectedEmployees = signal<EmployeeGeoTag[]>([]);
 
   readonly branches = computed(() => {
     const allowed = this.allowedBranchIds();
@@ -134,6 +144,8 @@ export class TaskBuilder {
    * from the server as Blocked / AlreadyInJob, because the picker sends `jobId`; `check()` still guards them on add.
    */
   readonly takenKeys = computed<ReadonlySet<string>>(() => this.keysInList());
+  /** The employee list has no server-side lock, so it also gets the keys already pending in the job. */
+  readonly employeeTakenKeys = computed<ReadonlySet<string>>(() => new Set([...this.keysInList(), ...this.keysInJob()]));
 
   /** Per task in the list: blocked (e.g. the assignee was changed to someone who already has it) or warned. */
   readonly taskChecks = computed(() => this.tasks().map((t, i) => this.check(t.taskType, t.target, i)));
@@ -164,6 +176,30 @@ export class TaskBuilder {
         this.tasks.update((list) => list.map((t) => (t.coOrdinatedBy === assignee ? { ...t, accompaniedById: null } : t)));
       }
     });
+  }
+
+  setSource(s: TaskSource) {
+    this.source.set(s);
+    this.error.set(null);
+  }
+
+  /** One Employee Visit per ticked employee, in the employee's own branch. */
+  addEmployees() {
+    const fresh: NewTaskInput[] = [];
+    const byName = new Map(this.lookup.branches().map((b) => [b.name.trim().toLowerCase(), b]));
+    this.selectedEmployees().forEach((e) => {
+      const branch = byName.get((e.organizationUnit ?? '').trim().toLowerCase()) ?? null;
+      if (!branch || e.isLocationAvailable) return; // the picker locks these: unit has no branch id, or home already tagged
+      const target = EmployeeHomePicker.targetOf(e, branch);
+      if (!this.check('EmployeeVisit', target).block) fresh.push(this.newTask('EmployeeVisit', target, null));
+    });
+    if (!fresh.length) {
+      this.error.set('Select at least one employee who is not already in the task list.');
+      return;
+    }
+    this.tasks.update((list) => [...list, ...fresh]);
+    this.selectedEmployees.set([]);
+    this.error.set(null);
   }
 
   onBranchChange(id: string | null) {

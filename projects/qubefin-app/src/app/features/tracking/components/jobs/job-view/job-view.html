@@ -104,8 +104,8 @@
             @for (t of tasks(); track t.id) {
             <li class="trk-job-task" [class.is-closed]="t.status !== 'Pending' && t.status !== 'Completed'" [class.is-open]="expandedId() === t.id">
                 <div class="flex items-start gap-3 cursor-pointer" (click)="toggle(t)">
-                    <span class="trk-type-icon" [style.--trk-color]="TASK_TYPE[t.taskType].color" [matTooltip]="TASK_TYPE[t.taskType].label">
-                        <svg [lucideIcon]="TASK_TYPE[t.taskType].icon" class="w-4 h-4"></svg>
+                    <span class="trk-type-icon" [style.--trk-color]="typeTone(t.taskType).color" [matTooltip]="typeTone(t.taskType).label">
+                        <svg [lucideIcon]="typeTone(t.taskType).icon" class="w-4 h-4"></svg>
                     </span>
                     <div class="min-w-0 flex-1">
                         <p class="text-[13px] font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2 flex-wrap">

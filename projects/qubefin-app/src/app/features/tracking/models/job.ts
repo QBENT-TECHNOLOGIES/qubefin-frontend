@@ -9,8 +9,13 @@ import { GeoPoint, SortDirection } from './geo';
  * not geo-tagged yet can still get a task from the picker's list (never from the map).
  */
 
-/** Group Visit also covers the group / centre meeting (one type since Oct 2026). */
-export type TaskType = 'GroupVisit' | 'MemberVisit' | 'OdFollowUp' | 'LeadSourcing' | 'Survey';
+/**
+ * Group Visit also covers the group / centre meeting (one type since Oct 2026).
+ * Employee Visit (Dec 2026): go to an employee's home and geo-tag it; the employee is picked from
+ * `POST geo-tags/employees/search`, and the target kind is `Employee` (as the backend sends it). Completing the visit
+ * records the home's location (the task's `targetLocation` is filled in from the completion fix).
+ */
+export type TaskType = 'GroupVisit' | 'MemberVisit' | 'OdFollowUp' | 'LeadSourcing' | 'Survey' | 'EmployeeVisit';
 
 /** Every job has an assignee from the moment it is created (no "assign later" since Nov 2026). */
 export type JobStatus = 'Assigned' | 'InProgress' | 'Completed' | 'Delayed' | 'Cancelled';
@@ -24,7 +29,7 @@ export type JobTaskStatus = 'Pending' | 'Completed' | 'Cancelled' | 'Transferred
 /** Assigned = put in the job by a manager; SelfAdded = added by the employee from the mobile app. */
 export type TaskOrigin = 'Assigned' | 'SelfAdded';
 
-export type TaskTargetKind = 'Member' | 'OdMember' | 'GroupCentre' | 'Branch' | 'Custom';
+export type TaskTargetKind = 'Member' | 'OdMember' | 'GroupCentre' | 'Branch' | 'Custom' | 'Employee';
 
 /** How urgent a task is. Set per task on the web (default Medium) and shown to the assignee on the mobile app. */
 export type TaskPriority = 'VeryHigh' | 'High' | 'Medium' | 'Low';

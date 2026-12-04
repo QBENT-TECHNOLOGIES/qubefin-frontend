@@ -11,7 +11,7 @@ import { JobService } from '../../../services/job-service';
 import { JobStore } from '../../../stores/job-store';
 import { TrackingLookupStore } from '../../../stores/tracking-lookup-store';
 import { toDateKey } from '../../../utils/geo-utils';
-import { jobBranchConflict } from '../../../utils/job-rules';
+import { branchRuleIds, jobBranchConflict } from '../../../utils/job-rules';
 import { roleLabel } from '../../../utils/tracking-labels';
 import { TaskBuilder } from '../task-builder/task-builder';
 import { TrkDateField } from '../../shared/date-field/trk-date-field';
@@ -158,7 +158,8 @@ export class JobForm {
     equal: (a, b) => a[0] === b[0] && a[1] === b[1],
   });
 
-  readonly taskBranchIds = computed(() => [...new Set(this.tasks().map((t) => t.target.organizationUnitId))]);
+  /** Branches for the branch rule; Employee Visit tasks do not count (any branch's employee may be visited). */
+  readonly taskBranchIds = computed(() => branchRuleIds(this.tasks()));
 
   readonly branchConflict = computed(() => {
     const o = this.assignee();

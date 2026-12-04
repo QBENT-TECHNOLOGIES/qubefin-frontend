@@ -5,7 +5,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { JobSummary } from '../../../models/job';
-import { JOB_STATUS, TASK_TYPE, Tone } from '../../../utils/tracking-labels';
+import { JOB_STATUS, taskTypeTone, Tone } from '../../../utils/tracking-labels';
 import { toDateKey } from '../../../utils/geo-utils';
 import { TrackingChip } from '../../shared/tracking-chip/tracking-chip';
 
@@ -26,7 +26,7 @@ export class JobList {
 
   /** Widened for mat-table rows, which are typed `any` in templates. */
   readonly JOB_STATUS: Record<string, Tone> = JOB_STATUS;
-  readonly TASK_TYPE: Record<string, Tone> = TASK_TYPE;
+  readonly typeTone = taskTypeTone;
   readonly today = toDateKey();
 
   readonly columns = computed(() =>
@@ -35,7 +35,8 @@ export class JobList {
 
   typeTip(j: JobSummary, t: string): string {
     const n = j.typeCounts?.[t as keyof NonNullable<JobSummary['typeCounts']>];
-    return n ? `${n} ${this.TASK_TYPE[t].label}${n === 1 ? '' : 's'}` : this.TASK_TYPE[t].label;
+    const label = taskTypeTone(t).label;
+    return n ? `${n} ${label}${n === 1 ? '' : 's'}` : label;
   }
 
   pct(j: JobSummary) {

@@ -1,4 +1,14 @@
 <div class="trk-builder">
+    <div class="trk-tabs mb-3 w-fit">
+        <button type="button" [class.is-active]="source() === 'places'" (click)="setSource('places')">
+            <svg lucideIcon="map-pin" class="w-4 h-4"></svg> Groups, members &amp; map points
+        </button>
+        <button type="button" [class.is-active]="source() === 'employees'" (click)="setSource('employees')">
+            <svg [lucideIcon]="TASK_TYPE.EmployeeVisit.icon" class="w-4 h-4"></svg> Employee homes
+        </button>
+    </div>
+
+    @if (source() === 'places') {
     <div class="flex flex-wrap gap-3 items-center">
         @if (branches().length > 1) {
         <div class="w-full sm:w-56">
@@ -49,6 +59,20 @@
         </p>
         }
     </div>
+    } @else {
+    <p class="text-[11px] text-slate-500 flex items-center gap-1.5 mb-3">
+        <svg lucideIcon="info" class="w-3.5 h-3.5 shrink-0"></svg>
+        Each employee ticked becomes an Employee Visit: the assignee goes to the employee's home and geo-tags it. Employees of any branch can be picked; homes already tagged are disabled.
+    </p>
+    <qfin-employee-home-picker [(selected)]="selectedEmployees" [takenKeys]="employeeTakenKeys()" />
+    <div class="mt-3 flex justify-end">
+        <button type="button" class="trk-btn-primary h-[52px] w-full sm:w-auto sm:min-w-[160px] justify-center" (click)="addEmployees()"
+            [disabled]="!selectedEmployees().length">
+            <svg lucideIcon="list-plus" class="w-4 h-4"></svg>
+            Add {{ selectedEmployees().length || '' }} {{ selectedEmployees().length === 1 ? 'task' : 'tasks' }}
+        </button>
+    </div>
+    }
 
     @if (error(); as e) {
     <p class="trk-field-error mt-2">{{ e }}</p>

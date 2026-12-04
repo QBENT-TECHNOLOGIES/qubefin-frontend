@@ -11,7 +11,7 @@ import { JobStore } from '../../../stores/job-store';
 import { TrackingLookupStore } from '../../../stores/tracking-lookup-store';
 import { googleMapsLink, toDateKey } from '../../../utils/geo-utils';
 import { isOpenJob } from '../../../utils/job-rules';
-import { JOB_STATUS, JOB_TASK_STATUS, roleLabel, TASK_PRIORITY, TASK_TYPE } from '../../../utils/tracking-labels';
+import { JOB_STATUS, JOB_TASK_STATUS, roleLabel, TASK_PRIORITY, TASK_TYPE, taskTypeTone } from '../../../utils/tracking-labels';
 import { RemarksDialog, RemarksDialogData } from '../../shared/remarks-dialog/remarks-dialog';
 import { TrackingChip } from '../../shared/tracking-chip/tracking-chip';
 import { TaskEvidence } from '../../tasks/task-evidence/task-evidence';
@@ -59,6 +59,7 @@ export class JobView {
   readonly JOB_STATUS = JOB_STATUS;
   readonly JOB_TASK_STATUS = JOB_TASK_STATUS;
   readonly TASK_TYPE = TASK_TYPE;
+  readonly typeTone = taskTypeTone;
   readonly TASK_PRIORITY = TASK_PRIORITY;
   readonly roleLabel = roleLabel;
   readonly HISTORY = HISTORY;

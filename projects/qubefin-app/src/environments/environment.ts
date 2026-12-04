@@ -36,6 +36,7 @@ export const environment = {
       'PUT jobs/{id}/tasks/{taskId}/cancel', // C6
       'PUT jobs/{id}/tasks/{taskId}/reject', // C7
       'POST geo-tags/search', // E1 (Geo Tags page; paged POST since 19 Nov 2026, was GET geo-tags)
+      'POST geo-tags/employees/search', // Employee Visit picker: employees by home geo-tagged or not (4 Dec 2026)
       'POST od-members/search', // D1 (OD Members page)
       'POST groups/search', // D2 (OD Members Group filter)
       'GET jobs/open', // D3 (Add to job: existing open jobs)

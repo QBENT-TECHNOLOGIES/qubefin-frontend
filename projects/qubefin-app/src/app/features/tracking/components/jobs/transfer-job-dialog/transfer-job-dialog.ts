@@ -11,7 +11,7 @@ import { FieldOfficer } from '../../../models/field-officer';
 import { Job, JobTask, JobTaskPoint, TransferJobRequest } from '../../../models/job';
 import { TrackingLookupStore } from '../../../stores/tracking-lookup-store';
 import { toDateKey } from '../../../utils/geo-utils';
-import { PendingElsewhere, duplicateCheck, jobBranchConflict, targetKey } from '../../../utils/job-rules';
+import { PendingElsewhere, branchRuleIds, duplicateCheck, jobBranchConflict, targetKey } from '../../../utils/job-rules';
 import { roleLabel, TASK_TYPE } from '../../../utils/tracking-labels';
 import { TrkDateField } from '../../shared/date-field/trk-date-field';
 
@@ -57,10 +57,9 @@ export class TransferJobDialog {
   /** A new job is created: selected tasks, or all pending tasks of a job with completed work. */
   readonly createsNewJob = computed(() => this.mode() === 'partial' || this.hasDone);
 
+  /** Branches for the branch rule; Employee Visit tasks do not count. */
   readonly workBranchIds = computed(() =>
-    this.mode() === 'whole'
-      ? this.job.organizationUnitIds
-      : [...new Set(this.pending.filter((t) => this.picked().has(t.id)).map((t) => t.target.organizationUnitId))],
+    this.mode() === 'whole' ? branchRuleIds(this.job.tasks) : branchRuleIds(this.pending.filter((t) => this.picked().has(t.id))),
   );
 
   /** Pending tasks the chosen person already holds elsewhere, to say which tasks will not move. */

@@ -281,3 +281,37 @@ export interface GeoTagPointSelectResponse {
   total: number;
   truncated: boolean;
 }
+
+/**
+ * Employee list for Employee Visit tasks (Dec 2026): `POST tracking-api/geo-tags/employees/search`.
+ * The assignee goes to the employee's home; completing the visit records its location. Paged.
+ */
+export interface EmployeeGeoTagSearchRequest {
+  /** Name or employee code. */
+  searchText: string | null;
+  /** false = employees whose home location is not recorded yet (default in the picker); true = already recorded. */
+  isLocationTagged: boolean;
+  pageIndex: number;
+  pageSize: number;
+}
+
+/**
+ * One employee in that list; names as the API sends them (checked against the backend, 4 Dec 2026).
+ * Answered as `PagedResult<EmployeeGeoTag>` (`{ items, totalRecords }`).
+ * There is no branch id and no location: the web finds the branch by name (`organizationUnit`) in `organization-units`.
+ */
+export interface EmployeeGeoTag {
+  /** Employee id; becomes the task's `originRefId`. */
+  id: string;
+  /** Employee code (may be null for incomplete records). */
+  code: string | null;
+  employeeName: string;
+  designation: string | null;
+  company: string | null;
+  /** Name of the employee's unit: a branch ("Bamanhat Branch"), an area or "Head Office"; null when not set. */
+  organizationUnit: string | null;
+  mobileNo: string | null;
+  presentAddress: string | null;
+  /** The home location has been recorded. */
+  isLocationAvailable: boolean;
+}

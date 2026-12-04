@@ -1,11 +1,26 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable, computed, signal } from '@angular/core';
 import { ApiPaths, EMPTY_UUID } from 'qubefin-core';
-import { Job, JobHistoryEntry, JobSearchRequest, JobSearchResponse, JobStatus } from '../models/job';
+import { Job, JobHistoryEntry, JobSearchRequest, JobSearchResponse, JobStatus, JobSummary, TaskType } from '../models/job';
+import { normalizeTaskType } from '../utils/tracking-labels';
 import { SortDirection } from '../models/geo';
 import { DpdRange } from '../utils/dpd';
 
 const EMPTY_SUMMARY = { total: 0, assigned: 0, inProgress: 0, delayed: 0, completed: 0 };
+
+/** Brings task-type values to the web's keys, so the type maps (TASK_TYPE) always find them. */
+function normalizeJobTypes<T extends JobSummary>(j: T): T {
+  const types = [...new Set((j.types ?? []).map(normalizeTaskType).filter((t): t is TaskType => !!t))];
+  let typeCounts: JobSummary['typeCounts'];
+  if (j.typeCounts) {
+    typeCounts = {};
+    for (const [raw, n] of Object.entries(j.typeCounts)) {
+      const t = normalizeTaskType(raw);
+      if (t) typeCounts[t] = (typeCounts[t] ?? 0) + (n ?? 0);
+    }
+  }
+  return { ...j, types, typeCounts };
+}
 
 @Injectable({ providedIn: 'root' })
 export class JobStore {
@@ -44,7 +59,7 @@ export class JobStore {
     } satisfies JobSearchRequest,
   }));
 
-  readonly jobs = computed(() => this.searchResource.value()?.jobs ?? []);
+  readonly jobs = computed(() => (this.searchResource.value()?.jobs ?? []).map(normalizeJobTypes));
   readonly totalRecords = computed(() => this.searchResource.value()?.totalRecords ?? 0);
   readonly summary = computed(() => this.searchResource.value()?.summary ?? EMPTY_SUMMARY);
   readonly loading = computed(() => this.searchResource.isLoading());
@@ -63,7 +78,14 @@ export class JobStore {
   });
 
   // hasValue(): a job outside the user's scope comes back 404, and value() would throw while in error.
-  readonly job = computed(() => (this.jobResource.hasValue() ? this.jobResource.value() : undefined));
+  readonly job = computed(() => {
+    const j = this.jobResource.hasValue() ? this.jobResource.value() : undefined;
+    if (!j) return undefined;
+    return {
+      ...normalizeJobTypes(j),
+      tasks: (j.tasks ?? []).map((t) => ({ ...t, taskType: normalizeTaskType(t.taskType) ?? t.taskType })),
+    };
+  });
   readonly jobLoading = computed(() => this.jobResource.isLoading());
   readonly jobError = computed(() => this.jobResource.error());
   readonly history = computed(() => (this.historyResource.hasValue() ? this.historyResource.value() : []));

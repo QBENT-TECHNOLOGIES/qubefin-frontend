@@ -22,6 +22,7 @@ const INDIGO = 'bg-indigo-100 text-indigo-700 ring-indigo-600/20 dark:bg-indigo-
 const AMBER = 'bg-amber-100 text-amber-700 ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-300';
 const RED = 'bg-rose-100 text-rose-700 ring-rose-600/20 dark:bg-rose-500/15 dark:text-rose-300';
 const SLATE = 'bg-slate-100 text-slate-600 ring-slate-500/20 dark:bg-slate-500/15 dark:text-slate-300';
+const TEAL = 'bg-teal-100 text-teal-700 ring-teal-600/20 dark:bg-teal-500/15 dark:text-teal-300';
 const VIOLET = 'bg-violet-100 text-violet-700 ring-violet-600/20 dark:bg-violet-500/15 dark:text-violet-300';
 
 export const JOB_STATUS: Record<JobStatus, Tone> = {
@@ -46,7 +47,32 @@ export const TASK_TYPE: Record<TaskType, Tone> = {
   OdFollowUp: tone('OD Follow-up', RED, 'indian-rupee', '#E11D48'),
   LeadSourcing: tone('Lead Sourcing', AMBER, 'target', '#D97706'),
   Survey: tone('Survey', INDIGO, 'clipboard-check', '#4F46E5'),
+  EmployeeVisit: tone('Employee Visit', TEAL, 'house-plus', '#0D9488'),
 };
+
+/** Shown for a task type the web does not know yet, so one odd value never breaks a list. */
+export const UNKNOWN_TASK_TYPE: Tone = tone('Task', SLATE, 'circle-question-mark', '#64748B');
+
+const TASK_TYPE_KEYS = Object.keys(TASK_TYPE) as TaskType[];
+const squash = (v: string) => v.replace(/[\s_-]/g, '').toLowerCase();
+const warnedTaskTypes = new Set<string>();
+
+/**
+ * Maps whatever the backend sends for a task type ('GroupVisit', 'Group Visit', 'GROUP_VISIT', 'groupVisit'...)
+ * to a known `TaskType`. Returns null (and warns once per value) for anything else.
+ */
+export function normalizeTaskType(raw: unknown): TaskType | null {
+  if (raw == null || raw === '') return null;
+  const key = TASK_TYPE_KEYS.find((k) => squash(k) === squash(String(raw)));
+  if (!key && !warnedTaskTypes.has(String(raw))) {
+    warnedTaskTypes.add(String(raw));
+    console.warn(`[tracking] Unknown task type from the API: ${JSON.stringify(raw)}. Expected one of ${TASK_TYPE_KEYS.join(', ')}.`);
+  }
+  return key ?? null;
+}
+
+/** Tone for a task type, never undefined. */
+export const taskTypeTone = (t: string | null | undefined): Tone => (t && TASK_TYPE[t as TaskType]) || UNKNOWN_TASK_TYPE;
 
 /** Task priority, highest first. */
 export const TASK_PRIORITY: Record<TaskPriority, Tone> = {
@@ -63,6 +89,7 @@ export const TASK_TYPE_CODE: Record<TaskType, string> = {
   OdFollowUp: 'OD',
   LeadSourcing: 'L',
   Survey: 'S',
+  EmployeeVisit: 'E',
 };
 
 export const STOP_KIND: Record<StopKind, Tone> = {

@@ -1,17 +1,13 @@
 export const environment = {
     production: false,
-    // gatewayPath: 'http://15.206.8.100:9900/services/',
-    gatewayPath: 'https://wegrowindiaapp.com/services/',
+    gatewayPath: 'http://192.168.0.132:5172/',
     MAP_API_KEY: 'AIzaSyBMH6O__K5BpmQ-Dd3hbhhHrJ1UPfFJs3c',
-    // MAP_API_KEY: 'AIzaSyCYKJdymo-OpaC4tk4-4AGz1JfLrI5avms',
     // Map ID for Advanced Markers. 'DEMO_MAP_ID' is Google's test ID; create a real one in Cloud Console > Map Management.
     MAP_ID: 'ec5efe657183906df4e86ee0',
-    // MAP_ID: 'b7f47d9a21f5573963cd6bf3',
     // Answer tracking-api calls from the in-browser mock until the backend is ready.
     useTrackingMocks: true,
     // Live GPS fixes and alarms (STOMP over SockJS; the access token goes in ?token=). Topics per employee:
     // /topic/employee/{employeeId}/gps and /topic/employee/{employeeId}/alarms. Empty = polling only.
-    // liveSocketUrl: 'http://3.111.193.85:8080/ws/live',
     liveSocketUrl: 'https://wegrowindiaapp.com/tracking/ws/live',
     // GPS service (same server as the socket): GET {gpsServiceUrl}/api/v1/gps?employeeId= = today's fixes, sent with Authorization: Bearer <access token>.
     // gpsServiceUrl: 'http://3.111.193.85:8080',
@@ -39,6 +35,7 @@ export const environment = {
       'PUT jobs/{id}/tasks/{taskId}/cancel', // C6
       'PUT jobs/{id}/tasks/{taskId}/reject', // C7
       'POST geo-tags/search', // E1 (Geo Tags page; paged POST since 19 Nov 2026, was GET geo-tags)
+      'POST geo-tags/employees/search', // Employee Visit picker: employees by home geo-tagged or not (4 Dec 2026)
       'POST od-members/search', // D1 (OD Members page)
       'POST groups/search', // D2 (OD Members Group filter)
       'GET jobs/open', // D3 (Add to job: existing open jobs)

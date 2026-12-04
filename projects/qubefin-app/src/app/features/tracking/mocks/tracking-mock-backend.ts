@@ -46,11 +46,11 @@ import {
 import { FieldOfficer, TrackingViewer, isAdminRole, unitIdsOf } from '../models/field-officer';
 import { AlertSearchRequest, AlertSearchResponse, AlertType, ResolveAlertRequest } from '../models/tracking-alert';
 import { ApprovalDecisionRequest } from '../models/approval-request';
-import { GeoTag, GeoTagKind, GeoTagPoint, GeoTagPointsResponse, GeoTagSearchRequest } from '../models/geo-tag';
+import { EmployeeGeoTag, EmployeeGeoTagSearchRequest, GeoTag, GeoTagKind, GeoTagPoint, GeoTagPointsResponse, GeoTagSearchRequest } from '../models/geo-tag';
 import { TrackingSettings } from '../models/tracking-settings';
 import { GroupSearchRequest, PagedResult, TrackingGroup } from '../models/geo';
 import { toDateKey } from '../utils/geo-utils';
-import { PendingElsewhere, ROLE_RANK, canAssignWorkTo, canMonitor, duplicateCheck, inScope, isOpenJob, oversees, jobBranchConflict, needsVerifiedLocation, targetKey } from '../utils/job-rules';
+import { PendingElsewhere, ROLE_RANK, branchRuleIds, canAssignWorkTo, canMonitor, duplicateCheck, inScope, isOpenJob, oversees, jobBranchConflict, needsVerifiedLocation, targetKey } from '../utils/job-rules';
 import { inDpdRange } from '../utils/dpd';
 import { roleLabel, TASK_TYPE } from '../utils/tracking-labels';
 
@@ -368,6 +368,37 @@ function route(req: HttpRequest<unknown>, path: string, q: URLSearchParams): unk
       .map(({ id: _id, ...tag }) => tag satisfies GeoTag);
     return { items: all.slice(r.pageIndex * r.pageSize, (r.pageIndex + 1) * r.pageSize), totalRecords: all.length } satisfies PagedResult<GeoTag>;
   }
+  if (m === 'POST' && path === 'geo-tags/employees/search') {
+    // Employee Visit picker (Dec 2026): employees the caller may monitor, by whether their home is recorded.
+    // Same shape as the real backend (checked 4 Dec 2026): the unit is a name only, no location.
+    const r = body as EmployeeGeoTagSearchRequest;
+    const text = (r.searchText ?? '').toLowerCase().trim();
+    const size = r.pageSize > 0 ? r.pageSize : Number.MAX_SAFE_INTEGER;
+    const all = d.geoTags
+      .filter(
+        (g) =>
+          g.kind === 'EmployeeHome' &&
+          geoTagVisible(d, g) &&
+          !!g.location === !!r.isLocationTagged &&
+          (!text || g.name.toLowerCase().includes(text) || g.refCode.toLowerCase().includes(text)),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((g) => {
+        const o = d.officers.find((x) => x.id === g.refId);
+        return {
+          id: g.refId,
+          code: g.refCode,
+          employeeName: g.name,
+          designation: o?.designation ?? null,
+          company: null,
+          organizationUnit: d.branches.find((b) => b.id === g.branchId)?.name ?? null,
+          mobileNo: null,
+          presentAddress: g.address,
+          isLocationAvailable: !!g.location,
+        } satisfies EmployeeGeoTag;
+      });
+    return { items: all.slice(r.pageIndex * size, (r.pageIndex + 1) * size), totalRecords: all.length } satisfies PagedResult<EmployeeGeoTag>;
+  }
   // No PUT geo-tags: Geo Tags/POIs is view only on the web (product owner, 4 Nov 2026). Locations come from the mobile app.
 
   // ---- Settings --------------------------------------------------------------------------
@@ -455,6 +486,8 @@ function validateTaskInput(t: NewTaskInput): string | null {
   if (!TASK_TYPE[t.taskType]) return 'Unknown task type.';
   if (t.priority && !PRIORITIES.includes(t.priority)) return 'Unknown priority.';
   if (!t.target) return 'Every task needs a place.';
+  // Dec 2026: an Employee Visit is always at an employee's home, and an employee's home only takes an Employee Visit.
+  if ((t.taskType === 'EmployeeVisit') !== (t.target.kind === 'Employee')) return 'An Employee Visit must point at an employee (kind Employee).';
   // Dec 2026: a group / member / OD member that is not geo-tagged gets a task with no location. A map point or a branch still needs one.
   const loc = t.target.targetLocation;
   if (loc != null && typeof loc.lat !== 'number') return 'Invalid location.';
@@ -477,9 +510,10 @@ function addTasks(d: MockDb, job: Job, tasks: NewTaskInput[], action: 'TasksAdde
     const err = validateTaskInput(t);
     if (err) throw bad(`${t.taskTitle || 'Task'}: ${err}`);
   });
-  const outside = tasks.find((t) => !inScope(viewer, [t.target.organizationUnitId]));
+  // Employee Visit: any branch's employee may be visited (the employee list is already scoped by the server).
+  const outside = tasks.find((t) => t.target.kind !== 'Employee' && !inScope(viewer, [t.target.organizationUnitId]));
   if (outside) throw forbidden(`${outside.target.branchName} is outside your ${viewer.unitName}.`);
-  checkBranches(d, officerOr400(d, job.assigneeId), [...new Set([...job.organizationUnitIds, ...tasks.map((t) => t.target.organizationUnitId)])]);
+  checkBranches(d, officerOr400(d, job.assigneeId), branchRuleIds([...job.tasks, ...tasks]));
   const companions = tasks.map((t) => companionOf(d, job, t));
 
   const skipped: SkippedTask[] = [];
@@ -532,7 +566,7 @@ function createJob(d: MockDb, r: CreateJobRequest): AddTasksResponse {
   if (!r.assigneeId) throw bad('Select who will do this job.');
   const assignee = officerOr400(d, r.assigneeId);
   checkAssignable(assignee);
-  checkBranches(d, assignee, [...new Set(r.tasks.map((t) => t.target.organizationUnitId))]);
+  checkBranches(d, assignee, branchRuleIds(r.tasks));
 
   const now = new Date();
   const job = newJob(d, { title: r.jobTitle.trim(), description: r.jobDescription?.trim() || null, creator: { ...d.currentUser, unitName: viewer.unitName }, assignee, startFrom: r.startDate, completeBy: r.endDate, createdAt: now });
@@ -599,14 +633,14 @@ function transferJob(d: MockDb, job: Job, r: TransferJobRequest): TransferOutcom
   // only changes hands while nothing is done and every pending task moves; otherwise they go to a new linked job.
   const whole = job.doneCount === 0 && moving.length === pending.length;
   if (whole) {
-    checkBranches(d, o, job.organizationUnitIds);
+    checkBranches(d, o, branchRuleIds(job.tasks));
     setAssignee(job, o);
     refreshJob(job);
     pushHistory(d, job, 'Transferred', d.currentUser, now, { fromAssigneeName: from, toAssigneeName: o.name, taskNos: pending.map((t) => t.taskNo), remarks: r.remarks.trim() });
     return { job: out(d, job), newJob: null, skipped };
   }
 
-  checkBranches(d, o, [...new Set(moving.map((t) => t.target.organizationUnitId))]);
+  checkBranches(d, o, branchRuleIds(moving));
   if (r.endDate && r.endDate < toDateKey()) throw bad('The new complete-by date cannot be in the past.');
 
   const target = newJob(d, { title: `${job.jobTitle} (from ${job.jobCode})`, description: job.jobDescription, creator: { ...d.currentUser, unitName: o.unitName }, assignee: o, startFrom: toDateKey(now), completeBy: r.endDate || job.endDate, createdAt: now });

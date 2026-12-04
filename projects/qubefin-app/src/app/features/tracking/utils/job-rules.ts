@@ -80,6 +80,17 @@ export function jobBranchConflict(officer: FieldOfficer, branchIds: readonly str
   return outside ? `${name(outside)} is outside ${officer.name}'s ${officer.unitName}.` : null;
 }
 
+/**
+ * Task types left out of the branch rule (`jobBranchConflict`). Employee Visit (Dec 2026, product owner): anyone may be
+ * sent to tag the home of an employee of any branch, so those tasks never make a job "leave" the assignee's branch.
+ */
+export const BRANCH_FREE_TYPES: readonly TaskType[] = ['EmployeeVisit'];
+
+/** Branches that count for the branch rule: those of the given tasks, minus branch-free types (Employee Visit). */
+export function branchRuleIds(tasks: readonly { taskType: TaskType; target: Pick<TaskTarget, 'organizationUnitId'> }[]): string[] {
+  return [...new Set(tasks.filter((t) => !BRANCH_FREE_TYPES.includes(t.taskType)).map((t) => t.target.organizationUnitId))];
+}
+
 /** The place a task type usually points at. */
 export const DEFAULT_TARGET_KIND: Record<TaskType, TaskTargetKind> = {
   GroupVisit: 'GroupCentre',
@@ -87,6 +98,7 @@ export const DEFAULT_TARGET_KIND: Record<TaskType, TaskTargetKind> = {
   OdFollowUp: 'OdMember',
   LeadSourcing: 'Custom',
   Survey: 'Custom',
+  EmployeeVisit: 'Employee',
 };
 
 /** Place kinds allowed per task type. */
@@ -96,6 +108,7 @@ export const TARGET_KINDS_FOR: Record<TaskType, TaskTargetKind[]> = {
   OdFollowUp: ['OdMember'],
   LeadSourcing: ['Custom', 'GroupCentre'],
   Survey: ['Custom', 'GroupCentre', 'Branch'],
+  EmployeeVisit: ['Employee'],
 };
 
 /**
@@ -109,6 +122,7 @@ export const TYPES_FOR_KIND: Record<TaskTargetKind, TaskType[]> = {
   OdMember: ['OdFollowUp', 'MemberVisit'],
   Branch: ['Survey'],
   Custom: ['LeadSourcing', 'Survey'],
+  Employee: ['EmployeeVisit'],
 };
 
 export function defaultTypeFor(kind: TaskTargetKind): TaskType {
@@ -125,6 +139,7 @@ export const TARGET_KIND_LABEL: Record<TaskTargetKind, string> = {
   GroupCentre: 'Group / centre',
   Branch: 'Branch',
   Custom: 'Point on map',
+  Employee: 'Employee home',
 };
 
 /**
