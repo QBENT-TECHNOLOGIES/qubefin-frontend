@@ -34,6 +34,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { LeaveForOthersModal } from '../../components/employee-records-components/leave-for-others-modal/leave-for-others-modal';
 import { RegularizationForOthersModal } from '../../components/employee-records-components/regularization-for-others-modal/regularization-for-others-modal';
 import { AttendanceForOthersModal } from '../../components/employee-records-components/attendance-for-others-modal/attendance-for-others-modal';
+import { LeavePrayerForOthersModal } from '../../components/employee-records-components/leave-prayer-for-others-modal/leave-prayer-for-others-modal';
 @Component({
   selector: 'qfin-employee-records-component',
   imports: [
@@ -347,8 +348,9 @@ export class EmployeeRecordsComponent {
       modalComponent = RegularizationForOthersModal;
     } else if (activeTab === 'attendance') {
       modalComponent = AttendanceForOthersModal;
+    } else if (activeTab === 'prayer') {
+      modalComponent = LeavePrayerForOthersModal;
     }
-
     if (!modalComponent) return;
 
     const dialogRef = this.dialog.open(modalComponent, {

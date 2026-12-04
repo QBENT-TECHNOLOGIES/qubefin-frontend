@@ -40,6 +40,28 @@ export class LeavePrayerStore {
 
   readonly leavePrayerLoading = computed(() => this.leavePrayerResource.isLoading());
   readonly leavePrayerError = computed(() => this.leavePrayerResource.error());
+
+  private readonly balanceEmployeeId = signal<string | undefined>(undefined);
+
+  readonly employeeLeaveTypeBalancesResource = httpResource<ILeaveTypeBalance[]>(() => {
+    const employeeId = this.balanceEmployeeId();
+    return employeeId && employeeId !== EMPTY_UUID
+      ? `${ApiPaths.HRMS}/leave-types/prayer-balances/${employeeId}`
+      : undefined;
+  });
+
+  readonly employeeLeaveTypeBalances = computed(() => {
+    if (!this.balanceEmployeeId()) return [];
+    return this.employeeLeaveTypeBalancesResource.value() ?? [];
+  });
+
+  readonly employeeLeaveTypeBalancesLoading = computed(() =>
+    this.employeeLeaveTypeBalancesResource.isLoading(),
+  );
+
+  setBalanceEmployeeId(employeeId: string | undefined) {
+    this.balanceEmployeeId.set(employeeId);
+  }
   setYearQuery(year: number) {
     this.yearQuery.set(year);
   }
@@ -59,6 +81,7 @@ export class LeavePrayerStore {
   }
   reset() {
     this.leavePrayerId.set(undefined);
+    this.balanceEmployeeId.set(undefined);
     this.leavePrayersResource.reload();
     this.leaveTypeBalancesResource.reload();
   }
