@@ -155,7 +155,7 @@
       } @else {
       <qfin-employee-lop-finalization-list [data]="listData()" [selectedId]="selectedId()"
         [totalRecords]="store.totalRecords()" [pageIndex]="store.pageIndex()" [pageSize]="store.pageSize()"
-        [isCollapsed]="selectedId() !== EMPTY_UUID && !isViewMode()" (onEditDetail)="onEdit($event)"
+        [isCollapsed]="selectedId() !== EMPTY_UUID && !isViewMode()" (onEditDetail)="onEdit($event)" (onViewDetail)="onView($event)"
         (pageChanged)="pageChanged($event)" (sortChanged)="onSortChanged($event)">
       </qfin-employee-lop-finalization-list>
       }
@@ -171,15 +171,17 @@
           <div class="flex items-center gap-4">
             <div>
               <div class="flex justify-start gap-2">
-                <h2 class="viewArea-title">Edit LOP Details</h2>
+                <h2 class="viewArea-title">{{ isReadOnly() ? 'View LOP Details' : 'Edit LOP Details' }}</h2>
                 <div class="viewArea-badge">
                   <span class="w-1.5 h-1.5 rounded-full bg-blue-500 dark:bg-blue-400"></span>
                   <span class="text-[10px] font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
-                    Edit Mode
+                    {{ isReadOnly() ? 'View Mode' : 'Edit Mode' }}
                   </span>
                 </div>
               </div>
-              <p class="viewArea-description">Update the selected employee's attendance status.</p>
+              <p class="viewArea-description">
+                {{ isReadOnly() ? "Attendance status of the selected employee (locked, read-only)." : "Update the selected employee's attendance status." }}
+              </p>
             </div>
           </div>
         </div>
@@ -189,7 +191,7 @@
       </div>
 
       <div class="flex-1 min-h-0 overflow-hidden">
-        <qfin-employee-lop-finalization-detail [recordId]="selectedId()" (cancel)="closePanel()" (save)="closePanel()">
+        <qfin-employee-lop-finalization-detail [recordId]="selectedId()" [readOnly]="isReadOnly()"(cancel)="closePanel()" (save)="closePanel()">
         </qfin-employee-lop-finalization-detail>
       </div>
     </div>

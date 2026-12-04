@@ -1,0 +1,269 @@
+<div class="page-container trk-form">
+    <div class="header-group">
+        <div class="trk-tabs">
+            @for (k of kinds; track k) {
+            <button type="button" [class.is-active]="store.kind() === k" (click)="setKind(k)">
+                <svg [lucideIcon]="GEO_TAG_KIND[k].icon" class="w-4 h-4"></svg> {{ GEO_TAG_KIND[k].label }}
+            </button>
+            }
+        </div>
+        <div class="headerBtn-area">
+            <button type="button" (click)="showFilters.set(!showFilters())" class="filter-btn glass-input lift shine-sweep">
+                <svg lucideIcon="funnel" class="w-4 h-4"></svg> Filter
+            </button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4 items-start xl:items-stretch">
+        <div class="mainCard-area glass w-full">
+            @if (showFilters()) {
+            <div class="filter-area trk-filters">
+                <div class="filter-container flex-wrap!">
+                    <div class="flex-1 min-w-[200px]">
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                            <mat-label>Search</mat-label>
+                            <div class="w-12 flex justify-center" matPrefix><svg lucideIcon="search" class="w-5 h-5"></svg></div>
+                            <input matInput [ngModel]="searchDraft()" (ngModelChange)="searchDraft.set($event)"
+                                (keydown.enter)="applySearch()" (blur)="applySearch()" placeholder="Name or code">
+                        </mat-form-field>
+                    </div>
+                    <div class="w-[170px]">
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                            <mat-label>Branch</mat-label>
+                            <mat-select [value]="store.branchId()" (valueChange)="onBranch($event)" panelWidth="280px">
+                                <qfin-trk-select-search placeholder="Search branch or code" [(query)]="branchQuery" [noMatch]="!branchOptions().length" />
+                                <mat-option [value]="null">{{ store.branchesLoading() ? 'Loading branches…' : 'All branches' }}</mat-option>
+                                @for (b of branchOptions(); track b.id) { <mat-option [value]="b.id">{{ b.name }}</mat-option> }
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                    @if (hasCo()) {
+                    <div class="w-[240px]">
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full" [matTooltip]="coHint() ?? ''">
+                            <mat-label>Credit Officer</mat-label>
+                            <mat-select [value]="store.creditOfficerId()" (valueChange)="onCreditOfficer($event)" [disabled]="!!coHint()" panelWidth="300px">
+                                <qfin-trk-select-search placeholder="Search name or employee code" [(query)]="coQuery" [noMatch]="!coOptions().length" />
+                                <mat-option [value]="null">{{ store.creditOfficersLoading() ? 'Loading Credit Officers…' : 'All Credit Officers' }}</mat-option>
+                                @for (o of coOptions(); track o.employeeId) {
+                                <mat-option [value]="o.employeeId">{{ o.name }} <span class="text-[11px] text-slate-400">· {{ o.employeeCode }}</span></mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                    }
+                    @if (hasGroup()) {
+                    <div class="w-[200px]">
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full" [matTooltip]="groupHint() ?? ''">
+                            <mat-label>Group</mat-label>
+                            <mat-select [value]="store.groupId()" (valueChange)="setFilter(store.groupId, $event)" [disabled]="!!groupHint()" panelWidth="300px">
+                                <qfin-trk-select-search placeholder="Search group name or code" [(query)]="groupQuery" [noMatch]="!groupOptions().length" />
+                                <mat-option [value]="null">{{ store.groupsLoading() ? 'Loading groups…' : 'All groups' }}</mat-option>
+                                @for (g of groupOptions(); track g.id) {
+                                <mat-option [value]="g.id">
+                                    {{ g.name }} <span class="text-[11px] text-slate-400">· {{ g.code }}</span>
+                                </mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                    }
+                    <div class="flex items-center">
+                        <mat-checkbox color="primary" [checked]="store.onlyUntagged()" (change)="setFilter(store.onlyUntagged, $event.checked)"
+                            matTooltip="Only places with no location yet">
+                            <span class="text-xs font-medium whitespace-nowrap">Missing location only</span>
+                        </mat-checkbox>
+                    </div>
+                    <div class="flex items-center">
+                        <button type="button" class="trk-link-btn" (click)="resetFilters()">Reset</button>
+                    </div>
+                </div>
+            </div>
+            }
+
+            <div class="px-4 py-2 flex items-center justify-between gap-3 flex-wrap border-y border-slate-200/70 dark:border-slate-700/50 text-xs text-slate-500">
+                <span>{{ store.totalRecords() }} record{{ store.totalRecords() === 1 ? '' : 's' }}
+                    @if (store.untaggedCount()) { · <b class="text-amber-600">{{ store.untaggedCount() }} missing on this page</b> }</span>
+                <span class="flex items-center gap-1"><svg lucideIcon="smartphone" class="w-3.5 h-3.5"></svg> View only · captured from the mobile app</span>
+            </div>
+
+            @if (store.error()) {
+            <div class="px-4 py-10 text-sm text-red-500 text-center flex justify-center gap-2">
+                <svg lucideIcon="octagon-alert" class="w-5 h-5"></svg> Unable to load geo tags.
+            </div>
+            } @else {
+            <div class="overflow-auto scroll-thin" [ngClass]="showFilters() ? 'h-[calc(100vh-170px-170px)]' : 'h-[calc(100vh-170px-106px)]'">
+                <table mat-table [dataSource]="store.tags()" class="w-full table">
+                    <ng-container matColumnDef="photo">
+                        <th mat-header-cell *matHeaderCellDef class="w-14">Photo</th>
+                        <td mat-cell *matCellDef="let t" class="px-3 py-2 w-14">
+                            @if (t.photoUrl) {
+                            <button type="button" class="trk-geo-thumb" (click)="openPhoto(t, $event)" title="Open the tagging photo">
+                                <img [src]="t.photoUrl" alt="Tagging photo of {{ t.name }}" loading="lazy">
+                            </button>
+                            } @else {
+                            <span class="trk-geo-thumb is-empty" title="No photo yet"><svg lucideIcon="image-off" class="w-4 h-4"></svg></span>
+                            }
+                        </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="name">
+                        <th mat-header-cell *matHeaderCellDef>Name</th>
+                        <td mat-cell *matCellDef="let t" class="px-3 py-2">
+                            <p class="text-[13px] font-semibold text-slate-700 dark:text-slate-200">{{ t.name }}</p>
+                            <p class="text-[11px] text-slate-400 tabular-nums">{{ t.refCode }}</p>
+                        </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="group">
+                        <th mat-header-cell *matHeaderCellDef>Group</th>
+                        <td mat-cell *matCellDef="let t" class="px-3 py-2">
+                            @if (t.groupName) {
+                            <p class="text-[13px] text-slate-600 dark:text-slate-300">{{ t.groupName }}</p>
+                            <p class="text-[11px] text-slate-400 tabular-nums">{{ t.groupCode }}</p>
+                            } @else { <span class="text-[12px] text-slate-400">–</span> }
+                        </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="branch">
+                        <th mat-header-cell *matHeaderCellDef>{{ hasCo() ? 'Branch / Credit Officer' : 'Branch' }}</th>
+                        <td mat-cell *matCellDef="let t" class="px-3 py-2">
+                            <p class="text-[13px] text-slate-500 dark:text-slate-300">{{ t.branchName }}</p>
+                            @if (hasCo()) {
+                            <p class="text-[11px] text-slate-400">
+                                @if (t.fieldOfficerName) { CO: {{ t.fieldOfficerName }}<span class="tabular-nums">{{ t.fieldOfficerCode ? ' · ' + t.fieldOfficerCode : '' }}</span> }
+                                @else { No CO mapped }
+                            </p>
+                            }
+                        </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="location">
+                        <th mat-header-cell *matHeaderCellDef>Location</th>
+                        <td mat-cell *matCellDef="let t" class="px-3 py-2">
+                            @if (t.location) {
+                            @if (unverified(t)) {
+                            <span class="trk-badge is-amber" matTooltip="Not verified yet from the mobile app. It can still get tasks; they use this location.">
+                                <svg lucideIcon="shield-alert" class="w-3 h-3"></svg> Location Not Verified
+                            </span>
+                            } @else {
+                            <span class="text-[12px] flex items-center gap-1" [class.text-emerald-600]="t.verified" [class.text-slate-500]="!t.verified">
+                                <svg [lucideIcon]="t.verified ? 'shield-check' : 'map-pin'" class="w-3.5 h-3.5"></svg>
+                                {{ t.verified ? 'Verified' : 'Tagged' }}
+                            </span>
+                            }
+                            <span class="text-[11px] text-slate-400 whitespace-nowrap">{{ t.taggedAt | date: 'dd MMM yyyy' }}</span>
+                            } @else {
+                            <span class="text-[12px] text-amber-600 flex items-center gap-1"><svg lucideIcon="map-pin-off" class="w-3.5 h-3.5"></svg> Missing</span>
+                            }
+                        </td>
+                    </ng-container>
+
+                    <tr mat-header-row *matHeaderRowDef="columns(); sticky: true"></tr>
+                    <tr mat-row *matRowDef="let row; columns: columns()" class="transition-colors cursor-pointer"
+                        [class.trk-row-selected]="selectedId() === row.refId" (click)="selectedId.set(row.refId)"></tr>
+
+                    <tr class="mat-row" *matNoDataRow>
+                        <td class="mat-cell px-8 py-6 text-center! text-slate-400 border-b-0" [attr.colspan]="columns().length">
+                            <div class="flex justify-center items-center gap-2">
+                                @if (store.loading()) {
+                                <svg lucideIcon="loader" class="w-5 h-5 animate-spin"></svg> Loading…
+                                } @else {
+                                <svg lucideIcon="triangle-alert" class="w-5 h-5 text-slate-400"></svg> No records match these filters.
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+            }
+            <mat-paginator [length]="store.totalRecords()" [pageSize]="store.pageSize()" [pageIndex]="store.pageIndex()"
+                [pageSizeOptions]="[10, 25, 50, 100]" (page)="onPage($event)" showFirstLastButtons />
+        </div>
+
+        <!-- Map fills the column down to the list card's bottom; the detail card (when a row is picked) takes its share below. -->
+        <div class="flex flex-col gap-4 min-h-0">
+            <div class="trk-map-frame glass h-105 xl:h-auto xl:flex-1 xl:min-h-[280px]">
+                <div class="absolute inset-0">
+                @if (maps.status() === 'ready') {
+                <google-map width="100%"
+                            height="100%"
+                            [mapId]="maps.mapId"
+                            [center]="mapCenter()"
+                            [zoom]="mapZoom()"
+                            [options]="mapOptions">
+                    @for (p of pins(); track p.id) {
+                    <map-advanced-marker [position]="p.position"
+                                         [content]="p.content"
+                                         [title]="p.title"
+                                         (mapClick)="selectedId.set(p.id)" />
+                    }
+                    @if (selected(); as s) {
+                    @if (s.location) {
+                    <map-circle [center]="s.location"
+                                [radius]="s.radiusMeters"
+                                [options]="circleOptions()" />
+                    }
+                    }
+                </google-map>
+                } @else {
+                <qfin-map-status />
+                }
+                </div>
+            </div>
+
+            @if (selected(); as s) {
+            <div class="glass rounded-2xl p-4 shrink-0 xl:max-h-[45%] overflow-y-auto scroll-thin">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-[11px] text-slate-400 tabular-nums">{{ s.refCode }} · {{ s.branchName }}</p>
+                        <p class="text-base font-bold text-slate-800 dark:text-white">{{ s.name }}</p>
+                        @if (s.address) { <p class="text-xs text-slate-500">{{ s.address }}</p> }
+                        @if (s.groupName || s.fieldOfficerName) {
+                        <p class="text-xs text-slate-500 mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
+                            @if (s.groupName) {
+                            <span class="flex items-center gap-1"><svg lucideIcon="users" class="w-3.5 h-3.5"></svg> {{ s.groupName }}<span class="text-slate-400 tabular-nums">{{ s.groupCode ? ' · ' + s.groupCode : '' }}</span></span>
+                            }
+                            @if (s.fieldOfficerName) {
+                            <span class="flex items-center gap-1"><svg lucideIcon="user-round-check" class="w-3.5 h-3.5"></svg> CO: {{ s.fieldOfficerName }}<span class="text-slate-400 tabular-nums">{{ s.fieldOfficerCode ? ' · ' + s.fieldOfficerCode : '' }}</span></span>
+                            }
+                        </p>
+                        }
+                        @if (s.taggedAt || s.taggedByName) {
+                        <p class="text-[11px] text-slate-400 mt-1">Tagged{{ s.taggedByName ? ' by ' + s.taggedByName : '' }}{{ s.taggedAt ? ' on ' + (s.taggedAt | date: 'dd MMM yyyy, hh:mm a') : '' }}</p>
+                        }
+                        <p class="text-xs text-slate-500 mt-1">
+                            @if (s.location) {
+                            <a class="trk-link"
+                               [href]="googleMapsLink(s.location)"
+                               target="_blank"
+                               rel="noopener">{{ formatCoords(s.location) }}</a> · {{ radiusLabel(s) }}
+                            } @else { Not geo-tagged yet }
+                        </p>
+                    </div>
+                    @if (s.photoUrl) {
+                    <button type="button"
+                            class="trk-photo w-28! h-20!"
+                            (click)="openPhoto(s)"
+                            title="Tagging photo"><img [src]="s.photoUrl"
+                             alt="Tagging photo"></button>
+                    }
+                </div>
+                @if (s.history?.length) {
+                <h4 class="box-content-heading mt-4">Location history</h4>
+                <div class="green-line mb-2!"></div>
+                <ul class="flex flex-col gap-2 text-xs">
+                    @for (h of s.history ?? []; track h.changedAt) {
+                    <li class="flex justify-between gap-3">
+                        <span class="text-slate-600 dark:text-slate-300">{{ h.reason ?? 'Updated' }} <span
+                                  class="text-slate-400">— {{ h.changedByName }}</span></span>
+                        <span class="text-slate-400 whitespace-nowrap tabular-nums">{{ h.changedAt | date: 'dd MMM yyyy,
+                            hh:mm a' }}</span>
+                    </li>
+                    }
+                </ul>
+                }
+            </div>
+            }
+        </div>
+    </div>
+</div>
