@@ -1,6 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
-import { GoogleMap, MapAdvancedMarker, MapCircle, MapPolyline } from '@angular/google-maps';
+import { GoogleMap, MapAdvancedMarker, MapCircle, MapInfoWindow, MapPolyline } from '@angular/google-maps';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -19,9 +19,17 @@ import { TrkDateField } from '../../components/shared/date-field/trk-date-field'
 import { LiveBadge } from '../../components/shared/live-badge/live-badge';
 import { MotionSegment } from '../../utils/live-message';
 import { GeoPoint } from '../../models/geo';
-import { LucideClipboardCheck, LucideIconData, LucideSatellite, LucideTimer } from '@lucide/angular';
+import { LucideBuildingComplex, LucideClipboardCheck, LucideIconData, LucideSatellite, LucideTimer } from '@lucide/angular';
 
 type StatusFilter = LiveStatus | 'All';
+
+/** What the hover card on the map shows: a branch or a person, by id (the card reads the latest data). */
+type MapTip = { kind: 'branch' | 'person'; id: string };
+
+/** Colour of branch markers and their radius circles. */
+const BRANCH_COLOR = '#0F172A';
+/** Used when a branch has no operating radius (the contract default). */
+const DEFAULT_BRANCH_RADIUS_KM = 30;
 
 /** A marker glides to a new position over this long instead of jumping. */
 const GLIDE_MS = 1500;
@@ -61,6 +69,7 @@ const MOTION_ICON: Partial<Record<LiveStatus, LucideIconData>> = {
     GoogleMap,
     MapAdvancedMarker,
     MapCircle,
+    MapInfoWindow,
     MapPolyline,
     MapStatus,
     TrackingChip,
@@ -129,27 +138,85 @@ export class LiveMap {
   readonly center = signal(DEFAULT_CENTER);
   readonly zoom = signal(9);
 
-  readonly personMarkers = computed(() =>
-    this.people()
-      .filter((p) => !!p.location)
-      .map((p) => ({
-        id: p.employeeId,
-        position: this.shownPositions().get(p.employeeId) ?? p.location!,
-        title: `${p.employeeName} · ${LIVE_STATUS[p.status].label}`,
-        content: this.markers.badge(`p-${p.employeeId}`, initials(p.employeeName), LIVE_STATUS[p.status].color, {
-          selected: p.employeeId === this.selectedId(),
-          pulse: p.openAlertCount > 0,
-        }),
-        zIndex: p.employeeId === this.selectedId() ? 1000 : p.openAlertCount ? 500 : 100,
-      })),
-  );
+  /**
+   * Focus mode: once someone is selected the map shows only their data (their marker, trail, motion points, home and
+   * posting branch with its radius); everyone and everything else is hidden until the selection is cleared.
+   */
+  readonly focused = computed(() => !!this.selected());
 
-  readonly branchMarkers = computed(() =>
-    this.lookup
+  readonly personMarkers = computed(() => {
+    const sel = this.selected();
+    return (sel ? [sel] : this.people())
+      .filter((p) => !!p.location)
+      .map((p) => {
+        const o = this.lookup.officerById().get(p.employeeId);
+        return {
+          id: p.employeeId,
+          position: this.shownPositions().get(p.employeeId) ?? p.location!,
+          content: this.markers.badge(`p-${p.employeeId}`, initials(p.employeeName), LIVE_STATUS[p.status].color, {
+            selected: p.employeeId === this.selectedId(),
+            pulse: p.openAlertCount > 0,
+            compact: true,
+            ariaLabel: [p.employeeName, o?.employeeCode, o?.designation || roleLabel(p.role), LIVE_STATUS[p.status].label].filter(Boolean).join(', '),
+          }),
+          zIndex: p.employeeId === this.selectedId() ? 1000 : p.openAlertCount ? 500 : 100,
+        };
+      });
+  });
+
+  /** Posting branch of the selected person (the only branch drawn in focus mode). */
+  readonly focusBranchId = computed(() => {
+    const p = this.selected();
+    return p ? (this.selectedOfficer()?.organizationUnitId ?? p.branchId) : null;
+  });
+
+  readonly branchMarkers = computed(() => {
+    const focus = this.focused() ? this.focusBranchId() : null;
+    const filter = this.store.branchId();
+    return this.lookup
       .branches()
-      .filter((b) => !!b.location && (!this.store.branchId() || b.id === this.store.branchId()))
-      .map((b) => ({ ...b, location: b.location!, content: this.markers.pin(`b-${b.id}`, b.code, '#0F172A', { small: true }) })),
-  );
+      .filter((b) => !!b.location && (this.focused() ? b.id === focus : !filter || b.id === filter))
+      .map((b) => {
+        const radiusKm = b.branchOperatingRadiusInKm || DEFAULT_BRANCH_RADIUS_KM;
+        return {
+          ...b,
+          location: b.location!,
+          radiusKm,
+          // branchOperatingRadiusInKm is in km (checked on organization-units, 8 Dec 2026: 30 = 30 km); circles take metres.
+          radiusMeters: radiusKm * 1000,
+          content: this.markers.iconPin(`b-${b.id}`, LucideBuildingComplex.icon, BRANCH_COLOR, {
+            ariaLabel: `${b.name}, code ${b.code}, ${b.areaName}, ${b.divisionName}, ${radiusKm} km operating radius`,
+          }),
+        };
+      });
+  });
+
+  /** Legend text for the radius circles: the radius when every drawn branch has the same one. */
+  readonly radiusLegend = computed(() => {
+    const radii = [...new Set(this.branchMarkers().map((b) => b.radiusKm))];
+    return radii.length === 1 ? `${radii[0]} km branch radius` : 'Branch operating radius';
+  });
+
+  /** Operating radius (km) of the selected person's posting branch, for the "From branch" warning. */
+  readonly selectedBranchRadiusKm = computed(() => {
+    const id = this.focusBranchId();
+    return (id && this.lookup.branchById().get(id)?.branchOperatingRadiusInKm) || DEFAULT_BRANCH_RADIUS_KM;
+  });
+
+  // --- Hover card -----------------------------------------------------------------------------
+  private readonly infoWindow = viewChild(MapInfoWindow);
+  readonly tip = signal<MapTip | null>(null);
+  readonly tipBranch = computed(() => {
+    const t = this.tip();
+    return t?.kind === 'branch' ? (this.lookup.branchById().get(t.id) ?? null) : null;
+  });
+  readonly tipPerson = computed(() => {
+    const t = this.tip();
+    if (t?.kind !== 'person') return null;
+    const p = this.store.positions().find((x) => x.employeeId === t.id);
+    return p ? { position: p, officer: this.lookup.officerById().get(t.id) } : null;
+  });
+  readonly tipOptions: google.maps.InfoWindowOptions = { headerDisabled: true, disableAutoPan: true, maxWidth: 280 };
 
   readonly homeMarker = computed(() => {
     const o = this.selectedOfficer();
@@ -229,7 +296,7 @@ export class LiveMap {
     clickable: false,
     icons: [DIRECTION_ARROW('#1E40AF')],
   };
-  readonly branchCircle: google.maps.CircleOptions = { strokeColor: '#0F172A', strokeOpacity: 0.35, strokeWeight: 1, fillColor: '#0F172A', fillOpacity: 0.03, clickable: false };
+  readonly branchCircle: google.maps.CircleOptions = { strokeColor: BRANCH_COLOR, strokeOpacity: 0.35, strokeWeight: 1, fillColor: BRANCH_COLOR, fillOpacity: 0.03, clickable: false };
   readonly homeCircle: google.maps.CircleOptions = { strokeColor: '#D97706', strokeWeight: 1.5, fillColor: '#D97706', fillOpacity: 0.2, clickable: false };
   readonly mapOptions: google.maps.MapOptions = { streetViewControl: false, mapTypeControl: true, fullscreenControl: true, clickableIcons: false };
 
@@ -340,6 +407,7 @@ export class LiveMap {
   }
 
   select(p: LivePosition | null) {
+    this.hideTip();
     this.selectedId.set(p?.employeeId ?? null);
     this.follow.set(true);
     this.showRoute.set(false);
@@ -366,6 +434,18 @@ export class LiveMap {
       if (pts.length) this.center.set(centroid(pts, DEFAULT_CENTER));
       this.zoom.set(9);
     }
+  }
+
+  /** Shows the hover card for a branch or person marker (on hover, and on click / Enter for branches and touch screens). */
+  showTip(marker: MapAdvancedMarker, kind: MapTip['kind'], id: string) {
+    this.tip.set({ kind, id });
+    this.infoWindow()?.open(marker, false);
+  }
+
+  hideTip() {
+    if (!this.tip()) return;
+    this.tip.set(null);
+    this.infoWindow()?.close();
   }
 
   onMarkerClick(id: string) {

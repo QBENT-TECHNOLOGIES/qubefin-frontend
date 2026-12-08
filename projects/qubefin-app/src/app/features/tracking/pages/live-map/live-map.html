@@ -62,11 +62,12 @@
         <div class="relative trk-map-frame glass xl:h-[calc(100vh-200px)] h-[560px]">
             @if (maps.status() === 'ready') {
             <google-map width="100%" height="100%" [mapId]="maps.mapId" [center]="center()" [zoom]="zoom()" [options]="mapOptions"
-                (mapDragstart)="onMapDrag()">
+                (mapDragstart)="onMapDrag()" (mapClick)="hideTip()">
                 @for (b of branchMarkers(); track b.id) {
-                <map-advanced-marker [position]="b.location" [content]="b.content" [title]="b.name + ' Branch'" [zIndex]="50" />
+                <map-advanced-marker #bm="mapAdvancedMarker" [position]="b.location" [content]="b.content" [zIndex]="50"
+                    (mapMouseover)="showTip(bm, 'branch', b.id)" (mapMouseout)="hideTip()" (gmpClick)="showTip(bm, 'branch', b.id)" />
                 @if (showBranchRadius()) {
-                <map-circle [center]="b.location" [radius]="b.branchOperatingRadiusInKm * 1000" [options]="branchCircle" />
+                <map-circle [center]="b.location" [radius]="b.radiusMeters" [options]="branchCircle" />
                 }
                 }
 
@@ -98,19 +99,57 @@
                 }
 
                 @for (m of personMarkers(); track m.id) {
-                <map-advanced-marker [position]="m.position" [content]="m.content" [title]="m.title" [zIndex]="m.zIndex"
-                    (mapClick)="onMarkerClick(m.id)" />
+                <map-advanced-marker #pm="mapAdvancedMarker" [position]="m.position" [content]="m.content" [zIndex]="m.zIndex"
+                    (mapMouseover)="showTip(pm, 'person', m.id)" (mapMouseout)="hideTip()" (gmpClick)="onMarkerClick(m.id)" />
                 }
+
+                <!-- Hover card for branch and person markers -->
+                <map-info-window [options]="tipOptions" (closeclick)="tip.set(null)">
+                    @if (tipBranch(); as b) {
+                    <div class="trk-map-tip">
+                        <p class="trk-map-tip-title flex items-center gap-1.5"><svg lucideIcon="building-complex" class="w-3.5 h-3.5 shrink-0"></svg>{{ b.name }}</p>
+                        <dl>
+                            <dt>Code</dt><dd>{{ b.code || '–' }}</dd>
+                            <dt>Area</dt><dd>{{ b.areaName || '–' }}</dd>
+                            <dt>Division</dt><dd>{{ b.divisionName || '–' }}</dd>
+                            <dt>Radius</dt><dd>{{ b.branchOperatingRadiusInKm || 30 }} km</dd>
+                        </dl>
+                    </div>
+                    } @else if (tipPerson(); as t) {
+                    <div class="trk-map-tip">
+                        <p class="trk-map-tip-title">{{ t.officer?.name || t.position.employeeName }}</p>
+                        <dl>
+                            <dt>Code</dt><dd>{{ t.officer?.employeeCode || '–' }}</dd>
+                            <dt>Phone</dt><dd class="tabular-nums">{{ t.officer?.phone || '–' }}</dd>
+                            <dt>Designation</dt><dd>{{ t.officer?.designation || roleLabel(t.position.role) }}</dd>
+                            <dt>Reports to</dt><dd>{{ t.officer?.reportingOfficerName || '–' }}</dd>
+                        </dl>
+                        <p class="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500">
+                            <span class="trk-legend-dot" [style.--trk-color]="LIVE_STATUS[t.position.status].color"></span>
+                            {{ LIVE_STATUS[t.position.status].label }} · {{ t.position.lastSeenAt ? ago(t.position.lastSeenAt) : 'no location yet' }}
+                        </p>
+                    </div>
+                    }
+                </map-info-window>
             </google-map>
             } @else {
             <qfin-map-status />
             }
 
+            <!-- Focus mode: only the selected person's data is on the map -->
+            @if (selected(); as p) {
+            <div class="trk-map-overlay left-3 top-16 py-1.5! px-3! flex items-center gap-2 text-[12px]" role="status">
+                <span class="text-slate-600 dark:text-slate-300">Showing only <b>{{ p.employeeName }}</b></span>
+                <button type="button" class="trk-link font-semibold" (click)="select(null)">Show everyone</button>
+            </div>
+            }
+
             <!-- Legend / layer toggles -->
             <div class="trk-map-overlay left-3 bottom-3 text-[11px]">
+                <span class="flex items-center gap-1.5"><svg lucideIcon="building-complex" class="w-3.5 h-3.5 text-slate-800 dark:text-slate-200" aria-hidden="true"></svg> Branch</span>
                 <label class="flex items-center gap-1.5 cursor-pointer">
                     <input type="checkbox" class="accent-primary-500" [checked]="showBranchRadius()" (change)="showBranchRadius.set($any($event.target).checked)">
-                    30 km branch radius
+                    {{ radiusLegend() }}
                 </label>
                 <span class="flex items-center gap-1.5"><span class="trk-legend-dot" style="--trk-color:#D97706"></span> Home {{ homeRadius() }} m</span>
                 <span class="flex items-center gap-1.5"><span class="trk-legend-dot is-pulse" style="--trk-color:#E11D48"></span> Has open alert</span>
@@ -143,7 +182,7 @@
                     <div><p class="text-slate-400">Last fix</p><p class="font-semibold text-slate-700 dark:text-slate-200">{{ ago(p.lastSeenAt) }}</p></div>
                     <div><p class="text-slate-400">Punched in</p><p class="font-semibold text-slate-700 dark:text-slate-200">{{ p.punchedInAt ? (p.punchedInAt | date: 'hh:mm a') : 'No' }}</p></div>
                     <div><p class="text-slate-400">From branch</p>
-                        <p class="font-semibold" [class.text-rose-600]="(p.distanceFromBranchKm ?? 0) > 30" [class.text-slate-700]="(p.distanceFromBranchKm ?? 0) <= 30">
+                        <p class="font-semibold" [class.text-rose-600]="(p.distanceFromBranchKm ?? 0) > selectedBranchRadiusKm()" [class.text-slate-700]="(p.distanceFromBranchKm ?? 0) <= selectedBranchRadiusKm()">
                             {{ p.distanceFromBranchKm !== null ? (p.distanceFromBranchKm | number: '1.0-1') + ' km' : '–' }}</p></div>
                     <div><p class="text-slate-400">From home</p><p class="font-semibold text-slate-700 dark:text-slate-200">{{ homeDistance(p) ?? 'Not tagged' }}</p></div>
                     <div><p class="text-slate-400">Speed</p><p class="font-semibold text-slate-700 dark:text-slate-200">{{ p.speedKmph !== null ? p.speedKmph + ' km/h' : '–' }}</p></div>
