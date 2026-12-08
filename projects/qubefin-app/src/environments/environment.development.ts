@@ -8,10 +8,11 @@ export const environment = {
     useTrackingMocks: true,
     // Live GPS fixes and alarms (STOMP over SockJS; the access token goes in ?token=). Topics per employee:
     // /topic/employee/{employeeId}/gps and /topic/employee/{employeeId}/alarms. Empty = polling only.
-    liveSocketUrl: 'https://wegrowindiaapp.com/tracking/ws/live',
+    liveSocketUrl: 'http://3.111.193.85:8080/ws/live',
+    // liveSocketUrl: 'https://wegrowindiaapp.com/tracking/ws/live',
     // GPS service (same server as the socket): GET {gpsServiceUrl}/api/v1/gps?employeeId= = today's fixes, sent with Authorization: Bearer <access token>.
-    // gpsServiceUrl: 'http://3.111.193.85:8080',
-    gpsServiceUrl: 'https://wegrowindiaapp.com/tracking',
+    gpsServiceUrl: 'http://3.111.193.85:8080',
+    // gpsServiceUrl: 'https://wegrowindiaapp.com/tracking',
     // Step-by-step integration: these tracking-api endpoints go to the real backend while the mock answers the rest.
     // Format 'METHOD path'; {x} matches one GUID segment. Add each endpoint here once the backend has it.
     trackingLiveEndpoints: [
