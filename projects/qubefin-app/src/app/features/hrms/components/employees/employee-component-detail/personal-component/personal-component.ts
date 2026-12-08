@@ -36,7 +36,7 @@ import {
   Utility,
 } from '../../../../models/employee-detail';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { of, tap } from 'rxjs';
+import { finalize, of, tap } from 'rxjs';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { DateAdapter, MatNativeDateModule, provideNativeDateAdapter } from '@angular/material/core';
 
@@ -74,6 +74,7 @@ export class PersonalComponentDetail {
   private readonly alertService = inject(AlertService);
   readonly documentModal = inject(DocumentModalService);
   readonly iconMap = APP_ICONS_MAP;
+  isSaving = signal(false);
   isEditMode = computed(() => !!this.empId() && this.empId() !== EMPTY_UUID);
 
   protected readonly employeeModel = signal<IEmployeePersonalInfo>(new EmployeePersonalInfo());
@@ -275,6 +276,7 @@ export class PersonalComponentDetail {
     this.signatureFileName.set('');
   }
   onSubmit() {
+    if (this.isSaving()) return; // ignore double clicks while a save is in flight
     this.employeeForm().markAsTouched();
     if (!this.employeeForm().valid()) {
       return;
@@ -309,8 +311,9 @@ export class PersonalComponentDetail {
     if (signatureFile) {
       formData.append('signature', signatureFile);
     }
+    this.isSaving.set(true);
     if (!this.isEditMode()) {
-      this.employeeService.create(formData).subscribe({
+      this.employeeService.create(formData).pipe(finalize(() => this.isSaving.set(false))).subscribe({
         next: (resp: any) => {
           this.alertService.success('Success', resp.message).then(() => {
             this.employeeStore.refreshList();
@@ -321,7 +324,7 @@ export class PersonalComponentDetail {
         error: (err: any) => {},
       });
     } else {
-      this.employeeService.updatePersonalInfo(this.empId(), formData).subscribe({
+      this.employeeService.updatePersonalInfo(this.empId(), formData).pipe(finalize(() => this.isSaving.set(false))).subscribe({
         next: (resp: any) => {
           this.alertService.success('Success', resp).then(() => {
             this.showFileUpload.set(false);
