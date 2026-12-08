@@ -5,19 +5,39 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AlertService, EMPTY_UUID } from 'qubefin-core';
-import { ExtendJobRequest, JobHistoryAction, JobTask, NewTaskInput, TransferJobRequest } from '../../../models/job';
+import {
+  ExtendJobRequest,
+  JobHistoryAction,
+  JobTask,
+  NewTaskInput,
+  TransferJobRequest,
+} from '../../../models/job';
 import { JobService } from '../../../services/job-service';
 import { JobStore } from '../../../stores/job-store';
 import { TrackingLookupStore } from '../../../stores/tracking-lookup-store';
 import { googleMapsLink, toDateKey } from '../../../utils/geo-utils';
 import { isOpenJob } from '../../../utils/job-rules';
-import { JOB_STATUS, JOB_TASK_STATUS, roleLabel, TASK_PRIORITY, TASK_TYPE, taskTypeTone } from '../../../utils/tracking-labels';
+import {
+  JOB_STATUS,
+  JOB_TASK_STATUS,
+  roleLabel,
+  TASK_PRIORITY,
+  TASK_TYPE,
+  taskTypeTone,
+} from '../../../utils/tracking-labels';
 import { RemarksDialog, RemarksDialogData } from '../../shared/remarks-dialog/remarks-dialog';
 import { TrackingChip } from '../../shared/tracking-chip/tracking-chip';
 import { TaskEvidence } from '../../tasks/task-evidence/task-evidence';
 import { AddTasksDialog } from '../add-tasks-dialog/add-tasks-dialog';
 import { ExtendJobDialog } from '../extend-job-dialog/extend-job-dialog';
-import { TransferJobDialog, TransferJobDialogData } from '../transfer-job-dialog/transfer-job-dialog';
+import {
+  TransferJobDialog,
+  TransferJobDialogData,
+} from '../transfer-job-dialog/transfer-job-dialog';
+import {
+  ViewCompletedTaskModal,
+  ViewCompletedTaskModalData,
+} from './view-completed-task-modal/view-completed-task-modal';
 
 const HISTORY: Record<JobHistoryAction, { label: string; icon: string }> = {
   Created: { label: 'Created', icon: 'plus' },
@@ -78,8 +98,10 @@ export class JobView {
     if (j.assigneeId === this.lookup.viewer()?.employeeId) {
       return 'This job is assigned to you. Work cannot be transferred or delegated; new tasks for your own job are added from the mobile app.';
     }
-    if (!p.canUpdate) return `View only. ${j.createdByName} (who created the job) or someone above them can change it.`;
-    if (p.canUpdate && !p.canCancel) return `You can add tasks and extend the date. Only ${j.createdByName} or someone above them can transfer or cancel this job.`;
+    if (!p.canUpdate)
+      return `View only. ${j.createdByName} (who created the job) or someone above them can change it.`;
+    if (p.canUpdate && !p.canCancel)
+      return `You can add tasks and extend the date. Only ${j.createdByName} or someone above them can transfer or cancel this job.`;
     return null;
   });
 
@@ -92,9 +114,21 @@ export class JobView {
     const t = this.job()?.tasks ?? [];
     return [
       { key: 'all' as TaskTab, label: 'All', count: t.length },
-      { key: 'Pending' as TaskTab, label: 'Pending', count: t.filter((x) => x.status === 'Pending').length },
-      { key: 'Completed' as TaskTab, label: 'Completed', count: t.filter((x) => x.status === 'Completed').length },
-      { key: 'closed' as TaskTab, label: 'Moved / closed', count: t.filter((x) => x.status !== 'Pending' && x.status !== 'Completed').length },
+      {
+        key: 'Pending' as TaskTab,
+        label: 'Pending',
+        count: t.filter((x) => x.status === 'Pending').length,
+      },
+      {
+        key: 'Completed' as TaskTab,
+        label: 'Completed',
+        count: t.filter((x) => x.status === 'Completed').length,
+      },
+      {
+        key: 'closed' as TaskTab,
+        label: 'Moved / closed',
+        count: t.filter((x) => x.status !== 'Pending' && x.status !== 'Completed').length,
+      },
     ];
   });
 
@@ -102,14 +136,27 @@ export class JobView {
     const tab = this.tab();
     const order = { Pending: 0, Completed: 1, Transferred: 2, Rejected: 3, Cancelled: 4 } as const;
     return (this.job()?.tasks ?? [])
-      .filter((t) => tab === 'all' || (tab === 'closed' ? t.status !== 'Pending' && t.status !== 'Completed' : t.status === tab))
-      .sort((a, b) => order[a.status] - order[b.status] || (b.taskCompletedOn ?? '').localeCompare(a.taskCompletedOn ?? ''));
+      .filter(
+        (t) =>
+          tab === 'all' ||
+          (tab === 'closed'
+            ? t.status !== 'Pending' && t.status !== 'Completed'
+            : t.status === tab),
+      )
+      .sort(
+        (a, b) =>
+          order[a.status] - order[b.status] ||
+          (b.taskCompletedOn ?? '').localeCompare(a.taskCompletedOn ?? ''),
+      );
   });
 
   readonly daysLeft = computed(() => {
     const j = this.job();
     if (!j) return 0;
-    return Math.round((new Date(`${j.endDate}T12:00:00`).getTime() - new Date(`${this.today}T12:00:00`).getTime()) / 86_400_000);
+    return Math.round(
+      (new Date(`${j.endDate}T12:00:00`).getTime() - new Date(`${this.today}T12:00:00`).getTime()) /
+        86_400_000,
+    );
   });
 
   constructor() {
@@ -130,13 +177,18 @@ export class JobView {
     const j = this.job();
     if (!j) return;
     this.dialog
-      .open<TransferJobDialog, TransferJobDialogData, TransferJobRequest>(TransferJobDialog, { data: { job: j }, panelClass: 'glass-modal', maxWidth: '95vw' })
+      .open<TransferJobDialog, TransferJobDialogData, TransferJobRequest>(TransferJobDialog, {
+        data: { job: j },
+        panelClass: 'glass-modal',
+        maxWidth: '95vw',
+      })
       .afterClosed()
       .subscribe((req) => {
         if (!req) return;
         // C3 answers with a message; tasks that could not move (the new assignee already has them) are in it.
         this.service.transfer(j.id, req).subscribe((message) => {
-          if (/note:|not moved|skipped/i.test(message)) this.alerts.warning('Transfer done', message);
+          if (/note:|not moved|skipped/i.test(message))
+            this.alerts.warning('Transfer done', message);
           else this.alerts.toast('success', message);
           this.afterChange();
         });
@@ -147,7 +199,11 @@ export class JobView {
     const j = this.job();
     if (!j) return;
     this.dialog
-      .open<AddTasksDialog, { job: typeof j }, NewTaskInput[]>(AddTasksDialog, { data: { job: j }, panelClass: 'glass-modal', maxWidth: '96vw' })
+      .open<AddTasksDialog, { job: typeof j }, NewTaskInput[]>(AddTasksDialog, {
+        data: { job: j },
+        panelClass: 'glass-modal',
+        maxWidth: '96vw',
+      })
       .afterClosed()
       .subscribe((tasks) => {
         if (!tasks?.length) return;
@@ -164,7 +220,11 @@ export class JobView {
     const j = this.job();
     if (!j) return;
     this.dialog
-      .open<ExtendJobDialog, { job: typeof j }, ExtendJobRequest>(ExtendJobDialog, { data: { job: j }, panelClass: 'glass-modal', maxWidth: '95vw' })
+      .open<ExtendJobDialog, { job: typeof j }, ExtendJobRequest>(ExtendJobDialog, {
+        data: { job: j },
+        panelClass: 'glass-modal',
+        maxWidth: '95vw',
+      })
       .afterClosed()
       .subscribe((req) => {
         if (!req) return;
@@ -192,7 +252,14 @@ export class JobView {
   cancelTask(t: JobTask) {
     const j = this.job();
     if (!j) return;
-    this.askRemarks({ title: `Cancel ${t.taskNo}?`, message: t.taskTitle, label: 'Reason', confirmText: 'Cancel task', icon: 'x', tone: 'danger' }).subscribe((remarks) => {
+    this.askRemarks({
+      title: `Cancel ${t.taskNo}?`,
+      message: t.taskTitle,
+      label: 'Reason',
+      confirmText: 'Cancel task',
+      icon: 'x',
+      tone: 'danger',
+    }).subscribe((remarks) => {
       if (!remarks) return;
       this.service.cancelTask(j.id, t.id, { remarks }).subscribe((message) => this.done(message));
     });
@@ -215,7 +282,13 @@ export class JobView {
   }
 
   private askRemarks(data: RemarksDialogData) {
-    return this.dialog.open<RemarksDialog, RemarksDialogData, string>(RemarksDialog, { data, panelClass: 'glass-modal', maxWidth: '95vw' }).afterClosed();
+    return this.dialog
+      .open<
+        RemarksDialog,
+        RemarksDialogData,
+        string
+      >(RemarksDialog, { data, panelClass: 'glass-modal', maxWidth: '95vw' })
+      .afterClosed();
   }
 
   /** C4–C7 answer with a message ("Task TSK-… cancelled."); show it and reload. A refused action is a 400 popup. */
@@ -228,5 +301,16 @@ export class JobView {
     this.store.refreshDetail();
     this.store.refreshList();
     this.changed.emit();
+  }
+  viewCompletedOdTask(t: JobTask) {
+    const j = this.job();
+    if (!j) return;
+
+    this.dialog.open<ViewCompletedTaskModal, ViewCompletedTaskModalData>(ViewCompletedTaskModal, {
+      data: { jobId: j.id, task: t },
+      width: '820px',
+      maxWidth: '95vw',
+      panelClass: 'glass-modal',
+    });
   }
 }

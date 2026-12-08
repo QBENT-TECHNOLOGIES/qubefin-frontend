@@ -15,7 +15,13 @@ import { GeoPoint, SortDirection } from './geo';
  * `POST geo-tags/employees/search`, and the target kind is `Employee` (as the backend sends it). Completing the visit
  * records the home's location (the task's `targetLocation` is filled in from the completion fix).
  */
-export type TaskType = 'GroupVisit' | 'MemberVisit' | 'OdFollowUp' | 'LeadSourcing' | 'Survey' | 'EmployeeVisit';
+export type TaskType =
+  | 'GroupVisit'
+  | 'MemberVisit'
+  | 'OdFollowUp'
+  | 'LeadSourcing'
+  | 'Survey'
+  | 'EmployeeVisit';
 
 /** Every job has an assignee from the moment it is created (no "assign later" since Nov 2026). */
 export type JobStatus = 'Assigned' | 'InProgress' | 'Completed' | 'Delayed' | 'Cancelled';
@@ -29,7 +35,13 @@ export type JobTaskStatus = 'Pending' | 'Completed' | 'Cancelled' | 'Transferred
 /** Assigned = put in the job by a manager; SelfAdded = added by the employee from the mobile app. */
 export type TaskOrigin = 'Assigned' | 'SelfAdded';
 
-export type TaskTargetKind = 'Member' | 'OdMember' | 'GroupCentre' | 'Branch' | 'Custom' | 'Employee';
+export type TaskTargetKind =
+  | 'Member'
+  | 'OdMember'
+  | 'GroupCentre'
+  | 'Branch'
+  | 'Custom'
+  | 'Employee';
 
 /** How urgent a task is. Set per task on the web (default Medium) and shown to the assignee on the mobile app. */
 export type TaskPriority = 'VeryHigh' | 'High' | 'Medium' | 'Low';
@@ -376,4 +388,81 @@ export interface JobTaskPoint {
   targetLocation: GeoPoint | null;
   /** Completion photo taken outside the match radius. */
   locationMismatch: boolean;
+}
+
+export interface EwsKeyIndicator {
+  id: string;
+  name: string;
+  score: number | null;
+}
+
+export interface EwsRiskCategory {
+  name: string;
+  keyIndicators: EwsKeyIndicator[];
+}
+
+export interface EwsLookups {
+  riskCategories: EwsRiskCategory[];
+  recommendations: EwsKeyIndicator[];
+  followUpFrequencies: string[];
+  borrowerConditions: string[];
+}
+
+export interface EwsBorrowerInfo {
+  groupName: string | null;
+  groupCode: string | null;
+  borrowerId: string;
+  borrowerName: string;
+  borrowerCode: string | null;
+  loanId: string;
+  loanNo: string | null;
+  dateOfDisbursement: string | null;
+  loanAmount: number | null;
+  loanOutstanding: number | null;
+  overdueAmount: number | null;
+  dpdDays: number | null;
+  borrowerStatus: string | null;
+  previousFollowUpDate: string | null;
+}
+
+export interface EwsOfficerInfo {
+  id: string;
+  code: string | null;
+  name: string;
+  designation: string | null;
+}
+
+export interface EwsSavedRecord {
+  riskCategory: string | null;
+  keyIndicatorId: string | null;
+  keyIndicator: string | null;
+  recommendationId: string | null;
+  recommendation: string | null;
+  followUpFrequency: string | null;
+  escalationRequired: boolean | null;
+  borrowerCondition: string | null;
+  borrowerStatus: string | null;
+  dpdDays: number | null;
+  loanOutstanding: number | null;
+  overdueAmount: number | null;
+  previousFollowUpDate: string | null;
+  score: number | null;
+  visitDate: string | null;
+  amountRecovered: number | null;
+  nextFollowUpDate: string | null;
+  comments: string | null;
+  photoUrl: string | null;
+  responsibleOfficer: EwsOfficerInfo | null;
+}
+
+export interface TaskEwsResponse {
+  jobId: string;
+  taskId: string;
+  taskNo: string;
+  status: string;
+  targetName: string;
+  targetLocation: GeoPoint | null;
+  borrower: EwsBorrowerInfo | null;
+  employee: EwsOfficerInfo | null;
+  saved: EwsSavedRecord | null;
 }
