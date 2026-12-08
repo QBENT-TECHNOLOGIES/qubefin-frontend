@@ -26,6 +26,7 @@ export interface EmployeeProfileResponse {
 export interface AccessOrganizationUnit {
   id: string;
   name: string;
+  code: string;
   latitude: number;
   longitude: number;
   attendanceInTime: string;
