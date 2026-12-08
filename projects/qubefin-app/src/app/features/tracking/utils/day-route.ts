@@ -3,6 +3,7 @@ import { JobTaskPoint } from '../models/job';
 import { EmployeeRoute, RouteStop, RouteTaskPoint } from '../models/live-position';
 import { centroid, distanceMeters, toDateKey } from './geo-utils';
 import { LiveGpsFix, MotionSegment } from './live-message';
+import { cleanGpsFixes } from './gps-clean';
 
 /** Match radius used for a task point (`jobs/task-points` does not send one; OD follow-ups use 100 m). */
 export const TASK_POINT_RADIUS_METERS = 100;
@@ -41,10 +42,14 @@ export function buildDayRoute(i: DayRouteInput): EmployeeRoute {
   const cut = Math.min(dayEnd, now.getTime());
   const isToday = i.date === toDateKey(now);
 
-  const fixes = i.fixes.filter((f) => Date.parse(f.at) <= cut);
+  const all = i.fixes.filter((f) => Date.parse(f.at) <= cut);
+  // Low-accuracy fixes and impossible jumps are left out of the trail, the stops and the distance (`utils/gps-clean.ts`).
+  const cleaned = cleanGpsFixes(all);
+  const fixes = cleaned.fixes;
   const points = fixes.map((f) => ({ lat: f.location.lat, lng: f.location.lng, at: f.at, speedKmph: f.speedKmph }));
-  const first = points[0]?.at ?? null;
-  const last = points.at(-1)?.at ?? null;
+  // When the phone was sending, from every fix (an inaccurate fix still shows the phone was on).
+  const first = all[0]?.at ?? null;
+  const last = all.at(-1)?.at ?? null;
   // Live: a recent fix, or a motion period still open (the phone may send nothing while it stands still).
   const openNow = i.motions.find((m) => !m.to && m.status !== 'Offline');
   const live = isToday && !!last && (now.getTime() - Date.parse(last) <= LIVE_FIX_MS || !!openNow);
@@ -90,9 +95,7 @@ export function buildDayRoute(i: DayRouteInput): EmployeeRoute {
     stops.push(classify(stops.length + 1, location, m.start, m.end, taskPoints, i, tolerance));
   }
 
-  let totalM = 0;
-  for (let k = 1; k < points.length; k++) totalM += distanceMeters(points[k - 1], points[k]);
-  const totalKm = +(totalM / 1000).toFixed(1);
+  const totalKm = +cleaned.distanceKm.toFixed(1);
   const stopMinutes = stops.reduce((s, x) => s + x.durationMinutes, 0);
   // Union of the MOVING periods (the service sends overlapping ones).
   const movingFromMotion = Math.round(unionMs(periods.filter((m) => m.status === 'Moving')) / 60_000);
@@ -111,6 +114,7 @@ export function buildDayRoute(i: DayRouteInput): EmployeeRoute {
     // Punch in / out is not in the GPS service; the page shows the first and last fix instead.
     punchInAt: null,
     punchOutAt: null,
+    gpsQuality: { totalFixes: cleaned.totalFixes, lowAccuracy: cleaned.lowAccuracy, jumps: cleaned.jumps, rawDistanceKm: +cleaned.rawDistanceKm.toFixed(1) },
     summary: {
       totalDistanceKm: totalKm,
       movingMinutes: periods.length ? movingFromMotion : Math.max(0, spanMinutes - stopMinutes),

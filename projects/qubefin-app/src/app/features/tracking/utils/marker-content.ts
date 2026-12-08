@@ -16,7 +16,7 @@ export class MarkerContentCache {
     key: string,
     text: string,
     color: string,
-    opts: { selected?: boolean; pulse?: boolean; compact?: boolean; ariaLabel?: string } = {},
+    opts: { selected?: boolean; pulse?: boolean; compact?: boolean; ariaLabel?: string; statusIcon?: LucideIconData } = {},
   ): HTMLElement {
     let el = this.cache.get(key);
     if (!el) {
@@ -30,6 +30,20 @@ export class MarkerContentCache {
     el.classList.toggle('is-pulsing', !!opts.pulse);
     el.classList.toggle('is-compact', !!opts.compact);
     (el.firstChild as HTMLElement).textContent = text;
+    // Small status icon in the corner, so status is not told by colour alone.
+    let status = el.querySelector<HTMLElement>(':scope > .trk-marker-status');
+    if (opts.statusIcon) {
+      if (!status) {
+        status = document.createElement('i');
+        status.className = 'trk-marker-status';
+        status.setAttribute('aria-hidden', 'true');
+        el.appendChild(status);
+      }
+      if (status.dataset['icon'] !== opts.statusIcon.name) {
+        status.dataset['icon'] = opts.statusIcon.name;
+        status.replaceChildren(lucideSvg(opts.statusIcon));
+      }
+    } else status?.remove();
     describe(el, opts.ariaLabel);
     return el;
   }
@@ -77,6 +91,30 @@ export class MarkerContentCache {
       span.dataset['content'] = want;
       span.replaceChildren(opts.label ? document.createTextNode(opts.label) : lucideSvg(icon));
     }
+    describe(el, opts.ariaLabel);
+    return el;
+  }
+
+  /**
+   * Round group badge with a count. The ring's coloured share (`share`, 0–1) is drawn in `accent`;
+   * `alert` adds the red pulse of a marker with an open alert.
+   */
+  group(key: string, count: number, color: string, accent: string, share: number, opts: { alert?: boolean; ariaLabel?: string } = {}): HTMLElement {
+    let el = this.cache.get(key);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'trk-marker-cluster';
+      el.appendChild(document.createElement('span'));
+      this.cache.set(key, el);
+    }
+    const size = count < 10 ? 32 : count < 50 ? 38 : 44;
+    el.style.width = `${size}px`;
+    el.style.height = `${size}px`;
+    el.style.setProperty('--trk-color', color);
+    el.style.setProperty('--trk-sel', accent);
+    el.style.setProperty('--sel', share.toFixed(3));
+    el.classList.toggle('is-pulsing', !!opts.alert);
+    (el.firstChild as HTMLElement).textContent = String(count);
     describe(el, opts.ariaLabel);
     return el;
   }

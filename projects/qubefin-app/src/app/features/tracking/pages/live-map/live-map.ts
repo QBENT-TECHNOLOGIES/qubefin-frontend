@@ -19,12 +19,49 @@ import { TrkDateField } from '../../components/shared/date-field/trk-date-field'
 import { LiveBadge } from '../../components/shared/live-badge/live-badge';
 import { MotionSegment } from '../../utils/live-message';
 import { GeoPoint } from '../../models/geo';
-import { LucideBuildingComplex, LucideClipboardCheck, LucideIconData, LucideSatellite, LucideTimer } from '@lucide/angular';
+import {
+  LucideBuilding2,
+  LucideBuildingComplex,
+  LucideClipboardCheck,
+  LucideIconData,
+  LucideNavigation,
+  LucideSatellite,
+  LucideTimer,
+} from '@lucide/angular';
+import { groupByScreenDistance } from '../../utils/screen-grouping';
+import { RoadCheckService, RoadCheckState } from '../../services/road-check.service';
+import { ROAD_CHECK_LINE, odometerBelowRoads } from '../../utils/road-check';
 
 type StatusFilter = LiveStatus | 'All';
 
-/** What the hover card on the map shows: a branch or a person, by id (the card reads the latest data). */
-type MapTip = { kind: 'branch' | 'person'; id: string };
+/** What the hover card on the map shows: a branch, a person or a group of people, by id / key (the card reads the latest data). */
+type MapTip = { kind: 'branch' | 'person' | 'group'; id: string };
+
+/** Status icon in the corner of each person badge (same icons as the status chips). */
+const STATUS_ICON: Record<LiveStatus, LucideIconData> = {
+  OnTask: LucideClipboardCheck.icon,
+  AtBranch: LucideBuilding2.icon,
+  Moving: LucideNavigation.icon,
+  Idle: LucideTimer.icon,
+  Offline: LucideSatellite.icon,
+};
+
+/**
+ * Badge colour per status. The chips' green and amber are too light behind white 9 px initials (3.3:1 and 3.2:1);
+ * the 700 shades pass WCAG AA (4.5:1). The others already do.
+ */
+const BADGE_COLOR: Record<LiveStatus, string> = {
+  ...(Object.fromEntries(Object.entries(LIVE_STATUS).map(([k, t]) => [k, t.color])) as Record<LiveStatus, string>),
+  OnTask: '#15803D',
+  Idle: '#B45309',
+};
+
+/** People closer than this on screen are drawn as one group badge... */
+const GROUP_RADIUS_PX = 30;
+/** ...below this zoom; from here on (street level) everyone is drawn on their own. */
+const GROUP_UNTIL_ZOOM = 15;
+/** Fitting the map to a selected person never zooms in closer than this. */
+const FIT_MAX_ZOOM = 16;
 
 /** Colour of branch markers and their radius circles. */
 const BRANCH_COLOR = '#0F172A';
@@ -77,12 +114,14 @@ const MOTION_ICON: Partial<Record<LiveStatus, LucideIconData>> = {
     LiveBadge,
   ],
   templateUrl: './live-map.html',
+  host: { '(document:keydown.escape)': 'onEscape($event)' },
 })
 export class LiveMap {
   readonly store = inject(LiveTrackingStore);
   readonly lookup = inject(TrackingLookupStore);
   readonly maps = inject(MapsLoaderService);
   private readonly settingsStore = inject(TrackingSettingsStore);
+  private readonly roadChecks = inject(RoadCheckService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly LIVE_STATUS = LIVE_STATUS;
@@ -95,7 +134,12 @@ export class LiveMap {
   readonly statusFilter = signal<StatusFilter>('All');
   readonly search = signal('');
   readonly selectedId = signal<string | null>(null);
-  readonly showBranchRadius = signal(true);
+  /**
+   * Branch radius circles: automatic (null) = shown only for a filtered branch or the selected person's branch, where they
+   * help; 33 overlapping circles in the all-branches view only add clutter. The checkbox sets it on or off for good.
+   */
+  readonly radiusChoice = signal<boolean | null>(null);
+  readonly showBranchRadius = computed(() => this.radiusChoice() ?? (this.focused() || !!this.store.branchId()));
   readonly showRoute = signal(false);
   readonly lastUpdated = signal<Date>(new Date());
   readonly now = signal(Date.now());
@@ -137,6 +181,8 @@ export class LiveMap {
   // --- Map layers ---------------------------------------------------------------------------
   readonly center = signal(DEFAULT_CENTER);
   readonly zoom = signal(9);
+  /** The map's actual zoom (also after the user zooms), for grouping people. */
+  readonly mapZoom = signal(9);
 
   /**
    * Focus mode: once someone is selected the map shows only their data (their marker, trail, motion points, home and
@@ -144,25 +190,60 @@ export class LiveMap {
    */
   readonly focused = computed(() => !!this.selected());
 
-  readonly personMarkers = computed(() => {
+  /** People on the map (only the selected one in focus mode) at their drawn (gliding) position. */
+  private readonly mappedPeople = computed(() => {
     const sel = this.selected();
+    const shown = this.shownPositions();
     return (sel ? [sel] : this.people())
       .filter((p) => !!p.location)
-      .map((p) => {
-        const o = this.lookup.officerById().get(p.employeeId);
-        return {
-          id: p.employeeId,
-          position: this.shownPositions().get(p.employeeId) ?? p.location!,
-          content: this.markers.badge(`p-${p.employeeId}`, initials(p.employeeName), LIVE_STATUS[p.status].color, {
-            selected: p.employeeId === this.selectedId(),
-            pulse: p.openAlertCount > 0,
-            compact: true,
-            ariaLabel: [p.employeeName, o?.employeeCode, o?.designation || roleLabel(p.role), LIVE_STATUS[p.status].label].filter(Boolean).join(', '),
-          }),
-          zIndex: p.employeeId === this.selectedId() ? 1000 : p.openAlertCount ? 500 : 100,
-        };
-      });
+      .map((p) => ({ person: p, at: shown.get(p.employeeId) ?? p.location! }));
   });
+
+  /** People drawn on their own, and people close together on screen drawn as one group badge (zoomed out only). */
+  private readonly personLayout = computed(() => {
+    const all = this.mappedPeople();
+    const z = this.mapZoom();
+    if (this.focused() || z >= GROUP_UNTIL_ZOOM) return { singles: all, groups: [] as (typeof all)[] };
+    return groupByScreenDistance(all, (m) => m.at, z, GROUP_RADIUS_PX);
+  });
+
+  readonly personMarkers = computed(() =>
+    this.personLayout().singles.map(({ person: p, at }) => {
+      const o = this.lookup.officerById().get(p.employeeId);
+      return {
+        id: p.employeeId,
+        position: at,
+        content: this.markers.badge(`p-${p.employeeId}`, initials(p.employeeName), BADGE_COLOR[p.status], {
+          selected: p.employeeId === this.selectedId(),
+          pulse: p.openAlertCount > 0,
+          compact: true,
+          statusIcon: STATUS_ICON[p.status],
+          ariaLabel: [p.employeeName, o?.employeeCode, o?.designation || roleLabel(p.role), LIVE_STATUS[p.status].label].filter(Boolean).join(', '),
+        }),
+        zIndex: p.employeeId === this.selectedId() ? 1000 : p.openAlertCount ? 500 : 100,
+      };
+    }),
+  );
+
+  /** Group badges: count in the middle, the green share of the ring = people not offline. Click zooms in to them. */
+  readonly groupMarkers = computed(() =>
+    this.personLayout().groups.map((members) => {
+      const people = members.map((m) => m.person);
+      const active = people.filter((p) => p.status !== 'Offline').length;
+      const alerts = people.filter((p) => p.openAlertCount > 0).length;
+      const key = `g-${people[0].employeeId}`;
+      return {
+        key,
+        position: members[0].at, // on the seed person: seeds are at least GROUP_RADIUS_PX apart, so badges never overlap
+        people,
+        content: this.markers.group(key, people.length, '#94A3B8', '#16A34A', active / people.length, {
+          alert: alerts > 0,
+          ariaLabel: `${people.length} people, ${active} active${alerts ? `, ${alerts} with open alerts` : ''}. Zoom in to see them.`,
+        }),
+        zIndex: alerts ? 600 : 150,
+      };
+    }),
+  );
 
   /** Posting branch of the selected person (the only branch drawn in focus mode). */
   readonly focusBranchId = computed(() => {
@@ -185,6 +266,8 @@ export class LiveMap {
           // branchOperatingRadiusInKm is in km (checked on organization-units, 8 Dec 2026: 30 = 30 km); circles take metres.
           radiusMeters: radiusKm * 1000,
           content: this.markers.iconPin(`b-${b.id}`, LucideBuildingComplex.icon, BRANCH_COLOR, {
+            outline: true,
+            small: !this.focused() && !filter,
             ariaLabel: `${b.name}, code ${b.code}, ${b.areaName}, ${b.divisionName}, ${radiusKm} km operating radius`,
           }),
         };
@@ -216,6 +299,16 @@ export class LiveMap {
     const p = this.store.positions().find((x) => x.employeeId === t.id);
     return p ? { position: p, officer: this.lookup.officerById().get(t.id) } : null;
   });
+  readonly tipGroup = computed(() => {
+    const t = this.tip();
+    if (t?.kind !== 'group') return null;
+    const people = this.groupMarkers().find((g) => g.key === t.id)?.people ?? null;
+    if (!people) return null;
+    const counts = (Object.keys(LIVE_STATUS) as LiveStatus[])
+      .map((k) => ({ status: k, count: people.filter((p) => p.status === k).length }))
+      .filter((c) => c.count);
+    return { people: people.slice(0, 6), more: Math.max(0, people.length - 6), total: people.length, counts };
+  });
   readonly tipOptions: google.maps.InfoWindowOptions = { headerDisabled: true, disableAutoPan: true, maxWidth: 280 };
 
   readonly homeMarker = computed(() => {
@@ -227,7 +320,8 @@ export class LiveMap {
   /** Hidden while "Show route" is on (the day route has its own line). */
   readonly trailPath = computed(() => {
     if (this.showRoute()) return [];
-    const path = this.store.trail().map((f) => f.location);
+    // Cleaned: low-accuracy fixes and impossible jumps are not drawn (they zigzag for kilometres around a standing person).
+    const path = this.store.cleanTrail().fixes.map((f) => f.location);
     // While the marker glides to the newest fix, the line grows with it instead of reaching the fix first.
     const id = this.selectedId();
     const shown = id ? this.shownPositions().get(id) : undefined;
@@ -260,8 +354,39 @@ export class LiveMap {
     clickable: false,
     icons: [DIRECTION_ARROW('#0369A1')],
   };
-  /** Move the map to the trail's last point once it loads (the person had no position when clicked). */
-  private centerOnTrail = false;
+  /** The selected person's view is fitted again once their trail has loaded. */
+  private fitAfterTrail = false;
+  /** Last position the map panned to while following (person + point). */
+  private followedKey = '';
+
+  // --- Road check of today (Routes API through the places the accurate GPS proves) --------------
+  readonly roadState = signal<RoadCheckState | null>(null);
+  readonly showRoadLine = signal(true);
+  readonly roadCheckLine = ROAD_CHECK_LINE;
+  /** The check of the selected person today, if one was run. */
+  readonly roadCheck = computed(() => {
+    const s = this.roadState();
+    return s && s.key === `${this.selectedId()}|${toDateKey()}` ? s : null;
+  });
+  readonly roadLinePath = computed(() => {
+    const s = this.roadCheck();
+    return s?.state === 'done' && s.check && this.showRoadLine() && !this.showRoute() ? s.check.path : [];
+  });
+  readonly roadOdometerLow = computed(() => {
+    const s = this.roadCheck();
+    return s?.state === 'done' && odometerBelowRoads(s.odometerKm, s.check?.km);
+  });
+
+  async checkRoads() {
+    const id = this.selectedId();
+    if (!id || this.roadCheck()?.state === 'loading') return;
+    const date = toDateKey();
+    const key = `${id}|${date}`;
+    this.showRoadLine.set(true);
+    this.roadState.set({ key, state: 'loading' });
+    const result = await this.roadChecks.run(id, date, this.store.trail());
+    if (this.roadState()?.key === key) this.roadState.set(result);
+  }
 
   // --- Route playback ------------------------------------------------------------------------
   readonly route = this.store.route;
@@ -322,12 +447,13 @@ export class LiveMap {
       this.store.trailEmployeeId.set(null);
     });
 
+    // Once the selected person's trail has loaded, fit the view to it as well (one time per selection).
     effect(() => {
-      const last = this.store.trail().at(-1);
-      if (!last || !this.centerOnTrail) return;
-      this.centerOnTrail = false;
-      this.center.set({ ...last.location });
-      this.zoom.set(14);
+      const trail = this.store.trail();
+      const loading = this.store.trailLoading();
+      if (!this.fitAfterTrail || loading) return;
+      this.fitAfterTrail = false;
+      if (trail.length) untracked(() => this.fitToSelection());
     });
 
     effect(() => {
@@ -341,14 +467,13 @@ export class LiveMap {
     });
 
     // Follow the selected person: pan to each new position while following.
-    let followed = '';
     effect(() => {
       const p = this.selected();
       const to = p?.location;
       if (!p || !to || !this.follow()) return;
       const key = `${p.employeeId}|${to.lat},${to.lng}`;
-      if (key === followed) return;
-      followed = key;
+      if (key === this.followedKey) return;
+      this.followedKey = key;
       untracked(() => this.map()?.panTo(to));
     });
 
@@ -408,17 +533,79 @@ export class LiveMap {
 
   select(p: LivePosition | null) {
     this.hideTip();
+    if (p?.employeeId !== this.selectedId()) this.roadState.set(null);
     this.selectedId.set(p?.employeeId ?? null);
     this.follow.set(true);
     this.showRoute.set(false);
     this.store.routeEmployeeId.set(null);
     // Today's trail up to now from the GPS service; from then on it grows from the live socket.
     this.store.trailEmployeeId.set(p?.employeeId ?? null);
-    this.centerOnTrail = !!p && !p.location;
-    if (p?.location) {
-      this.center.set({ ...p.location });
+    this.fitAfterTrail = !!p;
+    if (!p) return;
+    // The view is set by the fit below; the follow effect pans only on the person's next move.
+    this.followedKey = p.location ? `${p.employeeId}|${p.location.lat},${p.location.lng}` : '';
+    this.fitToSelection();
+  }
+
+  /**
+   * Fits the map to the selected person: where they are now, today's trail and their posting branch, keeping clear of the
+   * card on the right. Falls back to centring on them when the map is not ready.
+   */
+  private fitToSelection() {
+    const p = this.selected();
+    if (!p) return;
+    const branchId = this.focusBranchId();
+    const branch = branchId ? this.lookup.branchById().get(branchId)?.location : null;
+    const pts = [...this.store.cleanTrail().fixes.map((f) => f.location), p.location, branch].filter((x): x is GeoPoint => !!x);
+    const gm = this.map()?.googleMap;
+    if (!pts.length) return;
+    if (!gm || pts.length === 1) {
+      this.center.set({ ...pts[0] });
       this.zoom.set(14);
+      return;
     }
+    const bounds = new google.maps.LatLngBounds();
+    pts.forEach((x) => bounds.extend(x));
+    const width = gm.getDiv().clientWidth;
+    // The person card covers ~330 px on the right of a wide map; on a narrow map it is not worth the space.
+    const right = width > 760 ? 350 : 40;
+    gm.fitBounds(bounds, { top: 110, left: 50, bottom: 50, right });
+    google.maps.event.addListenerOnce(gm, 'idle', () => {
+      if ((gm.getZoom() ?? 0) > FIT_MAX_ZOOM) gm.setZoom(FIT_MAX_ZOOM);
+    });
+  }
+
+  /** Esc: closes the hover card, else leaves focus mode. Ignored while typing, or when a menu / dialog is open. */
+  onEscape(e: Event) {
+    const t = e.target as HTMLElement | null;
+    if (e.defaultPrevented || t?.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (document.querySelector('.cdk-overlay-container .cdk-overlay-pane')) return;
+    if (this.tip()) return this.hideTip();
+    if (this.selectedId()) this.select(null);
+  }
+
+  /** The user (or a fit) zoomed the map. */
+  onZoomChanged() {
+    const z = this.map()?.getZoom();
+    if (z != null) this.mapZoom.set(z);
+  }
+
+  /** Group badge clicked: zoom in so the people in it are drawn on their own. */
+  zoomToGroup(people: LivePosition[]) {
+    const gm = this.map()?.googleMap;
+    const pts = people.map((p) => this.shownPositions().get(p.employeeId) ?? p.location).filter((x): x is GeoPoint => !!x);
+    if (!gm || !pts.length) return;
+    this.hideTip();
+    const bounds = new google.maps.LatLngBounds();
+    pts.forEach((x) => bounds.extend(x));
+    gm.fitBounds(bounds, 80);
+    google.maps.event.addListenerOnce(gm, 'idle', () => {
+      const z = gm.getZoom() ?? 0;
+      // People on the very same spot: fitBounds goes to the closest zoom; street level is enough.
+      if (z > FIT_MAX_ZOOM) return gm.setZoom(FIT_MAX_ZOOM);
+      // Still grouped (people standing together): go to street level, where nobody is grouped.
+      if (z < GROUP_UNTIL_ZOOM && groupByScreenDistance(pts, (x) => x, z, GROUP_RADIUS_PX).groups.length) gm.setZoom(GROUP_UNTIL_ZOOM);
+    });
   }
 
   /** Branch filter: narrows the list and the markers, and moves the map to that branch. */

@@ -49,6 +49,45 @@ gmp-advanced-marker:focus-visible .trk-marker-pin {
   outline-offset: 2px;
 }
 
+/* Status icon in the corner of a person badge: status is not told by colour alone. */
+.trk-marker-status {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 13px;
+  height: 13px;
+  border-radius: 9999px;
+  background: #fff;
+  color: var(--trk-color);
+  box-shadow: 0 0 0 1px var(--trk-color);
+  display: grid;
+  place-items: center;
+}
+.trk-marker-status svg { width: 8px; height: 8px; stroke-width: 3; }
+
+/* Legend sample of a group badge: green share = active people. */
+.trk-legend-ring {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: conic-gradient(#16a34a 0.6turn, #94a3b8 0);
+  box-shadow: inset 0 0 0 3px transparent;
+  display: inline-block;
+  position: relative;
+}
+.trk-legend-ring::after { content: ''; position: absolute; inset: 3px; border-radius: 9999px; background: #fff; }
+
+/* Group of people on Live Tracking with an open alert among them. */
+.trk-marker-cluster { position: relative; }
+.trk-marker-cluster.is-pulsing::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 9999px;
+  border: 2px solid #e11d48;
+  animation: trk-pulse 1.6s ease-out infinite;
+}
+
 /* Hover card (google.maps.InfoWindow) on Live Tracking markers. */
 .trk-map-tip { min-width: 200px; max-width: 260px; font: 400 12px/1.4 var(--font-sans); color: #334155; }
 .trk-map-tip-title { font-weight: 700; font-size: 13px; color: #0f172a; }
