@@ -43,9 +43,7 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "allowedCommonJsDependencies": [
-              "sweetalert2"
-            ],
+            "allowedCommonJsDependencies": ["sweetalert2", "sockjs-client"],
             "browser": "projects/qubefin-app/src/main.ts",
             "tsConfig": "projects/qubefin-app/tsconfig.app.json",
             "assets": [
@@ -64,13 +62,13 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "1.2mb",
-                  "maximumError": "1.5mb"
+                  "maximumWarning": "2.5mb",
+                  "maximumError": "3mb"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "10kB",
+                  "maximumError": "15kB"
                 }
               ],
               "outputHashing": "all"

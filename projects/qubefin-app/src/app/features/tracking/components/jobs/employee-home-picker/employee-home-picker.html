@@ -1,0 +1,81 @@
+<div class="trk-picker">
+    <div class="trk-picker-head">
+        <div class="trk-tabs">
+            <button type="button" [class.is-active]="!tagged()" (click)="setTagged(false)">
+                <svg lucideIcon="map-pin-off" class="w-4 h-4"></svg> Home not tagged
+            </button>
+            <button type="button" [class.is-active]="tagged()" (click)="setTagged(true)">
+                <svg lucideIcon="map-pin-house" class="w-4 h-4"></svg> Home tagged
+            </button>
+        </div>
+        <div class="flex items-center gap-3 flex-wrap text-xs text-slate-500">
+            <span><b class="text-slate-800 dark:text-slate-100">{{ selected().length }}</b> selected</span>
+            <span>{{ total() }} {{ total() === 1 ? 'employee' : 'employees' }}</span>
+            @if (tagged()) { <span class="text-slate-400">View only: a tagged home does not need a visit.</span> }
+        </div>
+        @if (selected().length) {
+        <button type="button" class="trk-link-btn" (click)="clear()">
+            <svg lucideIcon="x" class="w-4 h-4"></svg> Clear
+        </button>
+        }
+    </div>
+
+    <div class="trk-picker-tools">
+        <button type="button" class="trk-btn-secondary !h-9" (click)="selectShown()" [disabled]="!selectableShown().length"
+            matTooltip="Ticks every employee loaded below that can be added">
+            <svg lucideIcon="list-checks" class="w-4 h-4"></svg> Select {{ selectableShown().length || '' }} shown
+        </button>
+        <label class="trk-search flex-1 min-w-[200px]">
+            <svg lucideIcon="search" class="w-4 h-4 text-slate-400"></svg>
+            <input [value]="searchText()" (input)="onSearchInput($any($event.target).value)" placeholder="Search employee name or code"
+                aria-label="Search employees">
+        </label>
+    </div>
+
+    <ul class="trk-picker-list scroll-thin" (scroll)="onListScroll($event)">
+        @for (e of items(); track e.id) {
+        @let why = blockedReason(e);
+        <li class="trk-picker-row" [class.is-on]="isSelected(e)" [class.is-disabled]="!!why && !isSelected(e)">
+            <mat-checkbox color="primary" [checked]="isSelected(e)" [disabled]="!!why && !isSelected(e)" (change)="toggle(e)">
+                <span class="flex items-center gap-2 min-w-0">
+                    <span class="trk-type-dot" [style.--trk-color]="TASK_TYPE.EmployeeVisit.color" [matTooltip]="TASK_TYPE.EmployeeVisit.label">
+                        <svg [lucideIcon]="TASK_TYPE.EmployeeVisit.icon" class="w-3 h-3"></svg>
+                    </span>
+                    <span class="min-w-0">
+                        <span class="text-[13px] font-medium text-slate-700 dark:text-slate-200">{{ e.employeeName }}</span>
+                        <span class="text-[11px] text-slate-400">
+                            {{ e.code ? ' · ' + e.code : '' }}{{ e.designation ? ' · ' + e.designation : '' }}{{ e.organizationUnit ? ' · ' + e.organizationUnit : '' }}
+                        </span>
+                        @if (!e.isLocationAvailable) {
+                        <span class="trk-badge ml-1" matTooltip="Home location not recorded yet: the assignee goes there, and completing the visit records it.">
+                            <svg lucideIcon="map-pin-off" class="w-3 h-3"></svg> {{ NO_LOCATION }}</span>
+                        }
+                        @if (why) { <span class="text-[11px] text-rose-600"> · {{ why }}</span> }
+                    </span>
+                </span>
+            </mat-checkbox>
+        </li>
+        } @empty {
+        <li class="px-3 py-6 text-center text-xs text-slate-400">
+            @if (loading()) { Loading employees… }
+            @else if (error(); as err) { {{ err }} <button type="button" class="trk-link-btn !inline-flex" (click)="reload()">Retry</button> }
+            @else if (searchText().trim()) { Nothing matches "{{ searchText().trim() }}". }
+            @else if (tagged()) { No employee has a tagged home yet. }
+            @else { Every employee's home is already tagged. }
+        </li>
+        }
+        @if (items().length) {
+        <li class="px-3 py-2 text-[11px] text-slate-500 flex items-center justify-center gap-2">
+            @if (loading()) {
+            <svg lucideIcon="loader" class="w-3.5 h-3.5 animate-spin"></svg> Loading more…
+            } @else if (error(); as err) {
+            {{ err }} <button type="button" class="trk-link-btn" (click)="loadMore()">Retry</button>
+            } @else if (hasMore()) {
+            Showing {{ items().length }} of {{ total() }} · <button type="button" class="trk-link-btn" (click)="loadMore()">Load more</button>
+            } @else {
+            All {{ total() }} shown
+            }
+        </li>
+        }
+    </ul>
+</div>
