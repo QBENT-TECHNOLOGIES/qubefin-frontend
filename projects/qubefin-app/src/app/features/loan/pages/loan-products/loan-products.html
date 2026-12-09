@@ -1,0 +1,82 @@
+<div class="page-container">
+    <div class="header-group">
+        <div class="flex items-center gap-3"></div>
+        <div class="headerBtn-area">
+            <button type="button" (click)="toggleFilterArea()"
+                class="glass-input dark:text-white shadow rounded-lg px-4 py-2.5 flex items-center gap-2 text-sm font-medium hover:shadow-glass transition lift shine-sweep cursor-pointer">
+                <svg lucideIcon="funnel" class="w-4 h-4"></svg>
+                Filter
+            </button>
+            <button type="button" (click)="openCategoryModal()"
+                class="ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500 hover:shadow-glow transition lift cursor-pointer">
+                <svg lucideIcon="circle-plus" class="w-5 h-5"></svg>
+                Category
+            </button>
+        </div>
+    </div>
+
+    <div class="flex items-start gap-4">
+        <div class="mainCard-area glass w-full max-w-full opacity-100 translate-x-0">
+            @if (showFilterArea()) {
+            <div class="filter-area">
+                <div class="filter-container">
+                    <div class="flex-1 min-w-[240px]">
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                            <mat-label>Search</mat-label>
+                            <div class="w-12 flex justify-center" matPrefix>
+                                <svg lucideIcon="search" class="w-5 h-5"></svg>
+                            </div>
+                            <input matInput [formField]="searchForm.searchText"
+                                placeholder="Search by product name or code" (keyup.enter)="applyFilters()"
+                                autocomplete="off" />
+                        </mat-form-field>
+                    </div>
+
+                    <div class="flex-1 min-w-[200px]">
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                            <mat-label>Category</mat-label>
+                            <div class="w-12 flex justify-center" matPrefix>
+                                <svg lucideIcon="layers" class="w-5 h-5"></svg>
+                            </div>
+                            <mat-select [formField]="searchForm.loanTypeId" placeholder="Select Category">
+                                <mat-option value="">All</mat-option>
+                                @for (type of loanTypes(); track type.id) {
+                                <mat-option [value]="type.id">{{ type.name }}</mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        <button type="button" (click)="applyFilters()" class="global-btn shine-sweep lift">
+                            <svg lucideIcon="search" class="w-4 h-4"></svg>
+                            Search
+                        </button>
+                        <button type="button" (click)="resetFilters()" class="reset-btn lift">
+                            <svg lucideIcon="rotate-ccw" class="w-4 h-4"></svg>
+                            Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
+            }
+
+            @if (loanProductStore.loading()) {
+            <div class="px-4 py-10 text-sm text-slate-500 text-center flex justify-center gap-2">
+                <svg lucideIcon="loader" class="w-5 h-5"></svg>
+                Loading Loan Products...
+            </div>
+            } @else if (loanProductStore.error()) {
+            <div class="px-4 py-10 text-sm text-red-500 text-center flex justify-center gap-2">
+                <svg lucideIcon="octagon-alert" class="w-5 h-5"></svg>
+                Unable to load loan products.
+            </div>
+            } @else {
+            <qfin-loan-products-list [data]="loanProducts()" [totalRecords]="loanProductStore.totalRecords()"
+                [pageIndex]="loanProductStore.pageIndex()" [pageSize]="loanProductStore.pageSize()"
+                (pageChanged)="pageChanged($event)" (sortChanged)="onSortChanged($event)"
+                (onViewDetail)="onView($event)" />
+            }
+        </div>
+    </div>
+</div>

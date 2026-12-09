@@ -1,0 +1,132 @@
+<div class="overflow-x-auto rounded-t-xl">
+    <table mat-table [dataSource]="data()" matSort (matSortChange)="onSortChange($event)"
+        class="w-full !bg-transparent">
+        <!-- Serial Number -->
+        <ng-container matColumnDef="sl">
+            <th mat-header-cell *matHeaderCellDef
+                class="w-12 !bg-[#e6edf5] dark:!bg-slate-800/80 !text-[#1e3a5f] dark:!text-slate-200 !text-xs !font-semibold !h-10 !border-b !border-slate-200/70">
+                #
+            </th>
+            <td mat-cell *matCellDef="let row; let i = index"
+                class="!text-xs !text-slate-600 dark:!text-slate-300 !h-11 !border-b !border-slate-100/80 dark:!border-slate-800">
+                {{ pageIndex() * pageSize() + i + 1 }}
+            </td>
+        </ng-container>
+
+        <!-- Product -->
+        <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header
+                class="!bg-[#e6edf5] dark:!bg-slate-800/80 !text-[#1e3a5f] dark:!text-slate-200 !text-xs !font-semibold !h-10 !border-b !border-slate-200/70">
+                Product
+            </th>
+            <td mat-cell *matCellDef="let row"
+                class="!text-xs !font-medium !text-slate-700 dark:!text-slate-200 !h-11 !border-b !border-slate-100/80 dark:!border-slate-800">
+                {{ row.name }}
+            </td>
+        </ng-container>
+
+        <!-- Code -->
+        <ng-container matColumnDef="productCode">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header
+                class="!bg-[#e6edf5] dark:!bg-slate-800/80 !text-[#1e3a5f] dark:!text-slate-200 !text-xs !font-semibold !h-10 !border-b !border-slate-200/70">
+                Code
+            </th>
+            <td mat-cell *matCellDef="let row"
+                class="!text-xs !text-slate-600 dark:!text-slate-300 !h-11 !border-b !border-slate-100/80 dark:!border-slate-800">
+                {{ row.productCode }}
+            </td>
+        </ng-container>
+
+        <!-- Category -->
+        <ng-container matColumnDef="loanTypeName">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header
+                class="!bg-[#e6edf5] dark:!bg-slate-800/80 !text-[#1e3a5f] dark:!text-slate-200 !text-xs !font-semibold !h-10 !border-b !border-slate-200/70">
+                Category
+            </th>
+            <td mat-cell *matCellDef="let row"
+                class="!text-xs !text-slate-600 dark:!text-slate-300 !h-11 !border-b !border-slate-100/80 dark:!border-slate-800 max-w-[130px] truncate"
+                [matTooltip]="row.loanTypeName || '-'">
+                {{ row.loanTypeName || '-' }}
+            </td>
+        </ng-container>
+
+        <!-- Interest -->
+        <ng-container matColumnDef="interest">
+            <th mat-header-cell *matHeaderCellDef
+                class="!bg-[#e6edf5] dark:!bg-slate-800/80 !text-[#1e3a5f] dark:!text-slate-200 !text-xs !font-semibold !h-10 !border-b !border-slate-200/70">
+                Interest
+            </th>
+            <td mat-cell *matCellDef="let row"
+                class="!text-xs !text-slate-600 dark:!text-slate-300 !h-11 !border-b !border-slate-100/80 dark:!border-slate-800 max-w-[120px] truncate"
+                [matTooltip]="formatInterest(row.defaultInterestRate, row.calculationMethod)">
+                {{ formatInterest(row.defaultInterestRate, row.calculationMethod) }}
+            </td>
+        </ng-container>
+
+        <!-- Amount -->
+        <ng-container matColumnDef="amount">
+            <th mat-header-cell *matHeaderCellDef
+                class="!bg-[#e6edf5] dark:!bg-slate-800/80 !text-[#1e3a5f] dark:!text-slate-200 !text-xs !font-semibold !h-10 !border-b !border-slate-200/70">
+                Amount
+            </th>
+            <td mat-cell *matCellDef="let row"
+                class="!text-xs !text-slate-600 dark:!text-slate-300 !h-11 !border-b !border-slate-100/80 dark:!border-slate-800 whitespace-nowrap">
+                {{ formatAmountRange(row.minLoanAmount, row.maxLoanAmount) }}
+            </td>
+        </ng-container>
+
+        <!-- Tenure -->
+        <ng-container matColumnDef="tenure">
+            <th mat-header-cell *matHeaderCellDef
+                class="!bg-[#e6edf5] dark:!bg-slate-800/80 !text-[#1e3a5f] dark:!text-slate-200 !text-xs !font-semibold !h-10 !border-b !border-slate-200/70">
+                Tenure
+            </th>
+            <td mat-cell *matCellDef="let row"
+                class="!text-xs !text-slate-600 dark:!text-slate-300 !h-11 !border-b !border-slate-100/80 dark:!border-slate-800 whitespace-nowrap">
+                {{ formatTenureRange(row.minTenure, row.maxTenure, row.tenureUnit) }}
+            </td>
+        </ng-container>
+
+        <!-- Status -->
+        <ng-container matColumnDef="isActive">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header
+                class="!bg-[#e6edf5] dark:!bg-slate-800/80 !text-[#1e3a5f] dark:!text-slate-200 !text-xs !font-semibold !h-10 !border-b !border-slate-200/70">
+                Status
+            </th>
+            <td mat-cell *matCellDef="let row" class="!h-11 !border-b !border-slate-100/80 dark:!border-slate-800">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium"
+                    [ngClass]="getStatusBadgeClass(row.isActive)">
+                    {{ row.isActive ? 'Active' : 'Inactive' }}
+                </span>
+            </td>
+        </ng-container>
+
+        <!-- Action -->
+        <ng-container matColumnDef="action">
+            <th mat-header-cell *matHeaderCellDef
+                class="!bg-[#e6edf5] dark:!bg-slate-800/80 !text-[#1e3a5f] dark:!text-slate-200 !text-xs !font-semibold !h-10 !border-b !border-slate-200/70 !text-center w-20">
+                Action
+            </th>
+            <td mat-cell *matCellDef="let row"
+                class="!text-center !h-11 !border-b !border-slate-100/80 dark:!border-slate-800">
+                <button type="button" matTooltip="View Details" (click)="handleAction(row)"
+                    class="p-1 rounded-md text-emerald-500 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/40 transition cursor-pointer inline-flex items-center justify-center">
+                    <svg lucideIcon="chevron-right" class="w-4 h-4"></svg>
+                </button>
+            </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns" class="!h-10"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"
+            class="!h-11 hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+            <td class="mat-cell text-center py-8 text-slate-500 text-xs" [attr.colspan]="displayedColumns.length">
+                No loan products found.
+            </td>
+        </tr>
+    </table>
+</div>
+
+<mat-paginator class="!bg-transparent !text-xs" [length]="totalRecords()" [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()" [pageSizeOptions]="[5, 10, 25, 50]" (page)="onPageChange($event)" />
