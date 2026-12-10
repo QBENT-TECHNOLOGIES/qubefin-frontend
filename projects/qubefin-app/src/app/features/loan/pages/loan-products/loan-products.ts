@@ -107,4 +107,9 @@ export class LoanProducts {
     this.selectedProduct.set(null);
     this.isViewMode.set(true);
   }
+  protected onSearch(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.searchModel.update((m) => ({ ...m, searchText: input.value }));
+    this.loanProductStore.setSearchQuery(input.value);
+  }
 }
