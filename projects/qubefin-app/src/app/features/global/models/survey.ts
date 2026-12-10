@@ -1,6 +1,8 @@
 export interface ISurveySearchResult {
   id: string;
   assignmentNo: string;
+  // The proposed area of the survey (new in the list result).
+  proposedArea: string;
   assignmentDate: Date;
   surveyType: string;
   status: string;
@@ -67,11 +69,20 @@ const SURVEY_STATUS_LABELS: Record<string, string> = {
   PendingEvaluation: 'Pending Evaluation',
   EvaluationInProgress: 'Evaluation In Progress',
   PendingLeadEvaluation: 'Pending Lead Evaluation',
+  PendingRecommendation: 'Pending Recommendation',
   PendingApproval: 'Pending Approval',
   Approved: 'Approved',
   Rejected: 'Rejected',
   BranchCreated: 'Branch Created',
+  GroupCreated: 'Group Created',
 };
+
+// The choices of the list filter (the values are the ones the server uses).
+export const SURVEY_TYPE_OPTIONS = ['Branch Survey', 'Group Survey'];
+export const SURVEY_STATUS_OPTIONS = Object.keys(SURVEY_STATUS_LABELS).map((value) => ({
+  value,
+  label: SURVEY_STATUS_LABELS[value],
+}));
 
 export function getSurveyStatusLabel(status: string): string {
   return SURVEY_STATUS_LABELS[status] ?? status;

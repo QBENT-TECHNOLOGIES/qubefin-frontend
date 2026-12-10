@@ -1,5 +1,5 @@
 <div class="rounded-2xl border border-slate-200/40 dark:border-white/10 bg-white/30 dark:bg-glass-dark shadow p-5">
-    <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+    <div class="flex items-center justify-between gap-3 flex-wrap pb-4 mb-4 border-b border-slate-200/50 dark:border-white/10">
         <h4 class="text-sm font-bold text-slate-800 dark:text-white">Members ({{ members().length }})</h4>
         @if (canManage() && !adding()) {
         <button type="button" (click)="openAdd()"
@@ -12,28 +12,28 @@
 
     <!-- Add Member: the initial info -->
     @if (adding()) {
-    <div class="rounded-xl border border-slate-200/50 dark:border-white/10 p-4 mb-4">
-        <p class="text-[13px] font-semibold text-slate-800 dark:text-white mb-3">New member (initial info)</p>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4">
-            <mat-form-field appearance="outline">
+    <div class="rounded-xl border border-slate-200/50 dark:border-white/10 bg-slate-500/5 dark:bg-white/5 p-5 mb-5">
+        <p class="text-[13px] font-semibold text-slate-800 dark:text-white mb-4">New member (initial info)</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <mat-label>Name</mat-label>
                 <div class="w-12 flex justify-center" matPrefix><svg lucideIcon="user" class="w-5 h-5"></svg></div>
                 <input matInput maxlength="200" [value]="name()" (input)="name.set($any($event.target).value)" />
                 @if (submitted() && !name().trim()) { <mat-error>Name is required</mat-error> }
             </mat-form-field>
-            <mat-form-field appearance="outline">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <mat-label>Husband / Father Name</mat-label>
                 <div class="w-12 flex justify-center" matPrefix><svg lucideIcon="users" class="w-5 h-5"></svg></div>
                 <input matInput maxlength="200" [value]="guardianName()" (input)="guardianName.set($any($event.target).value)" />
                 @if (submitted() && !guardianName().trim()) { <mat-error>Husband / Father name is required</mat-error> }
             </mat-form-field>
-            <mat-form-field appearance="outline">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <mat-label>Mobile No</mat-label>
                 <div class="w-12 flex justify-center" matPrefix><svg lucideIcon="phone" class="w-5 h-5"></svg></div>
                 <input matInput maxlength="10" inputmode="numeric" [value]="mobileNo()" (input)="mobileNo.set($any($event.target).value)" />
                 @if (submitted() && mobileInvalid()) { <mat-error>Enter a valid 10 digit mobile no</mat-error> }
             </mat-form-field>
-            <mat-form-field appearance="outline">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <mat-label>Marital Status</mat-label>
                 <div class="w-12 flex justify-center" matPrefix><svg lucideIcon="heart" class="w-5 h-5"></svg></div>
                 <mat-select [value]="maritalStatus()" (selectionChange)="maritalStatus.set($event.value)">
@@ -42,7 +42,7 @@
                 </mat-select>
             </mat-form-field>
         </div>
-        <div class="flex justify-end gap-3">
+        <div class="flex justify-end gap-3 mt-5 pt-4 border-t border-slate-200/50 dark:border-white/10">
             <button type="button" (click)="adding.set(false)" [disabled]="saving()"
                 class="h-10 px-4 rounded-xl border border-slate-200/60 dark:border-white/10 bg-white dark:bg-slate-800 text-[13px] font-semibold dark:text-slate-200 cursor-pointer">
                 Cancel
@@ -64,37 +64,38 @@
     <div class="overflow-x-auto">
         <table class="w-full text-[13px]">
             <thead>
-                <tr class="text-left text-xs text-slate-400">
-                    <th class="py-2 pr-3 font-medium">Code</th>
-                    <th class="py-2 pr-3 font-medium">Name</th>
-                    <th class="py-2 pr-3 font-medium">Husband / Father</th>
-                    <th class="py-2 pr-3 font-medium">Mobile</th>
-                    <th class="py-2 pr-3 font-medium">Signed Form</th>
-                    @if (canManage()) { <th class="py-2 font-medium text-right">Application Form</th> }
+                <tr class="text-left text-[11px] uppercase tracking-wider text-slate-400">
+                    <th class="py-3 pr-4 font-semibold">Code</th>
+                    <th class="py-3 pr-4 font-semibold">Name</th>
+                    <th class="py-3 pr-4 font-semibold">Husband / Father</th>
+                    <th class="py-3 pr-4 font-semibold">Mobile</th>
+                    <th class="py-3 pr-4 font-semibold">Signed Form</th>
+                    @if (canManage()) { <th class="py-3 font-semibold text-right">Application Form</th> }
                 </tr>
             </thead>
             <tbody>
                 @for (m of members(); track m.id) {
-                <tr class="border-t border-slate-200/40 dark:border-white/10 dark:text-slate-200">
-                    <td class="py-2.5 pr-3 font-semibold">{{ m.code || '-' }}</td>
-                    <td class="py-2.5 pr-3">{{ m.fullName }}</td>
-                    <td class="py-2.5 pr-3">{{ m.guardianName || '-' }}</td>
-                    <td class="py-2.5 pr-3">{{ m.mobileNo }}</td>
-                    <td class="py-2.5 pr-3">
-                        <span class="px-2 py-0.5 rounded-full text-xs font-semibold"
+                <tr class="border-t border-slate-200/40 dark:border-white/10 dark:text-slate-200 hover:bg-primary-500/5 transition-colors">
+                    <td class="py-3 pr-4 font-semibold tabular-nums">{{ m.code || '-' }}</td>
+                    <td class="py-3 pr-4 font-medium">{{ m.fullName }}</td>
+                    <td class="py-3 pr-4 text-slate-600 dark:text-slate-300">{{ m.guardianName || '-' }}</td>
+                    <td class="py-3 pr-4 tabular-nums text-slate-600 dark:text-slate-300">{{ m.mobileNo }}</td>
+                    <td class="py-3 pr-4">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold"
                             [class]="m.signedFormUploaded ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'">
+                            <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
                             {{ m.signedFormUploaded ? 'Uploaded' : 'Pending' }}
                         </span>
                     </td>
                     @if (canManage()) {
-                    <td class="py-2.5 text-right whitespace-nowrap">
+                    <td class="py-3 text-right whitespace-nowrap">
                         <button type="button" (click)="download(m.id, m.fullName)" [disabled]="busyMemberId() === m.id"
-                            class="h-8 px-3 rounded-lg border border-slate-200/60 dark:border-white/10 bg-white dark:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60">
+                            class="h-8 w-28 justify-center rounded-lg border border-slate-200/60 dark:border-white/10 bg-white dark:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:shadow-glass transition disabled:opacity-60">
                             <svg lucideIcon="download" class="w-3.5 h-3.5"></svg>
                             Download
                         </button>
                         <label
-                            class="h-8 px-3 ml-2 rounded-lg border border-slate-200/60 dark:border-white/10 bg-white dark:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                            class="h-8 w-32 justify-center ml-2 rounded-lg border border-slate-200/60 dark:border-white/10 bg-white dark:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:shadow-glass transition">
                             <svg lucideIcon="upload" class="w-3.5 h-3.5"></svg>
                             {{ m.signedFormUploaded ? 'Replace' : 'Upload Signed' }}
                             <input type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp" (change)="upload(m.id, $event)" />

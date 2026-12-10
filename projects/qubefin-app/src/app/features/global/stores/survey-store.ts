@@ -21,6 +21,11 @@ export class SurveyStore {
   // List Resource
   // ===========================
   readonly searchQuery = signal('');
+  // Filters of the list (empty / null = no filter).
+  readonly surveyType = signal('');
+  readonly surveyStatus = signal('');
+  readonly surveyFrom = signal<string | null>(null);
+  readonly surveyTo = signal<string | null>(null);
   readonly pageIndex = signal(0);
   readonly pageSize = signal(10);
   readonly sortOn = signal('assignedFrom');
@@ -37,6 +42,10 @@ export class SurveyStore {
     method: 'POST',
     body: {
       searchText: this.searchQuery(),
+      surveyType: this.surveyType() || null,
+      status: this.surveyStatus() || null,
+      surveyFrom: this.surveyFrom(),
+      surveyTo: this.surveyTo(),
       sortOn: this.sortOn(),
       sortDirection: this.sortDirection(),
       pageIndex: this.pageIndex(),
@@ -113,6 +122,23 @@ export class SurveyStore {
   setSearchQuery(query: string) {
     this.searchQuery.set(query);
     this.pageIndex.set(0);
+  }
+
+  // Applies the text search and the filters together (one list call).
+  setFilters(filters: { searchText: string; surveyType: string; status: string; from: Date | null; to: Date | null }) {
+    this.searchQuery.set(filters.searchText);
+    this.surveyType.set(filters.surveyType);
+    this.surveyStatus.set(filters.status);
+    this.surveyFrom.set(this.toIsoDate(filters.from));
+    this.surveyTo.set(this.toIsoDate(filters.to));
+    this.pageIndex.set(0);
+  }
+
+  private toIsoDate(value: Date | null): string | null {
+    if (!value) return null;
+    const month = `${value.getMonth() + 1}`.padStart(2, '0');
+    const day = `${value.getDate()}`.padStart(2, '0');
+    return `${value.getFullYear()}-${month}-${day}`;
   }
 
   setPage(index: number) {

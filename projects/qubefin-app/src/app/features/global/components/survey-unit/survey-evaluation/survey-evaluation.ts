@@ -37,6 +37,8 @@ export class SurveyEvaluation {
   readonly visible = computed(() => {
     const d = this.data();
     if (!d) return false;
+    // The Managing Director sees this in the Final Approval card.
+    if (!d.isCommitteeLead && d.evaluations.length > 0) return false;
     if (d.recheckComment) return true;
     return d.status !== 'Assigned' && d.status !== 'Draft';
   });

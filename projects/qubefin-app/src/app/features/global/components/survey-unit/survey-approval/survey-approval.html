@@ -6,6 +6,39 @@
         <div class="w-10 h-1 rounded-full bg-primary-500 mt-2"></div>
     </div>
 
+    <!-- Committee decision and the member evaluations, for the Managing Director -->
+    @if (showEvaluations()) {
+    @let e = evaluation()!;
+    @if (e.finalEvaluation; as final) {
+    <div class="rounded-xl border border-slate-200/50 dark:border-white/10 bg-slate-500/5 dark:bg-white/5 px-4 py-3">
+        <div class="flex items-center justify-between gap-3 flex-wrap">
+            <p class="text-[13px] font-semibold text-slate-800 dark:text-white">Final decision by {{ final.employeeName }}</p>
+            <span class="rounded-full px-3 py-1 text-xs font-semibold" [class]="badgeClass(final.decision)">{{ final.decision }}</span>
+        </div>
+        @if (final.comments) {
+        <p class="text-[13px] text-slate-600 dark:text-slate-300 mt-2 break-words">{{ final.comments }}</p>
+        }
+        <p class="text-xs text-slate-400 mt-2">{{ final.evaluationDate | date: 'medium' }}</p>
+    </div>
+    }
+
+    <div class="flex flex-col gap-2">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Member evaluations and remarks</p>
+        @for (item of e.evaluations; track item.employeeName) {
+        <div class="rounded-xl bg-slate-500/5 dark:bg-white/5 border border-slate-200/30 dark:border-white/5 px-4 py-3">
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+                <p class="text-[13px] font-semibold text-slate-800 dark:text-white">{{ item.employeeName }}</p>
+                <span class="rounded-full px-3 py-1 text-xs font-semibold" [class]="badgeClass(item.decision)">{{ item.decision }}</span>
+            </div>
+            @if (item.comments) {
+            <p class="text-[13px] text-slate-600 dark:text-slate-300 mt-2 break-words">{{ item.comments }}</p>
+            }
+            <p class="text-xs text-slate-400 mt-2">{{ item.evaluationDate | date: 'medium' }}</p>
+        </div>
+        }
+    </div>
+    }
+
     <!-- The decision of the Managing Director -->
     @if (d.decision; as result) {
     <div class="rounded-xl border border-slate-200/50 dark:border-white/10 bg-slate-500/5 dark:bg-white/5 px-4 py-3">
@@ -41,8 +74,8 @@
             <div class="w-12 flex justify-center" matPrefix>
                 <svg lucideIcon="file-text" class="w-5 h-5"></svg>
             </div>
-            <textarea matInput rows="3" [formField]="approvalForm.comments"
-                placeholder="Required for Recheck and Reject"></textarea>
+            <input matInput rows="3" [formField]="approvalForm.comments"
+                placeholder="Required for Recheck and Reject">
         </mat-form-field>
 
         <div class="flex justify-end">

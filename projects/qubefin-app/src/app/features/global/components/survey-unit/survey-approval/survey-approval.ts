@@ -39,6 +39,14 @@ export class SurveyApproval {
     return !!d && (d.canDecide || !!d.decision);
   });
 
+  // The Managing Director also sees the committee's final decision and every member's remarks.
+  // (The server sends the member evaluations only to the Committee Lead and the Managing Director.)
+  readonly evaluation = this.evaluationStore.evaluations;
+  readonly showEvaluations = computed(() => {
+    const e = this.evaluation();
+    return !!e && !e.isCommitteeLead && e.evaluations.length > 0;
+  });
+
   readonly decision = signal<EvaluationDecision | null>(null);
   readonly model = signal({ comments: '' });
   readonly approvalForm = form(this.model);

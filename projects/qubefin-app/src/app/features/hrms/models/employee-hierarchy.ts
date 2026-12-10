@@ -1,6 +1,7 @@
 export interface IEmployeeHierarchyMember {
   id: string;
   name: string;
+  code: string;
   organizationUnit?: string;
   designation?: string;
 }

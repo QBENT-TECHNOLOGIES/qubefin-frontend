@@ -40,10 +40,18 @@ export class SurveyUnitList {
   onViewDetail = output<string>();
   sortChanged = output<Sort>();
 
-  displayedColumns = ['sl', 'assignmentNo', 'assignmentDate', 'surveyType', 'status', 'action'];
+  displayedColumns = [
+    'sl',
+    'assignmentNo',
+    'surveyType',
+    'proposedArea',
+    'assignmentDate',
+    'status',
+    'action',
+  ];
 
   get columns() {
-    return this.isCollapsed() ? ['assignmentNo', 'action'] : this.displayedColumns;
+    return this.isCollapsed() ? ['proposedArea', 'action'] : this.displayedColumns;
   }
 
   onDetailView(id: string) {

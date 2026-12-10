@@ -22,7 +22,7 @@
             Total: {{ total() }} / 100
         </p>
         @if (total() > 100) {
-        <mat-error class="cus-error">{{ totalMessage }}</mat-error>
+        <p class="mt-1 text-xs text-red-600">{{ totalMessage }}</p>
         }
     </div>
 

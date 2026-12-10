@@ -5,11 +5,15 @@ import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { DateAdapter, provideNativeDateAdapter } from '@angular/material/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { EMPTY_UUID, RouteMeta } from 'qubefin-core';
 import { APP_ICONS_MAP } from '../../../../lucide-icons';
 import { SurveyStore } from '../../stores/survey-store';
+import { SURVEY_STATUS_OPTIONS, SURVEY_TYPE_OPTIONS } from '../../models/survey';
 import { SurveyUnitList } from '../../components/survey-unit/survey-unit-list/survey-unit-list';
 import { ActivatedRoute } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -25,6 +29,8 @@ import { GroupSurveyFormComponent } from '../../components/survey-unit/group-sur
   imports: [
     MatFormFieldModule,
     MatInputModule,
+    MatSelectModule,
+    MatDatepickerModule,
     FormsModule,
     MatIconModule,
     MatTooltipModule,
@@ -37,6 +43,7 @@ import { GroupSurveyFormComponent } from '../../components/survey-unit/group-sur
     GroupSurveyFormComponent,
   ],
   templateUrl: './survey-unit.html',
+  providers: [provideNativeDateAdapter()],
   styles: ``,
 })
 export class SurveyUnit {
@@ -49,6 +56,7 @@ export class SurveyUnit {
   // Dependency Injection
   // ===========================
   readonly surveyStore = inject(SurveyStore);
+  private readonly dateAdapter = inject(DateAdapter<Date>);
   // ===========================
   // Component State
   // ===========================
@@ -69,7 +77,16 @@ export class SurveyUnit {
   // Search State
   // ===========================
   readonly searchText = signal<string>('');
+  readonly typeFilter = signal<string>('');
+  readonly statusFilter = signal<string>('');
+  readonly fromDate = signal<Date | null>(null);
+  readonly toDate = signal<Date | null>(null);
+  readonly typeOptions = SURVEY_TYPE_OPTIONS;
+  readonly statusOptions = SURVEY_STATUS_OPTIONS;
 
+  constructor() {
+    this.dateAdapter.setLocale('en-GB');
+  }
   // ===========================
   // Panel Actions
   // ===========================
@@ -114,10 +131,25 @@ export class SurveyUnit {
     this.showFilterArea.update((v) => !v);
   }
   protected applyFilters() {
-    this.surveyStore.setSearchQuery(this.searchText());
+    const from = this.fromDate();
+    const to = this.toDate();
+    if (from && to && from > to) {
+      return;
+    }
+    this.surveyStore.setFilters({
+      searchText: this.searchText(),
+      surveyType: this.typeFilter(),
+      status: this.statusFilter(),
+      from,
+      to,
+    });
   }
   protected resetFilters() {
     this.searchText.set('');
+    this.typeFilter.set('');
+    this.statusFilter.set('');
+    this.fromDate.set(null);
+    this.toDate.set(null);
     this.applyFilters();
   }
 

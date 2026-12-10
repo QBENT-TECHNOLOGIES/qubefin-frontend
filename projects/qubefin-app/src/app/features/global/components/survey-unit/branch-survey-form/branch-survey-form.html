@@ -104,8 +104,8 @@
             </button>
             <!-- One button: "Save & Next" for the Lead Surveyor, "Next" for people who can only view. Hidden on the last step for them. -->
             @if (canEdit() || !isLastStep()) {
-            <button type="button" (click)="saveAndNext()"
-                class="ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500 hover:shadow-glow transition lift cursor-pointer">
+            <button type="button" (click)="saveAndNext()" [disabled]="saveDisabled()"
+                class="ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500 hover:shadow-glow transition lift cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
                 @if (canEdit()) {
                 <svg lucideIcon="save" class="w-4 h-4"></svg>
                 {{ isLastStep() ? 'Save' : 'Save & Next' }}

@@ -363,6 +363,9 @@ export class BranchSurveyFormComponent {
     return this.stepSections(index).every((section) => section().valid());
   }
 
+  // The Save button is off while the current step has an error (only for the person who edits the form).
+  readonly saveDisabled = computed(() => this.canEdit() && !this.isStepValid(this.activeStepIndex()));
+
   // True when the step is complete. If not, the red errors and an alert are shown.
   private checkStep(index: number): boolean {
     if (this.isStepValid(index)) {
