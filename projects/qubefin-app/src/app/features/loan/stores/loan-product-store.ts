@@ -17,14 +17,12 @@ export class LoanProductStore {
   readonly sortOn = signal('name');
   readonly sortDirection = signal<'asc' | 'desc'>('asc');
 
-  // Category dropdown (Loan Types)
   readonly loanTypesResource = httpResource<ILoanType[]>(() => this.loanTypesPath);
   readonly loanTypes = computed(() =>
     this.loanTypesResource.hasValue() ? this.loanTypesResource.value() : [],
   );
   readonly loanTypesLoading = computed(() => this.loanTypesResource.isLoading());
 
-  // Loan Products paginated search
   readonly loanProductsResource = httpResource<{
     results: ILoanProduct[];
     totalRecords: number;
@@ -42,7 +40,7 @@ export class LoanProductStore {
   }));
 
   readonly loanProducts = computed(() =>
-    this.loanProductsResource.hasValue() ? this.loanProductsResource.value()?.results : [],
+    this.loanProductsResource.hasValue() ? (this.loanProductsResource.value()?.results ?? []) : [],
   );
   readonly totalRecords = computed(() =>
     this.loanProductsResource.hasValue() ? this.loanProductsResource.value()?.totalRecords : 0,

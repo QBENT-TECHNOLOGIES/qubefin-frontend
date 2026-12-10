@@ -14,6 +14,7 @@ import { LoanCategoryModal } from '../../components/loan-products-component/loan
 import { LoanProductsList } from '../../components/loan-products-component/loan-products-list/loan-products-list';
 import { ILoanProduct } from '../../models/loan-products';
 import { LoanProductStore } from '../../stores/loan-product-store';
+import { LoanProductsView } from '../../components/loan-products-component/loan-products-view/loan-products-view';
 
 export interface ILoanProductSearchModel {
   searchText: string;
@@ -32,10 +33,13 @@ export interface ILoanProductSearchModel {
     MatTooltipModule,
     LucideDynamicIcon,
     LoanProductsList,
+    LoanProductsView,
   ],
   templateUrl: './loan-products.html',
 })
 export class LoanProducts {
+  readonly isViewMode = signal<boolean>(true);
+  readonly selectedProduct = signal<ILoanProduct | null>(null);
   private readonly dialog = inject(MatDialog);
   readonly loanProductStore = inject(LoanProductStore);
 
@@ -68,11 +72,6 @@ export class LoanProducts {
     this.applyFilters();
   }
 
-  protected onView(item: ILoanProduct) {
-    // View / Edit implementation pore add kora hobe
-    console.log('Selected loan product:', item);
-  }
-
   protected pageChanged(event: PageEvent) {
     this.loanProductStore.setPage(event.pageIndex);
     this.loanProductStore.setPageSize(event.pageSize);
@@ -98,5 +97,14 @@ export class LoanProducts {
         this.loanProductStore.refreshLoanTypes();
       }
     });
+  }
+  protected onView(item: ILoanProduct) {
+    this.selectedProduct.set(item);
+    this.isViewMode.set(true);
+  }
+
+  protected closePanel() {
+    this.selectedProduct.set(null);
+    this.isViewMode.set(true);
   }
 }

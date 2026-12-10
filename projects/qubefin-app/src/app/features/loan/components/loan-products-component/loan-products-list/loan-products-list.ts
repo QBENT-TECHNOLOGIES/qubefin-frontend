@@ -1,12 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ILoanProduct } from '../../../models/loan-products';
-
+import { StatusBadgeComponentComponent } from 'qubefin-core';
 @Component({
   selector: 'qfin-loan-products-list',
   imports: [
@@ -16,6 +16,7 @@ import { ILoanProduct } from '../../../models/loan-products';
     MatSortModule,
     MatTooltipModule,
     LucideDynamicIcon,
+    StatusBadgeComponentComponent,
   ],
   templateUrl: './loan-products-list.html',
 })
@@ -28,18 +29,23 @@ export class LoanProductsList {
   readonly pageChanged = output<PageEvent>();
   readonly sortChanged = output<Sort>();
   readonly onViewDetail = output<ILoanProduct>();
+  readonly isCollapsed = input<boolean>(false);
 
-  readonly displayedColumns: string[] = [
-    'sl',
-    'name',
-    'productCode',
-    'loanTypeName',
-    'interest',
-    'amount',
-    'tenure',
-    'isActive',
-    'action',
-  ];
+  readonly displayedColumns = computed<string[]>(() =>
+    this.isCollapsed()
+      ? ['name', 'loanTypeName', 'action']
+      : [
+          'sl',
+          'name',
+          'productCode',
+          'loanTypeName',
+          'interest',
+          'amount',
+          'tenure',
+          'isActive',
+          'action',
+        ],
+  );
 
   protected formatCompactAmount(value: number | null | undefined): string {
     if (value === null || value === undefined) return '-';
@@ -74,12 +80,6 @@ export class LoanProductsList {
   protected formatInterest(rate?: number | null, method?: string | null): string {
     if (rate == null) return '-';
     return method ? `${rate}% ${method}` : `${rate}%`;
-  }
-
-  protected getStatusBadgeClass(isActive: boolean): string {
-    return isActive
-      ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
-      : 'bg-rose-50 text-rose-500 dark:bg-rose-950/40 dark:text-rose-400';
   }
 
   protected onPageChange(event: PageEvent) {
