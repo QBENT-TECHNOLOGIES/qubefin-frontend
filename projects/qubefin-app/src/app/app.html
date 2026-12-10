@@ -1,3 +1,37 @@
+@if (isMobileDevice()) {
+<div
+  class="fixed inset-0 z-[99999] flex items-center justify-center overflow-hidden bg-linear-to-br from-primary-50 via-white to-secondary-50 p-6 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+  <!-- soft brand glows -->
+  <div class="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-primary-400/30 blur-3xl"></div>
+  <div class="pointer-events-none absolute -right-24 -bottom-24 h-72 w-72 rounded-full bg-secondary-400/30 blur-3xl"></div>
+
+  <div
+    class="relative w-full max-w-sm rounded-3xl border border-white/60 bg-white/80 p-8 text-center shadow-glass backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80 dark:shadow-glass-dark">
+    <img src="/assets/images/logo.png" alt="Qubefin" class="mx-auto mb-6 h-14 w-auto" />
+
+    <!-- phone (unsupported) -> desktop (supported) -->
+    <div class="mb-6 flex items-center justify-center gap-4">
+      <div class="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-danger dark:bg-red-500/10">
+        <svg lucideIcon="smartphone" class="h-8 w-8"></svg>
+        <span class="absolute -top-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-danger text-sm font-bold leading-none text-white shadow">&times;</span>
+      </div>
+      <svg lucideIcon="arrow-right" class="h-6 w-6 text-slate-400"></svg>
+      <div
+        class="flex h-16 w-16 items-center justify-center rounded-2xl bg-linear-to-br from-primary-500 to-secondary-500 text-white shadow-glow">
+        <svg lucideIcon="monitor" class="h-8 w-8"></svg>
+      </div>
+    </div>
+
+    <h1 class="mb-2 text-xl font-semibold text-slate-800 dark:text-slate-100">
+      Not available on mobile
+    </h1>
+    <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+      This application can't be opened on a mobile device. Please use a desktop or laptop
+      computer to continue.
+    </p>
+  </div>
+</div>
+} @else {
 <router-outlet />
 <!-- Loader -->
 @if (isLoading()) {
@@ -7,4 +41,5 @@
     <div class="custom-loader"></div>
   </div>
 </div>
+}
 }
