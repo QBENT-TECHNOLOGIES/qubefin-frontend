@@ -120,9 +120,12 @@
         <tr mat-row *matRowDef="let row; columns: displayedColumns"
             class="!h-11 hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition"></tr>
 
-        <tr class="mat-row" *matNoDataRow>
-            <td class="mat-cell text-center py-8 text-slate-500 text-xs" [attr.colspan]="displayedColumns.length">
-                No loan products found.
+        <tr class="mat-row" *matNoDataRow colspan="6">
+            <td class="mat-cell px-8 text-center! text-slate-400 border-b-0" [attr.colspan]="displayedColumns.length">
+                <div class="flex justify-center items-center gap-2">
+                    <svg lucideIcon="triangle-alert" class="w-5 h-5 text-slate-400"></svg>
+                    No loan products found.
+                </div>
             </td>
         </tr>
     </table>

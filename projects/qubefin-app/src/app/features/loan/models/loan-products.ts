@@ -22,3 +22,9 @@ export interface ILoanProduct {
   maxTenure: number | null;
   tenureUnit: string | null;
 }
+export interface ILoanTypeDetails {
+  id: string;
+  name: string;
+  alias: string;
+  isActive: boolean;
+}

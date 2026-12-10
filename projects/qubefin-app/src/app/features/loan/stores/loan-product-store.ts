@@ -19,7 +19,9 @@ export class LoanProductStore {
 
   // Category dropdown (Loan Types)
   readonly loanTypesResource = httpResource<ILoanType[]>(() => this.loanTypesPath);
-  readonly loanTypes = computed(() => this.loanTypesResource.value() ?? []);
+  readonly loanTypes = computed(() =>
+    this.loanTypesResource.hasValue() ? this.loanTypesResource.value() : [],
+  );
   readonly loanTypesLoading = computed(() => this.loanTypesResource.isLoading());
 
   // Loan Products paginated search
@@ -39,8 +41,12 @@ export class LoanProductStore {
     },
   }));
 
-  readonly loanProducts = computed(() => this.loanProductsResource.value()?.results ?? []);
-  readonly totalRecords = computed(() => this.loanProductsResource.value()?.totalRecords ?? 0);
+  readonly loanProducts = computed(() =>
+    this.loanProductsResource.hasValue() ? this.loanProductsResource.value()?.results : [],
+  );
+  readonly totalRecords = computed(() =>
+    this.loanProductsResource.hasValue() ? this.loanProductsResource.value()?.totalRecords : 0,
+  );
   readonly loading = computed(() => this.loanProductsResource.isLoading());
   readonly error = computed(() => this.loanProductsResource.error());
 

@@ -55,7 +55,7 @@ export const routes: Routes = [
         loadChildren: () => import('./features/Report/report-routes').then((m) => m.ReportRoutes),
       },
       {
-        path: 'loan-settings',
+        path: 'loan',
         loadChildren: () => import('./features/loan/loan-routes').then((m) => m.LoanRoutes),
       },
     ],
