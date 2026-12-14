@@ -69,3 +69,37 @@ export interface ILoanProductView {
   loanWorkFlows: ILoanWorkFlow[];
   auditInfo: IAuditInfo;
 }
+export interface ILoanProductBasicInfo {
+  id: string;
+  name: string;
+  alias: string;
+  productCode: string;
+  loanTypeId: string;
+  isActive: boolean;
+  orgUnitIds: string[];
+}
+
+export class LoanProductBasicInfo implements ILoanProductBasicInfo {
+  id: string = '';
+  name: string = '';
+  alias: string = '';
+  productCode: string = '';
+  loanTypeId: string = '';
+  isActive: boolean = true;
+  orgUnitIds: string[] = [];
+
+  constructor(init?: Partial<ILoanProductBasicInfo>) {
+    if (init) {
+      Object.assign(this, {
+        ...init,
+        id: init.id ?? '',
+        name: init.name ?? '',
+        alias: init.alias ?? '',
+        productCode: init.productCode ?? '',
+        loanTypeId: init.loanTypeId ?? '',
+        isActive: init.isActive ?? true,
+        orgUnitIds: init.orgUnitIds ?? [],
+      });
+    }
+  }
+}

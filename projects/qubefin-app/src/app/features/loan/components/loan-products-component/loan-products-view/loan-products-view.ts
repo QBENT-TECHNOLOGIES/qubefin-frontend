@@ -23,7 +23,7 @@ import { StatusBadgeComponentComponent } from 'qubefin-core';
 export class LoanProductsView {
   private readonly loanProductService = inject(LoanProductService);
   private readonly loanProductStore = inject(LoanProductStore);
-
+  readonly showEdit = output<void>();
   readonly productId = input<string | null>(null);
   readonly onCreateCategory = output<void>();
 
@@ -76,5 +76,8 @@ export class LoanProductsView {
 
   protected triggerCreateCategory(): void {
     this.onCreateCategory.emit();
+  }
+  protected onShowEdit(): void {
+    this.showEdit.emit();
   }
 }

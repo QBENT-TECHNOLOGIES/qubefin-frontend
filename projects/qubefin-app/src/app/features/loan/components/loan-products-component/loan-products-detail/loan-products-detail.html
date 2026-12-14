@@ -1,0 +1,33 @@
+<div class="flex-1 overflow-y-auto overflow-x-hidden scroll-thin min-h-0 min-w-0">
+    <mat-stepper #stepper class="scrollable-stepper-header bg-transparent" [selectedIndex]="activeStepIndex()"
+        (selectedIndexChange)="onStepChange($event)">
+        <ng-template matStepperIcon="done">
+            <svg lucideIcon="check" class="w-3 h-3 text-white-600"></svg>
+        </ng-template>
+        <ng-template matStepperIcon="edit">
+            <svg lucideIcon="pencil" class="w-3 h-3 text-white-600"></svg>
+        </ng-template>
+
+        <!-- Step 1: Basic Details -->
+        <mat-step>
+            <ng-template matStepLabel>Basic Details</ng-template>
+            @if (activeStepIndex() === 0) {
+            <qfin-basic-details-component [productId]="productId()" [loanTypes]="loanTypes()"
+                (onSave)="handleSave($event)" (onUpdate)="handleBasicUpdate()"
+                (onCreateCategory)="onCreateCategory.emit()">
+            </qfin-basic-details-component>
+            }
+        </mat-step>
+
+        @if (productId() !== emptyGuid) {
+        <mat-step>
+            <ng-template matStepLabel>Parameters</ng-template>
+            @if (activeStepIndex() === 1) {
+            <div class="p-6 text-sm text-slate-500">
+                Parameters step
+            </div>
+            }
+        </mat-step>
+        }
+    </mat-stepper>
+</div>
