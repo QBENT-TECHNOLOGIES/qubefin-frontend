@@ -47,6 +47,41 @@
                 @if (roadKm() != null) { GPS {{ r.summary.totalDistanceKm | number: '1.1-1' }} km · }
                 Moving {{ hours(r.summary.movingMinutes) }}
             </p>
+            @switch (roadCheck()?.state) {
+            @case ('loading') { <p class="text-[11px] text-slate-500">Checking roads with Google…</p> }
+            @case ('error') {
+            <p class="text-[11px] text-rose-600">{{ $any(roadCheck()).message }} <button type="button" class="trk-link" (click)="checkRoads()">Retry</button></p>
+            }
+            @case ('done') {
+            @if ($any(roadCheck()).check; as c) {
+            <p class="text-[11px] text-violet-700 dark:text-violet-300 flex flex-wrap items-center gap-x-1"
+                [matTooltip]="'Shortest two-wheeler road route (Google) through ' + c.waypoints.length + ' places where the GPS was accurate to 20 m, in the order visited. The real ride cannot be shorter.'">
+                <span class="inline-block w-3 border-t-2 border-dashed border-violet-600" aria-hidden="true"></span>
+                <span class="whitespace-nowrap">Road minimum <b class="tabular-nums">{{ c.km | number: '1.1-1' }} km</b></span>
+                <button type="button" class="trk-link" [attr.aria-pressed]="showRoadLine()" (click)="showRoadLine.set(!showRoadLine())">{{ showRoadLine() ? 'hide' : 'show' }}</button>
+            </p>
+            @if ($any(roadCheck()).odometerKm != null) {
+            <p class="text-[11px]" [class.text-rose-600]="roadOdometerLow()" [class.font-semibold]="roadOdometerLow()" [class.text-slate-500]="!roadOdometerLow()">
+                Odometer {{ $any(roadCheck()).odometerKm }} km{{ roadOdometerLow() ? ' — below the road minimum' : '' }}
+            </p>
+            }
+            } @else { <p class="text-[11px] text-slate-400">Too few accurate fixes to check roads.</p> }
+            }
+            @default {
+            @if (r.points.length > 1) {
+            <button type="button" class="trk-link text-[11px] inline-flex items-center gap-1" (click)="checkRoads()">
+                <svg lucideIcon="route" class="w-3 h-3" aria-hidden="true"></svg> Check road distance
+            </button>
+            }
+            }
+            }
+            @if (poorGps(); as g) {
+            <p class="text-[11px] text-amber-700 dark:text-amber-400 flex items-start gap-1" role="note"
+                [matTooltip]="'Fixes worse than 50 m, or that would mean moving faster than 120 km/h, are left out. Summing every fix as received gives ' + g.rawKm + ' km.'">
+                <svg lucideIcon="triangle-alert" class="w-3 h-3 shrink-0 mt-px" aria-hidden="true"></svg>
+                Poor GPS: {{ g.pct }}% of fixes left out (raw {{ g.rawKm | number: '1.1-1' }} km)
+            </p>
+            }
             @if (activePlan(); as p) {
             <p class="text-[11px] text-violet-600">
                 @if (p.scope === 'visited') {
@@ -164,6 +199,9 @@
                     }
                     @if (activePlan(); as p) {
                     <map-polyline [path]="p.route.path" [options]="planLine" />
+                    }
+                    @if (roadLinePath().length) {
+                    <map-polyline [path]="roadLinePath()" [options]="roadCheckLine" />
                     }
                     @if (points().length) {
                     <map-polyline [path]="linePath()" [options]="routeLine" />
