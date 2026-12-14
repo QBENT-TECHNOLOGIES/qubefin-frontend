@@ -39,7 +39,12 @@ export interface ILoanProductBranch {
   organizationUnitId: string;
   name: string;
 }
-
+export interface ILoanWorkFlow {
+  postId: string;
+  postName: string;
+  workflowStatus: string | null;
+  sequence: number;
+}
 export interface ILoanProductView {
   id: string;
   name: string;
@@ -61,5 +66,6 @@ export interface ILoanProductView {
   tenureUnit: string | null;
   isAllBranches: boolean;
   branches: ILoanProductBranch[];
+  loanWorkFlows: ILoanWorkFlow[];
   auditInfo: IAuditInfo;
 }
