@@ -17,11 +17,16 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { FieldOfficer, isAdminRole } from '../../models/field-officer';
 import { DailyDistance, DailyDistanceReportRequest, DailyDistanceReportResponse, DailyDistanceRow, MileageCheck, OfficerReport, OfficerReportRow } from '../../models/distance-report';
 import { DistanceReportService } from '../../services/distance-report.service';
+import { RoadCheck, RoadCheckService } from '../../services/road-check.service';
+import { odometerBelowRoads } from '../../utils/road-check';
 import { gpsServiceError } from '../../services/gps-history.service';
 import { TrackingLookupStore } from '../../stores/tracking-lookup-store';
 import { toDateKey } from '../../utils/geo-utils';
 import { roleLabel } from '../../utils/tracking-labels';
 import { DateKeyRange, TrkDateRangeField } from '../../components/shared/date-field/trk-date-range-field';
+
+/** Road check of one day (see `utils/road-check.ts`), run on demand because it costs Google requests. */
+export type RoadCell = { state: 'loading' } | { state: 'done'; check: RoadCheck | null } | { state: 'error'; message: string };
 
 /** What was asked for: the hierarchy-wise report (no ids), or only some employees. */
 interface ReportQuery {
@@ -90,6 +95,7 @@ interface UnitOption {
 })
 export class DistanceReport {
   private readonly reports = inject(DistanceReportService);
+  private readonly roadChecks = inject(RoadCheckService);
   readonly lookup = inject(TrackingLookupStore);
   readonly roleLabel = roleLabel;
   readonly enabled = this.reports.enabled;
@@ -286,7 +292,7 @@ export class DistanceReport {
 
   // --- Table -----------------------------------------------------------------------------------
   readonly columns = ['expand', 'employee', 'post', 'unit', 'daysWithData', 'totalKm', 'avgKmPerDay', 'mileageKm', 'differenceKm', 'activeMinutes'];
-  readonly dayColumns = ['date', 'km', 'startMileage', 'endMileage', 'mileageKm', 'difference', 'firstPoint', 'lastPoint', 'active', 'points', 'route'];
+  readonly dayColumns = ['date', 'km', 'startMileage', 'endMileage', 'mileageKm', 'difference', 'roadKm', 'firstPoint', 'lastPoint', 'active', 'points', 'route'];
   readonly dataSource = new MatTableDataSource<OfficerReportRow>([]);
   readonly expandedId = signal<string | null>(null);
   private readonly sort = viewChild(MatSort);
@@ -395,6 +401,47 @@ export class DistanceReport {
   /** Both rows (employee + its day-wise detail) are rendered for every employee; the detail is hidden until expanded. */
   readonly always = () => true;
 
+  // --- Road check (Routes API through the day's accurate GPS places) ---------------------------
+  readonly roadCells = signal<ReadonlyMap<string, RoadCell>>(new Map());
+  readonly checkingAll = signal<string | null>(null);
+
+  road(r: OfficerReportRow, d: DailyDistanceRow): RoadCell | undefined {
+    return this.roadCells().get(`${r.employeeId}|${d.date}`);
+  }
+
+  /** The odometer reading is below the shortest road distance through the places the GPS proves. */
+  odometerTooLow(d: DailyDistanceRow, cell: RoadCell | undefined): boolean {
+    return cell?.state === 'done' && odometerBelowRoads(d.mileage?.mileageKm, cell.check?.km);
+  }
+
+  async checkRoad(r: OfficerReportRow, d: DailyDistanceRow, ev?: Event) {
+    ev?.stopPropagation();
+    const key = `${r.employeeId}|${d.date}`;
+    if (this.roadCells().get(key)?.state === 'loading') return;
+    if (d.date === this.today) this.roadChecks.forget(r.employeeId, d.date); // today keeps growing
+    this.setRoad(key, { state: 'loading' });
+    try {
+      this.setRoad(key, { state: 'done', check: await this.roadChecks.checkDay(r.employeeId, d.date) });
+    } catch (err) {
+      this.setRoad(key, { state: 'error', message: err instanceof Error && !('status' in err) ? err.message : gpsServiceError(err) });
+    }
+  }
+
+  /** Every day of one employee, one after another. */
+  async checkAllDays(r: OfficerReportRow, ev?: Event) {
+    ev?.stopPropagation();
+    this.checkingAll.set(r.employeeId);
+    try {
+      for (const d of r.days) if (this.road(r, d)?.state !== 'done') await this.checkRoad(r, d);
+    } finally {
+      this.checkingAll.set(null);
+    }
+  }
+
+  private setRoad(key: string, cell: RoadCell) {
+    this.roadCells.update((m) => new Map(m).set(key, cell));
+  }
+
   hours(mins: number): string {
     const m = Math.round(mins || 0);
     const h = Math.floor(m / 60);
@@ -429,7 +476,7 @@ export class DistanceReport {
   exportDaywise() {
     const rep = this.report();
     if (!rep) return;
-    const header = ['Employee code', 'Employee name', 'Designation', 'Post', 'Unit', 'Date', 'Tracking distance (km)', 'Start mileage', 'End mileage', 'Mileage distance (km)', 'Difference (km, mileage − tracking)', 'Difference (%)', 'First GPS point', 'Last GPS point', 'Active time (min)', 'GPS points'];
+    const header = ['Employee code', 'Employee name', 'Designation', 'Post', 'Unit', 'Date', 'Tracking distance (km)', 'Start mileage', 'End mileage', 'Mileage distance (km)', 'Difference (km, mileage − tracking)', 'Difference (%)', 'Road minimum (km)', 'Odometer below road minimum', 'First GPS point', 'Last GPS point', 'Active time (min)', 'GPS points'];
     const lines: (string | number)[][] = [];
     for (const r of this.sortedRows()) {
       for (const d of r.days) {
@@ -446,6 +493,7 @@ export class DistanceReport {
           d.mileage ? d.mileage.mileageKm.toFixed(2) : '',
           d.mileage ? d.mileage.differenceKm.toFixed(2) : '',
           d.mileage?.differencePct != null ? d.mileage.differencePct.toFixed(1) : '',
+          ...roadCsv(this.road(r, d), d),
           localTime(d.firstPointTime),
           localTime(d.lastPointTime),
           d.activeMinutes ?? 0,
@@ -462,6 +510,12 @@ export class DistanceReport {
     const rows = [...this.filteredRows()];
     return sort ? this.dataSource.sortData(rows, sort) : rows;
   }
+}
+
+/** Road check columns of the day-wise export: blank until the day was checked. */
+function roadCsv(cell: RoadCell | undefined, d: DailyDistanceRow): string[] {
+  if (cell?.state !== 'done' || !cell.check) return ['', ''];
+  return [cell.check.km.toFixed(1), odometerBelowRoads(d.mileage?.mileageKm, cell.check.km) ? 'Yes' : d.mileage ? 'No' : ''];
 }
 
 function toRow(e: OfficerReport): OfficerReportRow {
