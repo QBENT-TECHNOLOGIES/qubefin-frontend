@@ -94,6 +94,17 @@ export enum InterestAccrualFrequency {
   Daily = 'D',
   Monthly = 'M',
 }
+export enum TenureUnit {
+  Days = 'D',
+  Months = 'M',
+  Years = 'Y',
+}
+
+export const TENURE_UNIT_OPTIONS: ISelectOption<TenureUnit>[] = [
+  { value: TenureUnit.Days, label: 'Days' },
+  { value: TenureUnit.Months, label: 'Months' },
+  { value: TenureUnit.Years, label: 'Years' },
+];
 
 export const REPAYMENT_FREQUENCY_OPTIONS: ISelectOption<RepaymentFrequency>[] = [
   { value: RepaymentFrequency.Weekly, label: 'Weekly' },
@@ -162,6 +173,91 @@ export class LoanProductBasicInfo implements ILoanProductBasicInfo {
         holidayAdjustmentType: init.holidayAdjustmentType ?? HolidayAdjustmentType.NextWorkingDay,
         isActive: init.isActive ?? true,
         orgUnitIds: init.orgUnitIds ?? [],
+      });
+    }
+  }
+}
+export interface ILoanSettingParameter {
+  id: string;
+  loanProductId: string;
+  tenureUnit: string;
+  tenure: number | null;
+  minLoanAmount: number | null;
+  maxLoanAmount: number | null;
+  minInterestRate: number | null;
+  maxInterestRate: number | null;
+  defaultInterestRate: number | null;
+  calculationMethod: string;
+  interestAccrualFrequency: string;
+  processingFeePercent: number | null;
+  processingFeeSGSTPercent: number | null;
+  processingFeeCGSTPercent: number | null;
+  processingFeeIGSTPercent: number | null;
+  insurancePremiumCharge: number | null;
+  documentationCharge: number | null;
+  creditBureauCharges: number | null;
+  valuationCharges: number | null;
+  legalVerificationCharges: number | null;
+  penaltyCharge: number | null;
+  foreclosureCharge: number | null;
+  effectedFrom: Date | string | null;
+  effectedTo: Date | string | null;
+}
+
+export class LoanSettingParameter implements ILoanSettingParameter {
+  id: string = '';
+  loanProductId: string = '';
+  tenureUnit: string = TenureUnit.Months;
+  tenure: number | null = null;
+  minLoanAmount: number | null = null;
+  maxLoanAmount: number | null = null;
+  minInterestRate: number | null = null;
+  maxInterestRate: number | null = null;
+  defaultInterestRate: number | null = null;
+  calculationMethod: string = CalculationMethod.ReducingBalance;
+  interestAccrualFrequency: string = InterestAccrualFrequency.Monthly;
+  processingFeePercent: number | null = null;
+  processingFeeSGSTPercent: number | null = null;
+  processingFeeCGSTPercent: number | null = null;
+  processingFeeIGSTPercent: number | null = null;
+  insurancePremiumCharge: number | null = null;
+  documentationCharge: number | null = null;
+  creditBureauCharges: number | null = null;
+  valuationCharges: number | null = null;
+  legalVerificationCharges: number | null = null;
+  penaltyCharge: number | null = null;
+  foreclosureCharge: number | null = null;
+  effectedFrom: Date | string | null = new Date();
+  effectedTo: Date | string | null = null;
+
+  constructor(init?: Partial<ILoanSettingParameter>) {
+    if (init) {
+      Object.assign(this, {
+        ...init,
+        id: init.id ?? '',
+        loanProductId: init.loanProductId ?? '',
+        tenureUnit: init.tenureUnit ?? TenureUnit.Months,
+        tenure: init.tenure ?? null,
+        minLoanAmount: init.minLoanAmount ?? null,
+        maxLoanAmount: init.maxLoanAmount ?? null,
+        minInterestRate: init.minInterestRate ?? null,
+        maxInterestRate: init.maxInterestRate ?? null,
+        defaultInterestRate: init.defaultInterestRate ?? null,
+        calculationMethod: init.calculationMethod ?? CalculationMethod.ReducingBalance,
+        interestAccrualFrequency: init.interestAccrualFrequency ?? InterestAccrualFrequency.Monthly,
+        processingFeePercent: init.processingFeePercent ?? null,
+        processingFeeSGSTPercent: init.processingFeeSGSTPercent ?? null,
+        processingFeeCGSTPercent: init.processingFeeCGSTPercent ?? null,
+        processingFeeIGSTPercent: init.processingFeeIGSTPercent ?? null,
+        insurancePremiumCharge: init.insurancePremiumCharge ?? null,
+        documentationCharge: init.documentationCharge ?? null,
+        creditBureauCharges: init.creditBureauCharges ?? null,
+        valuationCharges: init.valuationCharges ?? null,
+        legalVerificationCharges: init.legalVerificationCharges ?? null,
+        penaltyCharge: init.penaltyCharge ?? null,
+        foreclosureCharge: init.foreclosureCharge ?? null,
+        effectedFrom: init.effectedFrom ? new Date(init.effectedFrom) : null,
+        effectedTo: init.effectedTo ? new Date(init.effectedTo) : null,
       });
     }
   }

@@ -1,0 +1,382 @@
+<div class="space-y-4 animate-fade-in">
+    <div>
+        <h3 class="text-base font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 pb-1">
+            Loan Parameter Information
+        </h3>
+        <div class="w-10 h-1 rounded-full bg-primary-500 mt-1"></div>
+    </div>
+
+    @for (param of parameterModel().parameters; track param.id) {
+    <div class="flex items-start gap-3 border-b border-slate-200 dark:border-slate-700 pb-4">
+        <div class="flex-1 space-y-4">
+            <div class="flex items-center gap-2">
+                <span
+                    class="w-6 h-6 rounded-full bg-primary-500 text-white text-xs font-bold flex items-center justify-center">
+                    {{ $index + 1 }}
+                </span>
+                <span class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                    Parameter #{{ $index + 1 }}
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Tenure Unit</mat-label>
+                    <div class="w-12 flex justify-center" matPrefix>
+                        <svg lucideIcon="calendar-range" class="w-5 h-5"></svg>
+                    </div>
+                    <mat-select placeholder="Select Tenure Unit"
+                        [formField]="parameterForm.parameters[$index].tenureUnit">
+                        @for (unit of tenureUnitOptions; track unit.value) {
+                        <mat-option [value]="unit.value">{{ unit.label }}</mat-option>
+                        }
+                    </mat-select>
+                    <mat-error class="cus-error">
+                        {{ parameterForm.parameters[$index].tenureUnit().errors()[0]?.message }}
+                    </mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Tenure</mat-label>
+                    <div class="w-12 flex justify-center" matPrefix>
+                        <svg lucideIcon="hash" class="w-5 h-5"></svg>
+                    </div>
+                    <input matInput type="number" autocomplete="off" placeholder="Enter Tenure"
+                        (keydown)="preventInvalidNumberKeys($event, false)" (paste)="preventInvalidPaste($event, false)"
+                        (wheel)="onNumberWheel($event)" [formField]="parameterForm.parameters[$index].tenure">
+                    <mat-error class="cus-error">
+                        {{ parameterForm.parameters[$index].tenure().errors()[0]?.message }}
+                    </mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Min Loan Amount</mat-label>
+                    <div class="w-12 flex justify-center" matPrefix>
+                        <svg lucideIcon="indian-rupee" class="w-5 h-5"></svg>
+                    </div>
+                    <input matInput type="number" autocomplete="off" placeholder="Enter Min Amount"
+                        (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                        (wheel)="onNumberWheel($event)" [formField]="parameterForm.parameters[$index].minLoanAmount">
+                    <mat-error class="cus-error">
+                        {{ parameterForm.parameters[$index].minLoanAmount().errors()[0]?.message }}
+                    </mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Max Loan Amount</mat-label>
+                    <div class="w-12 flex justify-center" matPrefix>
+                        <svg lucideIcon="indian-rupee" class="w-5 h-5"></svg>
+                    </div>
+                    <input matInput type="number" autocomplete="off" placeholder="Enter Max Amount"
+                        (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                        (wheel)="onNumberWheel($event)" [formField]="parameterForm.parameters[$index].maxLoanAmount">
+                    <mat-error class="cus-error">
+                        {{ parameterForm.parameters[$index].maxLoanAmount().errors()[0]?.message }}
+                    </mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Min Interest Rate (%)</mat-label>
+                    <div class="w-12 flex justify-center" matPrefix>
+                        <svg lucideIcon="percent" class="w-5 h-5"></svg>
+                    </div>
+                    <input matInput type="number" step="0.01" autocomplete="off" placeholder="Enter Min Rate"
+                        (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                        (wheel)="onNumberWheel($event)" [formField]="parameterForm.parameters[$index].minInterestRate">
+                    <mat-error class="cus-error">
+                        {{ parameterForm.parameters[$index].minInterestRate().errors()[0]?.message }}
+                    </mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Max Interest Rate (%)</mat-label>
+                    <div class="w-12 flex justify-center" matPrefix>
+                        <svg lucideIcon="percent" class="w-5 h-5"></svg>
+                    </div>
+                    <input matInput type="number" step="0.01" autocomplete="off" placeholder="Enter Max Rate"
+                        (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                        (wheel)="onNumberWheel($event)" [formField]="parameterForm.parameters[$index].maxInterestRate">
+                    <mat-error class="cus-error">
+                        {{ parameterForm.parameters[$index].maxInterestRate().errors()[0]?.message }}
+                    </mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Default Interest Rate (%)</mat-label>
+                    <div class="w-12 flex justify-center" matPrefix>
+                        <svg lucideIcon="percent" class="w-5 h-5"></svg>
+                    </div>
+                    <input matInput type="number" step="0.01" autocomplete="off" placeholder="Enter Default Rate"
+                        (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                        (wheel)="onNumberWheel($event)"
+                        [formField]="parameterForm.parameters[$index].defaultInterestRate">
+                    <mat-error class="cus-error">
+                        {{ parameterForm.parameters[$index].defaultInterestRate().errors()[0]?.message }}
+                    </mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Calculation Method</mat-label>
+                    <div class="w-12 flex justify-center" matPrefix>
+                        <svg lucideIcon="layers" class="w-5 h-5"></svg>
+                    </div>
+                    <mat-select placeholder="Select Method"
+                        [formField]="parameterForm.parameters[$index].calculationMethod">
+                        @for (method of calculationMethodOptions; track method.value) {
+                        <mat-option [value]="method.value">{{ method.label }}</mat-option>
+                        }
+                    </mat-select>
+                    <mat-error class="cus-error">
+                        {{ parameterForm.parameters[$index].calculationMethod().errors()[0]?.message }}
+                    </mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Interest Accrual Frequency</mat-label>
+                    <div class="w-12 flex justify-center" matPrefix>
+                        <svg lucideIcon="calendar-clock" class="w-5 h-5"></svg>
+                    </div>
+                    <mat-select placeholder="Select Frequency"
+                        [formField]="parameterForm.parameters[$index].interestAccrualFrequency">
+                        @for (freq of accrualFrequencyOptions; track freq.value) {
+                        <mat-option [value]="freq.value">{{ freq.label }}</mat-option>
+                        }
+                    </mat-select>
+                    <mat-error class="cus-error">
+                        {{ parameterForm.parameters[$index].interestAccrualFrequency().errors()[0]?.message }}
+                    </mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Effected From</mat-label>
+                    <div class="w-12 flex justify-center" matPrefix>
+                        <svg lucideIcon="calendar-check" class="w-5 h-5"></svg>
+                    </div>
+                    <input matInput [matDatepicker]="fromPicker" readonly placeholder="Select Date"
+                        (keydown)="preventDateKeyInput($event)" (paste)="preventDateKeyInput($event)"
+                        [formField]="parameterForm.parameters[$index].effectedFrom">
+                    <mat-datepicker-toggle matIconSuffix [for]="fromPicker"></mat-datepicker-toggle>
+                    <mat-datepicker #fromPicker></mat-datepicker>
+                    <mat-error class="cus-error">
+                        {{ parameterForm.parameters[$index].effectedFrom().errors()[0]?.message }}
+                    </mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Effected To </mat-label>
+                    <div class="w-12 flex justify-center" matPrefix>
+                        <svg lucideIcon="calendar-check" class="w-5 h-5"></svg>
+                    </div>
+                    <input matInput [matDatepicker]="toPicker" readonly placeholder="Ongoing if blank"
+                        (keydown)="preventDateKeyInput($event)" (paste)="preventDateKeyInput($event)"
+                        [formField]="parameterForm.parameters[$index].effectedTo">
+                    <mat-datepicker-toggle matIconSuffix [for]="toPicker"></mat-datepicker-toggle>
+                    <mat-datepicker #toPicker></mat-datepicker>
+                    <mat-error class="cus-error">
+                        {{ parameterForm.parameters[$index].effectedTo().errors()[0]?.message }}
+                    </mat-error>
+                </mat-form-field>
+            </div>
+
+            <div>
+                <!-- <button type="button" (click)="toggleCharges(param.id)"
+                    class="flex items-center gap-1.5 text-xs font-semibold text-primary-600 dark:text-primary-400 cursor-pointer">
+                    <svg lucideIcon="chevron-right" class="w-4 h-4 transition-transform"
+                        [class.rotate-90]="isChargesExpanded(param.id)"></svg>
+                    Fees, GST &amp; Other Charges (Optional)
+                </button> -->
+
+                <p
+                    class="flex items-center gap-1.5 text-xs font-semibold text-primary-600 dark:text-primary-400 cursor-pointer">
+                    Fees, GST &amp; Other Charges (Optional)</p>
+                <!-- @if (isChargesExpanded(param.id)) { -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-x-4 gap-y-5 mt-3">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Processing Fee (%)</mat-label>
+                        <div class="w-12 flex justify-center" matPrefix>
+                            <svg lucideIcon="percent" class="w-5 h-5"></svg>
+                        </div>
+                        <input matInput type="number" step="0.01" autocomplete="off" placeholder="0.00"
+                            (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                            (wheel)="onNumberWheel($event)"
+                            [formField]="parameterForm.parameters[$index].processingFeePercent">
+                        <mat-error class="cus-error">
+                            {{ parameterForm.parameters[$index].processingFeePercent().errors()[0]?.message }}
+                        </mat-error>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Processing Fee SGST (%)</mat-label>
+                        <div class="w-12 flex justify-center" matPrefix>
+                            <svg lucideIcon="percent" class="w-5 h-5"></svg>
+                        </div>
+                        <input matInput type="number" step="0.01" autocomplete="off" placeholder="0.00"
+                            (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                            (wheel)="onNumberWheel($event)"
+                            [formField]="parameterForm.parameters[$index].processingFeeSGSTPercent">
+                        <mat-error class="cus-error">
+                            {{ parameterForm.parameters[$index].processingFeeSGSTPercent().errors()[0]?.message }}
+                        </mat-error>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Processing Fee CGST (%)</mat-label>
+                        <div class="w-12 flex justify-center" matPrefix>
+                            <svg lucideIcon="percent" class="w-5 h-5"></svg>
+                        </div>
+                        <input matInput type="number" step="0.01" autocomplete="off" placeholder="0.00"
+                            (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                            (wheel)="onNumberWheel($event)"
+                            [formField]="parameterForm.parameters[$index].processingFeeCGSTPercent">
+                        <mat-error class="cus-error">
+                            {{ parameterForm.parameters[$index].processingFeeCGSTPercent().errors()[0]?.message }}
+                        </mat-error>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Processing Fee IGST (%)</mat-label>
+                        <div class="w-12 flex justify-center" matPrefix>
+                            <svg lucideIcon="percent" class="w-5 h-5"></svg>
+                        </div>
+                        <input matInput type="number" step="0.01" autocomplete="off" placeholder="0.00"
+                            (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                            (wheel)="onNumberWheel($event)"
+                            [formField]="parameterForm.parameters[$index].processingFeeIGSTPercent">
+                        <mat-error class="cus-error">
+                            {{ parameterForm.parameters[$index].processingFeeIGSTPercent().errors()[0]?.message }}
+                        </mat-error>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Insurance Premium Charge</mat-label>
+                        <div class="w-12 flex justify-center" matPrefix>
+                            <svg lucideIcon="indian-rupee" class="w-5 h-5"></svg>
+                        </div>
+                        <input matInput type="number" step="0.01" autocomplete="off" placeholder="0.00"
+                            (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                            (wheel)="onNumberWheel($event)"
+                            [formField]="parameterForm.parameters[$index].insurancePremiumCharge">
+                        <mat-error class="cus-error">
+                            {{ parameterForm.parameters[$index].insurancePremiumCharge().errors()[0]?.message }}
+                        </mat-error>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Documentation Charge</mat-label>
+                        <div class="w-12 flex justify-center" matPrefix>
+                            <svg lucideIcon="file-text" class="w-5 h-5"></svg>
+                        </div>
+                        <input matInput type="number" step="0.01" autocomplete="off" placeholder="0.00"
+                            (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                            (wheel)="onNumberWheel($event)"
+                            [formField]="parameterForm.parameters[$index].documentationCharge">
+                        <mat-error class="cus-error">
+                            {{ parameterForm.parameters[$index].documentationCharge().errors()[0]?.message }}
+                        </mat-error>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Credit Bureau Charges</mat-label>
+                        <div class="w-12 flex justify-center" matPrefix>
+                            <svg lucideIcon="indian-rupee" class="w-5 h-5"></svg>
+                        </div>
+                        <input matInput type="number" step="0.01" autocomplete="off" placeholder="0.00"
+                            (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                            (wheel)="onNumberWheel($event)"
+                            [formField]="parameterForm.parameters[$index].creditBureauCharges">
+                        <mat-error class="cus-error">
+                            {{ parameterForm.parameters[$index].creditBureauCharges().errors()[0]?.message }}
+                        </mat-error>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Valuation Charges</mat-label>
+                        <div class="w-12 flex justify-center" matPrefix>
+                            <svg lucideIcon="indian-rupee" class="w-5 h-5"></svg>
+                        </div>
+                        <input matInput type="number" step="0.01" autocomplete="off" placeholder="0.00"
+                            (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                            (wheel)="onNumberWheel($event)"
+                            [formField]="parameterForm.parameters[$index].valuationCharges">
+                        <mat-error class="cus-error">
+                            {{ parameterForm.parameters[$index].valuationCharges().errors()[0]?.message }}
+                        </mat-error>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Legal Verification Charges</mat-label>
+                        <div class="w-12 flex justify-center" matPrefix>
+                            <svg lucideIcon="indian-rupee" class="w-5 h-5"></svg>
+                        </div>
+                        <input matInput type="number" step="0.01" autocomplete="off" placeholder="0.00"
+                            (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                            (wheel)="onNumberWheel($event)"
+                            [formField]="parameterForm.parameters[$index].legalVerificationCharges">
+                        <mat-error class="cus-error">
+                            {{ parameterForm.parameters[$index].legalVerificationCharges().errors()[0]?.message }}
+                        </mat-error>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Penalty Charge</mat-label>
+                        <div class="w-12 flex justify-center" matPrefix>
+                            <svg lucideIcon="indian-rupee" class="w-5 h-5"></svg>
+                        </div>
+                        <input matInput type="number" step="0.01" autocomplete="off" placeholder="0.00"
+                            (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                            (wheel)="onNumberWheel($event)"
+                            [formField]="parameterForm.parameters[$index].penaltyCharge">
+                        <mat-error class="cus-error">
+                            {{ parameterForm.parameters[$index].penaltyCharge().errors()[0]?.message }}
+                        </mat-error>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Foreclosure Charge</mat-label>
+                        <div class="w-12 flex justify-center" matPrefix>
+                            <svg lucideIcon="indian-rupee" class="w-5 h-5"></svg>
+                        </div>
+                        <input matInput type="number" step="0.01" autocomplete="off" placeholder="0.00"
+                            (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                            (wheel)="onNumberWheel($event)"
+                            [formField]="parameterForm.parameters[$index].foreclosureCharge">
+                        <mat-error class="cus-error">
+                            {{ parameterForm.parameters[$index].foreclosureCharge().errors()[0]?.message }}
+                        </mat-error>
+                    </mat-form-field>
+                </div>
+                <!-- } -->
+            </div>
+
+            <div class="flex justify-end">
+                <button type="button" (click)="makeCopy($index)"
+                    class="cursor-pointer glass-input shadow rounded-lg px-3.5 py-1.5 flex items-center gap-1.5 text-xs font-semibold text-primary-600 dark:text-primary-400 hover:shadow-glass transition lift">
+                    <svg lucideIcon="files" class="w-4 h-4"></svg>
+                    Make a New Copy
+                </button>
+            </div>
+        </div>
+
+        <div (click)="removeParameter($index)" matTooltip="Delete"
+            class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-red-100 text-red-500 hover:text-red-700 cursor-pointer shrink-0">
+            <svg lucideIcon="trash-2" class="w-5 h-5"></svg>
+        </div>
+    </div>
+    }
+
+    <div class="flex justify-end items-center">
+        <button type="button" (click)="addParameter()"
+            class="cursor-pointer ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r to-primary-500 from-secondary-500">
+            <svg lucideIcon="plus" class="w-5 h-5"></svg>
+            Add Parameter
+        </button>
+    </div>
+
+    <div class="mt-2 border-t border-slate-200/20 dark:border-white/10 px-3 py-4 bg-slate-400/5 flex justify-end">
+        <button type="button" (click)="onSubmit()"
+            class="ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500">
+            Save &amp; Next
+            <svg lucideIcon="chevron-right" class="w-5 h-5"></svg>
+        </button>
+    </div>
+</div>

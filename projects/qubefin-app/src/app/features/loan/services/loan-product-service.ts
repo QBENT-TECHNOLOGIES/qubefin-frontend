@@ -1,7 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { ApiPaths } from 'qubefin-core';
-import { ILoanProductBasicInfo, ILoanProductView } from '../models/loan-products';
+import {
+  ILoanProductBasicInfo,
+  ILoanProductView,
+  ILoanSettingParameter,
+} from '../models/loan-products';
 import { Observable } from 'rxjs';
 
 @Injectable({
@@ -25,5 +29,12 @@ export class LoanProductService {
 
   updateBasicDetails(id: string, payload: any) {
     return this.httpClient.put(`loan-api/loan-products/basic/${id}`, payload);
+  }
+  getParameters(id: string) {
+    return this.httpClient.get<ILoanSettingParameter[]>(`loan-api/loan-products/parameters/${id}`);
+  }
+
+  updateParameters(id: string, payload: any) {
+    return this.httpClient.put(`loan-api/loan-products/parameters/${id}`, payload);
   }
 }

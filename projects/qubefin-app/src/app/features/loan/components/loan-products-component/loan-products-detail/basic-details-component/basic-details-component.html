@@ -1,6 +1,5 @@
 <div class="animate-fade-in space-y-4">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Left: Basic Details -->
         <div>
             <h3 class="box-content-heading mb-2!">
                 Basic Details
@@ -85,7 +84,7 @@
                         <div class="w-12 flex justify-center" matPrefix>
                             <svg lucideIcon="hash" class="w-5 h-5"></svg>
                         </div>
-                        <input matInput [formField]="basicForm.productCode" placeholder="Auto-generated on save" />
+                        <input matInput [formField]="basicForm.productCode" placeholder="Auto-generated on create" />
                     </mat-form-field>
                 </div>
 
@@ -227,7 +226,7 @@
     <div class="step-footer-area">
         <div class="flex flex-1 justify-end items-center gap-3">
             <button type="button" (click)="onSubmit()" class="global-btn ripple-btn shadow shine-sweep lift">
-                Save
+                {{ isEditMode() ? 'Save &amp; Next' : 'Create &amp; Next' }}
                 <svg lucideIcon="chevron-right" class="w-5 h-5"></svg>
             </button>
         </div>

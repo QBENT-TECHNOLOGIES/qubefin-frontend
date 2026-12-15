@@ -23,9 +23,8 @@
         <mat-step>
             <ng-template matStepLabel>Parameters</ng-template>
             @if (activeStepIndex() === 1) {
-            <div class="p-6 text-sm text-slate-500">
-                Parameters step
-            </div>
+            <qfin-parameters-component [productId]="productId()" (onParameterUpdate)="onParameterUpdate()">
+            </qfin-parameters-component>
             }
         </mat-step>
         }
