@@ -20,9 +20,11 @@ import { catchError, of, tap } from 'rxjs';
 import { OrganizationUnitLocation } from '../../../../../global/models/organization-unit';
 import { OrganizationUnitService } from '../../../../../global/services/organization-unit-service';
 import {
+  HOLIDAY_ADJUSTMENT_OPTIONS,
   ILoanProductBasicInfo,
   ILoanType,
   LoanProductBasicInfo,
+  REPAYMENT_FREQUENCY_OPTIONS,
 } from '../../../../models/loan-products';
 import { LoanProductService } from '../../../../services/loan-product-service';
 import { LoanProductStore } from '../../../../stores/loan-product-store';
@@ -58,6 +60,8 @@ export class BasicDetailsComponent {
   onUpdate = output<void>();
   onCreateCategory = output<void>();
 
+  readonly repaymentFrequencyOptions = REPAYMENT_FREQUENCY_OPTIONS;
+  readonly holidayAdjustmentOptions = HOLIDAY_ADJUSTMENT_OPTIONS;
   private readonly loanProductService = inject(LoanProductService);
   private readonly loanProductStore = inject(LoanProductStore);
   private readonly orgUnitService = inject(OrganizationUnitService);
@@ -134,6 +138,8 @@ export class BasicDetailsComponent {
     required(path.alias, { message: 'Alias is required.' });
     maxLength(path.alias, 20, { message: 'Alias cannot exceed 20 characters.' });
     required(path.loanTypeId, { message: 'Category is required.' });
+    required(path.repaymentFrequency, { message: 'Repayment Frequency is required.' });
+    required(path.holidayAdjustmentType, { message: 'Holiday Adjustment Type is required.' });
     readonly(path.productCode, { when: () => true });
   });
 
@@ -250,6 +256,8 @@ export class BasicDetailsComponent {
       name: formVal.name.trim(),
       alias: formVal.alias.trim().toUpperCase(),
       loanTypeId: formVal.loanTypeId,
+      repaymentFrequency: formVal.repaymentFrequency,
+      holidayAdjustmentType: formVal.holidayAdjustmentType,
       isActive: formVal.isActive,
       orgUnitIds: selectedUnitIds,
     };

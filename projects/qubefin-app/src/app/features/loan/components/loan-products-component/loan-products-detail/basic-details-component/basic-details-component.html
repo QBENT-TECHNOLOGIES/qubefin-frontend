@@ -89,7 +89,37 @@
                     </mat-form-field>
                 </div>
 
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                        <mat-label>Repayment Frequency</mat-label>
+                        <div class="w-12 flex justify-center" matPrefix>
+                            <svg lucideIcon="rotate-ccw" class="w-5 h-5"></svg>
+                        </div>
+                        <mat-select [formField]="basicForm.repaymentFrequency" placeholder="Select Frequency">
+                            @for (item of repaymentFrequencyOptions; track item.value) {
+                            <mat-option [value]="item.value">{{ item.label }}</mat-option>
+                            }
+                        </mat-select>
+                        <mat-error class="cus-error">
+                            {{ basicForm.repaymentFrequency().errors()[0]?.message }}
+                        </mat-error>
+                    </mat-form-field>
 
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                        <mat-label>Holiday Adjustment</mat-label>
+                        <div class="w-12 flex justify-center" matPrefix>
+                            <svg lucideIcon="calendar-clock" class="w-5 h-5"></svg>
+                        </div>
+                        <mat-select [formField]="basicForm.holidayAdjustmentType" placeholder="Select Adjustment">
+                            @for (item of holidayAdjustmentOptions; track item.value) {
+                            <mat-option [value]="item.value">{{ item.label }}</mat-option>
+                            }
+                        </mat-select>
+                        <mat-error class="cus-error">
+                            {{ basicForm.holidayAdjustmentType().errors()[0]?.message }}
+                        </mat-error>
+                    </mat-form-field>
+                </div>
 
                 <div class="flex items-center">
                     <mat-checkbox [formField]="basicForm.isActive" color="primary">
