@@ -1,0 +1,189 @@
+<qfin-sourcing-stepper [steps]="steps" [current]="step()" />
+
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start [&>*]:min-w-0">
+  <!-- ============ LEFT: consent ============ -->
+  <div class="space-y-4">
+    <section class="rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 p-4">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-violet-500 to-indigo-600 text-white flex items-center justify-center shadow">
+          <svg lucideIcon="shield-check" class="w-5 h-5"></svg>
+        </span>
+        <div>
+          <h3 class="font-bold text-slate-800 dark:text-slate-100">Aadhaar eKYC Consent</h3>
+          <p class="text-xs text-slate-500">Please read this to the member</p>
+        </div>
+        @if (step() > 0) {
+        <span class="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-green-500/10 text-green-700 dark:text-green-400">
+          <svg lucideIcon="check" class="w-3 h-3"></svg>
+          Accepted @if (consentOn()) { · {{ consentOn() | date: 'd MMM, h:mm a' }} }
+        </span>
+        }
+      </div>
+      <div class="rounded-xl bg-white/80 dark:bg-white/5 border border-slate-100 dark:border-white/5 border-l-4 border-l-green-600 p-4 text-sm leading-relaxed text-slate-800 dark:text-slate-200">
+        <p>I, <strong>{{ member()?.fullName || 'the member' }}</strong>, give my consent to WeGrow Financial Services Pvt. Ltd. to use my
+          Aadhaar number and OTP to fetch my demographic details from UIDAI for KYC verification.</p>
+        <p class="mt-2 text-slate-500 dark:text-slate-400">My details will be used only for loan processing and will not be shared without my permission.</p>
+      </div>
+      <label class="mt-3 flex items-center gap-3 rounded-xl border px-3 py-2.5 transition"
+        [ngClass]="[consent() ? 'bg-green-50 border-green-300 dark:bg-green-500/10 dark:border-green-500/30' : 'bg-white/60 border-slate-200 dark:bg-white/5 dark:border-white/10', step() === 0 ? 'cursor-pointer' : 'pointer-events-none']">
+        <input type="checkbox" class="sr-only peer" [checked]="consent() || step() > 0" [disabled]="step() > 0" (change)="onConsentChange($any($event.target).checked)" />
+        <span class="w-5 h-5 shrink-0 rounded-md border-2 flex items-center justify-center peer-focus-visible:ring-2 peer-focus-visible:ring-secondary-400"
+          [ngClass]="consent() || step() > 0 ? 'bg-green-600 border-green-600 text-white' : 'border-slate-300 dark:border-white/20'">
+          @if (consent() || step() > 0) { <svg lucideIcon="check" class="w-3.5 h-3.5"></svg> }
+        </span>
+        <span class="text-sm font-medium" [ngClass]="consent() || step() > 0 ? 'text-green-800 dark:text-green-300' : 'text-slate-600 dark:text-slate-300'">
+          Member has heard and agrees to the consent
+        </span>
+      </label>
+    </section>
+
+    <section class="rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 p-4">
+      <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+        {{ step() === 2 ? 'Fetched from UIDAI' : 'Details we will fetch from UIDAI' }}
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        @for (f of fetchFields; track f.label) {
+        <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border"
+          [ngClass]="step() === 2 ? 'bg-green-50 text-green-800 border-green-200 dark:bg-green-500/10 dark:text-green-300 dark:border-green-400/20' : 'bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-500/10 dark:text-teal-300 dark:border-teal-400/20'">
+          <svg [lucideIcon]="step() === 2 ? 'check' : f.icon" class="w-3.5 h-3.5"></svg>{{ f.label }}
+        </span>
+        }
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ RIGHT: Aadhaar / OTP / result ============ -->
+  <section class="rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 p-4">
+    <!-- the OTP (step 1) is entered in AadhaarOtpModal, so the form stays here behind it -->
+    @switch (step() === 2 ? 2 : 0) {
+    @case (0) {
+    <div class="flex items-center gap-3 mb-4">
+      <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-teal-400 to-teal-600 text-white flex items-center justify-center shadow">
+        <svg lucideIcon="id-card" class="w-5 h-5"></svg>
+      </span>
+      <div>
+        <h3 class="font-bold text-slate-800 dark:text-slate-100">Aadhaar eKYC</h3>
+        <p class="text-xs text-slate-500">Enter the member's 12-digit Aadhaar</p>
+      </div>
+    </div>
+
+    <!-- min-w-0: a fieldset is min-width: min-content by default and would push the card wider than its column -->
+    <fieldset class="min-w-0" [disabled]="!consent()" [class.opacity-60]="!consent()">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-sm font-semibold text-slate-800 dark:text-slate-200">Aadhaar Number <span class="text-red-500">*</span></span>
+        <span class="text-xs font-bold" [ngClass]="aadhaarNumber().length === 12 ? 'text-teal-600' : 'text-slate-400'">{{ aadhaarNumber().length }} / 12</span>
+      </div>
+      <qfin-aadhaar-number-input [(value)]="aadhaarNumber" [disabled]="!consent()" />
+      <p class="mt-1.5 text-[11px] text-slate-400 flex items-center gap-1">
+        <svg lucideIcon="lock" class="w-3 h-3"></svg>Numbers only · stored masked as {{ maskAadhaar(aadhaarNumber()) }}
+      </p>
+      @if (aadhaarNumber().length === 12 && !aadhaarValid()) {
+      <p class="mt-1 text-xs text-red-500">An Aadhaar number does not start with 0 or 1.</p>
+      }
+
+      <!-- stacked: the card is half the content width, too narrow for both side by side -->
+      <div class="grid grid-cols-1 gap-4 mt-4 [&>*]:min-w-0">
+        <div>
+          <label for="aadhaarMobile" class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">Mobile Number <span class="text-red-500">*</span></label>
+          <div class="flex items-center gap-2 rounded-xl border bg-white/80 dark:bg-white/5 px-2 py-1.5"
+            [ngClass]="mobileNo().length === 10 && !mobileValid() ? 'border-red-400' : 'border-slate-200 dark:border-white/10'">
+            <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-secondary-50 dark:bg-secondary-500/10 text-secondary-600 dark:text-secondary-400 text-sm font-bold">
+              <svg lucideIcon="smartphone" class="w-4 h-4"></svg>+91
+            </span>
+            <input id="aadhaarMobile" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile"
+              [value]="mobileNo()" (input)="onMobileInput($event)"
+              class="flex-1 min-w-0 bg-transparent outline-none text-sm font-semibold tracking-wide text-slate-800 dark:text-slate-100 placeholder:font-normal placeholder:text-slate-400 py-1" />
+            @if (mobileValid()) { <svg lucideIcon="circle-check" class="w-5 h-5 text-green-600 mr-1"></svg> }
+          </div>
+          <p class="mt-1.5 text-[11px] text-slate-400">OTP goes to the Aadhaar-linked mobile</p>
+        </div>
+        <div>
+          <span class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">Verify via</span>
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/5 [&>*]:min-w-0">
+            <button type="button" (click)="verifyVia.set('otp')"
+              class="flex items-center justify-center gap-2 h-9 rounded-lg text-[12.5px] font-semibold transition cursor-pointer"
+              [ngClass]="verifyVia() === 'otp' ? 'bg-white dark:bg-slate-700 text-secondary-600 dark:text-white shadow-sm' : 'text-slate-500'">
+              <svg lucideIcon="message-square" class="w-4 h-4"></svg>Aadhaar OTP
+            </button>
+            <button type="button" disabled title="Face Auth is coming soon"
+              class="flex items-center justify-center gap-1.5 h-9 rounded-lg text-[12.5px] font-semibold text-slate-400 cursor-not-allowed">
+              <svg lucideIcon="scan" class="w-4 h-4"></svg>Face Auth
+              <span class="text-[9px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-white/10">Soon</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="flex items-center justify-end gap-3 mt-5 pt-4 border-t border-slate-200/70 dark:border-white/5">
+      @if (!canSendOtp() && !sending()) {
+      <span class="text-xs text-slate-400 mr-auto">
+        @if (!consent()) { Tick the consent to continue. }
+        @else if (!aadhaarValid()) { Enter a valid 12-digit Aadhaar number. }
+        @else if (!mobileValid()) { Enter a valid 10-digit mobile number. }
+      </span>
+      }
+      <button type="button" (click)="sendOtp()" [disabled]="!canSendOtp()" class="global-btn shine-sweep lift disabled:opacity-50 disabled:pointer-events-none">
+        <svg [lucideIcon]="sending() ? 'loader-circle' : 'send'" class="w-4 h-4" [class.animate-spin]="sending()"></svg>
+        Send OTP
+      </button>
+    </div>
+    }
+
+    @case (2) {
+    <div class="flex items-center gap-3 mb-4">
+      <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-green-500 to-green-700 text-white flex items-center justify-center shadow">
+        <svg lucideIcon="badge-check" class="w-5 h-5"></svg>
+      </span>
+      <div class="flex-1">
+        <h3 class="font-bold text-slate-800 dark:text-slate-100">Aadhaar verified</h3>
+        <p class="text-xs text-slate-500">Details fetched from UIDAI</p>
+      </div>
+      @if (isMock()) {
+      <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">Mock eKYC</span>
+      }
+    </div>
+
+    @if (details(); as d) {
+    <div class="flex gap-4 items-start">
+      @if (photo()) {
+      <img [src]="photo()" alt="Aadhaar photo" class="w-24 h-28 rounded-xl object-cover border border-white shadow shrink-0" />
+      }
+      <dl class="flex-1 grid grid-cols-1 sm:grid-cols-2 rounded-xl bg-white/70 dark:bg-white/5 border border-slate-100 dark:border-white/5 overflow-hidden">
+        @for (f of [
+          { label: 'Full Name', value: d.name },
+          { label: 'Aadhaar No.', value: maskAadhaar(d.maskedAadhaar || aadhaarNumber()) },
+          { label: 'Date of Birth', value: d.dateOfBirth ? (d.dateOfBirth | date: 'd MMM yyyy') + (age() !== null ? ' · ' + age() + ' y' : '') : null },
+          { label: 'Gender', value: d.gender },
+          { label: 'Care of', value: d.careOf },
+          { label: 'Linked Mobile', value: d.mobileLinked ? 'Yes' : 'No' }
+        ]; track f.label) {
+        <div class="px-3 py-2.5 border-b border-slate-100 dark:border-white/5">
+          <dt class="text-[11px] text-slate-400 flex items-center gap-1"><svg lucideIcon="lock" class="w-3 h-3"></svg>{{ f.label }}</dt>
+          <dd class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ f.value || '—' }}</dd>
+        </div>
+        }
+        <div class="px-3 py-2.5 sm:col-span-2">
+          <dt class="text-[11px] text-slate-400 flex items-center gap-1"><svg lucideIcon="lock" class="w-3 h-3"></svg>Address</dt>
+          <dd class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ d.address || '—' }}</dd>
+        </div>
+      </dl>
+    </div>
+    } @else if (alreadyVerified()) {
+    <div class="rounded-xl bg-green-50/80 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 p-3 text-sm text-green-800 dark:text-green-300 flex gap-2">
+      <svg lucideIcon="circle-check" class="w-5 h-5 shrink-0"></svg>
+      <span>Aadhaar {{ maskAadhaar(member()?.aadhaar?.number) }} was verified
+        @if (member()?.aadhaar?.verifiedOn) { on {{ member()?.aadhaar?.verifiedOn | date: 'd MMM yyyy' }} }.</span>
+    </div>
+    }
+
+    <div class="flex items-center justify-end gap-3 mt-5 pt-4 border-t border-slate-200/70 dark:border-white/5">
+      <button type="button" (click)="continue()" class="global-btn shine-sweep lift">
+        Continue to additional document
+        <svg lucideIcon="arrow-right" class="w-4 h-4"></svg>
+      </button>
+    </div>
+    }
+    }
+  </section>
+</div>

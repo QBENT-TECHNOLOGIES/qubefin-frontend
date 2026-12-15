@@ -1,0 +1,126 @@
+<div class="overflow-auto scroll-thin" [ngClass]="{ 'h-[calc(100vh-170px-64px)] overflow-y-auto': isCollapsed() }">
+  <table mat-table [dataSource]="data()" matSort [matSortActive]="sortOn()" [matSortDirection]="sortDirection()" matSortDisableClear
+    (matSortChange)="sortChanged.emit($event)" class="w-full table" [ngClass]="{ 'min-w-[860px] [&_th]:whitespace-nowrap [&_td]:whitespace-nowrap': !isCollapsed() }">
+
+    <ng-container matColumnDef="sl">
+      <th mat-header-cell *matHeaderCellDef class="w-12">#</th>
+      <td mat-cell *matCellDef="let row; let i = index" class="px-3 py-1.5 text-[12px] text-slate-400">
+        {{ pageIndex() * pageSize() + i + 1 }}
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="groupCompact">
+      <th mat-header-cell *matHeaderCellDef>Group</th>
+      <td mat-cell *matCellDef="let item" class="px-3 py-1.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 shrink-0 rounded-full bg-linear-to-br text-white text-[11px] font-bold flex items-center justify-center"
+            [ngClass]="toneOf(item).avatar">{{ initials(item.name) }}</div>
+          <div class="min-w-0">
+            <div class="text-[12.5px] font-semibold text-slate-800 dark:text-slate-200 truncate">{{ item.name }}</div>
+            <div class="text-[10.5px] text-primary-700 dark:text-primary-600 truncate">
+              {{ item.code }}@if (item.summary) { · {{ item.summary.verified }}/{{ item.summary.members }} KYC }
+            </div>
+          </div>
+        </div>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="group">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header="name">Group</th>
+      <td mat-cell *matCellDef="let item" class="px-3 py-1.5">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 shrink-0 rounded-full bg-linear-to-br text-white text-[12px] font-bold flex items-center justify-center shadow ring-2 ring-white/70 dark:ring-white/10"
+            [ngClass]="toneOf(item).avatar">
+            {{ initials(item.name) }}
+          </div>
+          <div class="min-w-0">
+            <span class="text-[13px] font-semibold text-slate-800 dark:text-slate-200">{{ item.name }}</span>
+            <br />
+            <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 dark:text-slate-500">
+              <svg lucideIcon="map-pin" class="w-3 h-3"></svg>{{ item.areaName || item.branchName || '—' }}
+            </span>
+          </div>
+        </div>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="code">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header="code">Code</th>
+      <td mat-cell *matCellDef="let item" class="px-3 py-1.5">
+        <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold tracking-wide" [ngClass]="toneOf(item).chip">{{ item.code }}</span>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="members">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header="members">Members</th>
+      <td mat-cell *matCellDef="let item" class="px-3 py-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200">
+        @if (item.summary) { {{ item.summary.members }} } @else { <span class="inline-block w-6 h-3 rounded bg-slate-200/80 dark:bg-white/10 animate-pulse"></span> }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="progress">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header="progress">KYC Progress</th>
+      <td mat-cell *matCellDef="let item" class="px-3 py-1.5">
+        @if (item.summary) {
+        <div class="flex items-center gap-2.5 min-w-[180px]">
+          <div class="flex-1 h-1.5 rounded-full bg-slate-200/80 dark:bg-white/10 overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-700"
+              [ngClass]="percent(item) === 100 ? 'bg-green-600' : percent(item) >= 50 ? 'bg-linear-to-r from-primary-500 to-green-600' : 'bg-orange-500'"
+              [style.width.%]="percent(item)"></div>
+          </div>
+          <span class="text-[12px] font-semibold text-slate-700 dark:text-slate-200 w-10 text-right">{{ item.summary.verified }}/{{ item.summary.members }}</span>
+        </div>
+        } @else {
+        <div class="h-1.5 w-44 rounded-full bg-slate-200/80 dark:bg-white/10 animate-pulse"></div>
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="pending">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header="pending">Pending</th>
+      <td mat-cell *matCellDef="let item" class="px-3 py-1.5">
+        @if (item.summary) {
+        @if (item.summary.pending) {
+        <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-semibold bg-orange-500/10 text-orange-600 dark:text-orange-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span>{{ item.summary.pending }} pending
+        </span>
+        } @else {
+        <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-semibold bg-green-500/10 text-green-700 dark:text-green-400">
+          <svg lucideIcon="check" class="w-3 h-3"></svg>All verified
+        </span>
+        }
+        } @else { <span class="text-[12px] text-slate-400">—</span> }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="action">
+      <th mat-header-cell *matHeaderCellDef class="text-right!">Actions</th>
+      <td mat-cell *matCellDef="let item">
+        <div class="w-full flex justify-end">
+          <div class="flex items-center justify-center rounded-full cursor-pointer w-9 h-9 hover:bg-primary-400/10"
+            matTooltip="Open members" (click)="$event.stopPropagation(); onOpen.emit(item.id)">
+            <svg lucideIcon="arrow-up-right" class="w-5 h-5 text-primary-500 dark:text-primary-500 hover:text-primary-600"></svg>
+          </div>
+        </div>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns()" class="transition-colors cursor-pointer" [class.bg-primary-500/10]="selectedId() === row.id" (click)="onOpen.emit(row.id)"></tr>
+
+    <tr class="mat-row" *matNoDataRow>
+      <td class="mat-cell px-8 text-center! text-slate-400 border-b-0" [attr.colspan]="columns().length">
+        <div class="flex justify-center items-center gap-2 py-6">
+          <svg lucideIcon="triangle-alert" class="w-5 h-5 text-slate-400"></svg>
+          No group found.
+        </div>
+      </td>
+    </tr>
+  </table>
+
+  @if (!isCollapsed()) {
+  <mat-paginator [length]="totalRecords()" [pageSize]="pageSize()" [pageIndex]="pageIndex()"
+    [pageSizeOptions]="[10,20,50]" (page)="pageChanged.emit($event)">
+  </mat-paginator>
+  }
+</div>

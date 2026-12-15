@@ -1,0 +1,285 @@
+<qfin-sourcing-stepper [steps]="steps" [current]="bankStep" [labelsBelow]="true" [showSummary]="true" />
+
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start [&>*]:min-w-0">
+  <!-- ============ LEFT: account entry ============ -->
+  <section class="rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 p-4">
+    <div class="flex items-center gap-3 mb-4">
+      <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-sky-500 to-blue-700 text-white flex items-center justify-center shadow">
+        <svg lucideIcon="landmark" class="w-5 h-5"></svg>
+      </span>
+      <div>
+        <h3 class="font-bold text-slate-800 dark:text-slate-100">Disbursal account</h3>
+        <p class="text-xs text-slate-500">
+          @if (account()?.isVerified) { Enter another account to replace the verified one. } @else { Enter the member's bank account. }
+        </p>
+      </div>
+    </div>
+
+    <!-- Verification method -->
+    <div class="grid grid-cols-2 gap-1 p-1 mb-4 rounded-xl bg-slate-100 dark:bg-white/5 [&>*]:min-w-0" role="tablist" aria-label="Verification method">
+      @for (m of methods; track m.value) {
+      <button type="button" role="tab" [attr.aria-selected]="method() === m.value" (click)="setMethod(m.value)" [disabled]="busy()"
+        class="flex items-center justify-center gap-2 h-11 px-2 rounded-lg text-left transition cursor-pointer disabled:cursor-not-allowed"
+        [ngClass]="method() === m.value ? 'bg-white dark:bg-slate-700 text-secondary-600 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'">
+        <svg [lucideIcon]="m.icon" class="w-4 h-4 shrink-0"></svg>
+        <span class="min-w-0 leading-tight">
+          <span class="block text-[12.5px] font-semibold truncate">{{ m.label }}</span>
+          <span class="block text-[10.5px] font-normal opacity-75 truncate">{{ m.hint }}</span>
+        </span>
+      </button>
+      }
+    </div>
+
+    <div class="space-y-3">
+      <div>
+        <label for="holderName" class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">Account Holder Name <span class="text-red-500">*</span></label>
+        <input id="holderName" type="text" autocomplete="off" [value]="holderName()" (input)="holderName.set($any($event.target).value)" [disabled]="busy() || waitingForPayment()"
+          placeholder="As in the bank passbook"
+          class="w-full rounded-xl border bg-white/80 dark:bg-white/5 px-3 py-2.5 outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 placeholder:font-normal placeholder:text-slate-400 focus:ring-2 focus:ring-secondary-500/20"
+          [ngClass]="submitted() && !holderValid() ? 'border-red-400' : 'border-slate-200 dark:border-white/10'" />
+        @if (method() === 'UpiLink') {
+        <p class="mt-1 text-[11px] text-slate-400">Matched against the name at the bank of the account the member pays from.</p>
+        }
+      </div>
+      @if (method() === 'Instant') {
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 [&>*]:min-w-0">
+        <div>
+          <label for="accountNumber" class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">Account Number <span class="text-red-500">*</span></label>
+          <div class="flex items-center rounded-xl border bg-white/80 dark:bg-white/5 pr-1 focus-within:ring-2 focus-within:ring-secondary-500/20"
+            [ngClass]="(submitted() || accountNumber().length >= 9) && !accountValid() ? 'border-red-400' : 'border-slate-200 dark:border-white/10'">
+            <input id="accountNumber" [type]="showAccountNumber() ? 'text' : 'password'" inputmode="numeric" autocomplete="off" maxlength="18"
+              [value]="accountNumber()" (input)="digitsInput($event, 'account')" [disabled]="verifying()" placeholder="9 to 18 digits"
+              class="flex-1 min-w-0 bg-transparent px-3 py-2.5 outline-none text-sm font-semibold tracking-wider text-slate-800 dark:text-slate-100 placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400" />
+            <button type="button" (click)="showAccountNumber.set(!showAccountNumber())" [attr.aria-label]="showAccountNumber() ? 'Hide account number' : 'Show account number'"
+              class="w-9 h-9 rounded-lg text-secondary-600 dark:text-secondary-400 flex items-center justify-center cursor-pointer hover:bg-secondary-50 dark:hover:bg-white/5">
+              <svg [lucideIcon]="showAccountNumber() ? 'eye-off' : 'eye'" class="w-4 h-4"></svg>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label for="confirmAccount" class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">Confirm Account Number <span class="text-red-500">*</span></label>
+          <div class="flex items-center rounded-xl border bg-white/80 dark:bg-white/5 pr-2 focus-within:ring-2 focus-within:ring-secondary-500/20"
+            [ngClass]="confirmAccountNumber() && !confirmMatches() ? 'border-red-400' : confirmMatches() ? 'border-green-300' : 'border-slate-200 dark:border-white/10'">
+            <input id="confirmAccount" type="text" inputmode="numeric" autocomplete="off" maxlength="18"
+              [value]="confirmAccountNumber()" (input)="digitsInput($event, 'confirm')" (paste)="$event.preventDefault()" [disabled]="verifying()" placeholder="Re-enter account number"
+              class="flex-1 min-w-0 bg-transparent px-3 py-2.5 outline-none text-sm font-semibold tracking-wider text-slate-800 dark:text-slate-100 placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400" />
+            @if (confirmMatches()) { <svg lucideIcon="circle-check" class="w-5 h-5 text-green-600"></svg> }
+          </div>
+          @if (confirmAccountNumber() && !confirmMatches() && confirmAccountNumber().length >= accountNumber().length) {
+          <p class="mt-1 text-xs text-red-500">The account numbers do not match.</p>
+          }
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 [&>*]:min-w-0">
+        <div>
+          <label for="ifsc" class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">IFSC <span class="text-red-500">*</span></label>
+          <input id="ifsc" type="text" autocomplete="off" autocapitalize="characters" maxlength="11" [value]="ifsc()" (input)="onIfscInput($event)" [disabled]="verifying()"
+            placeholder="ABCD0123456"
+            class="w-full rounded-xl border bg-white/80 dark:bg-white/5 px-3 py-2.5 outline-none text-sm font-semibold tracking-wider text-slate-800 dark:text-slate-100 placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:ring-2 focus:ring-secondary-500/20"
+            [ngClass]="(submitted() || ifsc().length === 11) && !ifscValid() ? 'border-red-400' : ifscValid() ? 'border-green-300' : 'border-slate-200 dark:border-white/10'" />
+          @if ((submitted() || ifsc().length === 11) && !ifscValid()) {
+          <p class="mt-1 text-xs text-red-500">4 letters, 0, then 6 letters/digits.</p>
+          }
+        </div>
+        <div>
+          <span class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">Account Type</span>
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/5 [&>*]:min-w-0">
+            @for (t of ['Savings', 'Current']; track t) {
+            <button type="button" (click)="accountType.set($any(t))" [disabled]="verifying()"
+              class="h-8 rounded-lg text-[12.5px] font-semibold transition cursor-pointer"
+              [ngClass]="accountType() === t ? 'bg-white dark:bg-slate-700 text-secondary-600 dark:text-white shadow-sm' : 'text-slate-500'">{{ t }}</button>
+            }
+          </div>
+        </div>
+      </div>
+      }
+    </div>
+
+    @if (method() === 'Instant') {
+    <div class="flex items-center justify-between gap-3 mt-5 pt-4 border-t border-slate-200/70 dark:border-white/5">
+      <span class="text-[11px] text-slate-400">₹1 is credited to confirm the account and the name at the bank.</span>
+      <button type="button" (click)="verify()" [disabled]="verifying()" class="global-btn shine-sweep lift shrink-0 disabled:opacity-60"
+        [class.opacity-70]="!canVerify() && !verifying()">
+        <svg [lucideIcon]="verifying() ? 'loader-circle' : 'badge-indian-rupee'" class="w-4 h-4" [class.animate-spin]="verifying()"></svg>
+        @if (verifying()) { Verifying… } @else { Verify (Penny Drop) }
+      </button>
+    </div>
+    } @else {
+    <!-- UPI link (reverse penny drop) -->
+    @if (upi(); as link) {
+    <div class="mt-4 rounded-xl border border-secondary-500/20 bg-secondary-500/5 p-4">
+      <div class="flex flex-col sm:flex-row gap-4 items-center sm:items-start">
+        <div class="w-44 h-44 shrink-0 rounded-xl bg-white p-2 border border-slate-200 flex items-center justify-center">
+          @if (qrSrc(); as src) {
+          <img [src]="src" alt="UPI QR code to pay ₹1" class="w-full h-full object-contain" />
+          } @else {
+          <div class="flex flex-col items-center gap-1 text-slate-400 text-[11px] text-center">
+            <svg lucideIcon="qr-code" class="w-14 h-14"></svg>QR code not available. Use the link.
+          </div>
+          }
+        </div>
+        <div class="min-w-0 flex-1 space-y-3 w-full">
+          <div class="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100">
+            <svg lucideIcon="loader-circle" class="w-4 h-4 animate-spin text-secondary-600"></svg>
+            Waiting for the member to pay ₹1
+          </div>
+          <p class="text-xs text-slate-500">Ask the member to scan the QR code with any UPI app, or open the link on their phone, and pay ₹1 from the account to be used for disbursal. The ₹1 is refunded.</p>
+          <div class="flex items-center gap-2 text-xs">
+            <svg lucideIcon="timer" class="w-4 h-4" [ngClass]="secondsLeft() <= 60 ? 'text-red-500' : 'text-slate-400'"></svg>
+            <span [ngClass]="secondsLeft() <= 60 ? 'text-red-600 font-semibold' : 'text-slate-500'">Link expires in {{ countdown() }}</span>
+          </div>
+          @if (link.upiLink) {
+          <div class="flex items-center gap-1 rounded-lg border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/5 pl-3 pr-1 py-1">
+            <span class="flex-1 min-w-0 truncate text-xs text-slate-600 dark:text-slate-300" [title]="link.upiLink">{{ link.upiLink }}</span>
+            <button type="button" (click)="copyLink()" class="w-8 h-8 shrink-0 rounded-md flex items-center justify-center text-secondary-600 hover:bg-secondary-50 dark:hover:bg-white/5 cursor-pointer"
+              [attr.aria-label]="copied() ? 'Link copied' : 'Copy UPI link'">
+              <svg [lucideIcon]="copied() ? 'check' : 'copy'" class="w-4 h-4"></svg>
+            </button>
+          </div>
+          }
+          @if (upiApps().length) {
+          <div class="flex flex-wrap gap-1.5">
+            @for (app of upiApps(); track app.label) {
+            <a [href]="app.href" target="_blank" rel="noopener"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-slate-200 dark:border-white/10 text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 hover:border-secondary-400 hover:text-secondary-600">
+              <svg lucideIcon="smartphone" class="w-3.5 h-3.5"></svg>{{ app.label }}
+            </a>
+            }
+          </div>
+          <p class="text-[10.5px] text-slate-400">App links open only on a phone with that app.</p>
+          }
+        </div>
+      </div>
+    </div>
+    }
+
+    <div class="flex items-center justify-between gap-3 mt-5 pt-4 border-t border-slate-200/70 dark:border-white/5">
+      @if (upi()) {
+      <button type="button" (click)="cancelUpiLink()" class="reset-btn lift">
+        <svg lucideIcon="x" class="w-4 h-4"></svg>Cancel
+      </button>
+      <div class="flex items-center gap-2">
+        <button type="button" (click)="generateUpiLink()" [disabled]="creatingLink()" class="reset-btn lift">
+          <svg lucideIcon="refresh-cw" class="w-4 h-4"></svg>New link
+        </button>
+        <button type="button" (click)="checkUpiStatus()" [disabled]="checking()" class="global-btn shine-sweep lift disabled:opacity-60">
+          <svg [lucideIcon]="checking() ? 'loader-circle' : 'search-check'" class="w-4 h-4" [class.animate-spin]="checking()"></svg>Check now
+        </button>
+      </div>
+      } @else {
+      <span class="text-[11px] text-slate-400">The member pays ₹1 by UPI; the account it comes from is saved.</span>
+      <button type="button" (click)="generateUpiLink()" [disabled]="creatingLink()" class="global-btn shine-sweep lift shrink-0 disabled:opacity-60"
+        [class.opacity-70]="!holderValid() && !creatingLink()">
+        <svg [lucideIcon]="creatingLink() ? 'loader-circle' : 'qr-code'" class="w-4 h-4" [class.animate-spin]="creatingLink()"></svg>
+        @if (creatingLink()) { Creating link… } @else { Generate UPI link }
+      </button>
+      }
+    </div>
+    }
+  </section>
+
+  <!-- ============ RIGHT: result ============ -->
+  <section class="rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 p-4">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="font-bold text-slate-800 dark:text-slate-100">Verification result</h3>
+      @if (account()?.isVerified) {
+      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-semibold bg-green-50 text-green-700 border-green-300 dark:bg-green-500/10 dark:text-green-300 dark:border-green-500/30">
+        <svg lucideIcon="check" class="w-3 h-3"></svg>Verified
+      </span>
+      }
+    </div>
+
+    @if (verifying() || creatingLink()) {
+    <div class="h-64 rounded-xl border border-dashed border-secondary-500/30 bg-secondary-500/5 flex flex-col items-center justify-center gap-2 text-sm text-secondary-600 dark:text-secondary-400">
+      <svg lucideIcon="loader-circle" class="w-8 h-8 animate-spin"></svg>
+      @if (creatingLink()) { Creating the UPI link… } @else { Crediting ₹1 and checking the name at the bank… }
+    </div>
+    } @else if (waitingForPayment()) {
+    <div class="h-64 rounded-xl border border-dashed border-amber-300/60 bg-amber-50/60 dark:bg-amber-500/5 dark:border-amber-500/30 flex flex-col items-center justify-center gap-2 text-center px-6">
+      <span class="w-12 h-12 rounded-full bg-amber-500 text-white flex items-center justify-center"><svg lucideIcon="hourglass" class="w-6 h-6"></svg></span>
+      <div class="text-sm font-bold text-amber-700 dark:text-amber-300">Awaiting the member's payment</div>
+      <p class="text-xs text-amber-700/80 dark:text-amber-300/80">Checked every 5 seconds. The bank card shows here once the ₹1 arrives.</p>
+    </div>
+    } @else if (failureMessage()) {
+    <div class="h-64 rounded-xl border border-red-200 dark:border-red-500/30 bg-red-50/80 dark:bg-red-500/10 flex flex-col items-center justify-center gap-2 text-center px-6" role="alert">
+      <span class="w-12 h-12 rounded-full bg-red-500 text-white flex items-center justify-center"><svg lucideIcon="circle-x" class="w-6 h-6"></svg></span>
+      <div class="text-sm font-bold text-red-700 dark:text-red-300">
+        @if (failure()?.status === 'Invalid') { Account not verified } @else if (failure()?.status === 'Pending') { Awaiting bank } @else if (method() === 'UpiLink') { UPI verification failed } @else { Penny drop failed }
+      </div>
+      <p class="text-xs text-red-600/90 dark:text-red-300/80">{{ failureMessage() }}</p>
+      <button type="button" (click)="retry()" class="reset-btn lift !text-red-600 mt-1">
+        <svg lucideIcon="refresh-cw" class="w-4 h-4"></svg>@if (method() === 'UpiLink') { New link } @else { Retry }
+      </button>
+    </div>
+    } @else if (loadingAccount() && !account()) {
+    <div class="h-64 rounded-xl bg-slate-200/60 dark:bg-white/5 animate-pulse"></div>
+    } @else if (account(); as acc) {
+    <div class="relative overflow-hidden rounded-2xl p-5 text-white bg-linear-to-br from-sky-600 via-blue-800 to-indigo-950 shadow-lg max-w-md">
+      <div class="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-white/10"></div>
+      <div class="relative flex items-start justify-between gap-2">
+        <div class="font-semibold text-sm leading-tight">{{ acc.bankName || 'Bank' }}</div>
+        <span class="shrink-0 px-2 py-0.5 rounded bg-white/20 text-[10px] font-bold tracking-wider uppercase">{{ acc.accountType }}</span>
+      </div>
+      <div class="relative mt-5 text-2xl font-bold tracking-[0.15em]">{{ maskAccount(acc.maskedAccountNumber) }}</div>
+      <div class="relative mt-5 flex items-end justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[10px] uppercase tracking-wider text-white/70">Account holder</div>
+          <div class="font-semibold truncate">{{ acc.nameAtBank || acc.accountHolderName }}</div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="text-[10px] uppercase tracking-wider text-white/70">IFSC</div>
+          <div class="font-semibold">{{ acc.ifsc }}</div>
+        </div>
+      </div>
+    </div>
+
+    <dl class="grid grid-cols-2 mt-4 rounded-xl bg-white/70 dark:bg-white/5 border border-slate-100 dark:border-white/5 overflow-hidden">
+      <div class="px-3 py-2.5 border-b border-r border-slate-100 dark:border-white/5">
+        <dt class="text-[11px] text-slate-400">Bank Branch</dt>
+        <dd class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ acc.branchName || acc.city || '—' }}</dd>
+      </div>
+      <div class="px-3 py-2.5 border-b border-slate-100 dark:border-white/5">
+        <dt class="text-[11px] text-slate-400">Account Type</dt>
+        <dd class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ acc.accountType }}</dd>
+      </div>
+      <div class="px-3 py-2.5 border-r border-slate-100 dark:border-white/5">
+        <dt class="text-[11px] text-slate-400">Verification</dt>
+        <dd class="text-sm font-semibold" [ngClass]="acc.isVerified ? 'text-green-600' : 'text-orange-500'">
+          {{ acc.isVerified ? 'Success · ₹1 ' + (acc.bankName || acc.branchName ? 'credited' : 'paid by UPI') : 'Not verified' }}
+        </dd>
+      </div>
+      <div class="px-3 py-2.5">
+        <dt class="text-[11px] text-slate-400">Name Match</dt>
+        <dd class="text-sm font-semibold"
+          [ngClass]="matchScore() === null ? 'text-slate-500' : matchScore()! >= 80 ? 'text-green-600' : 'text-orange-500'">
+          {{ matchScore() === null ? (acc.nameMatchResult || '—') : matchScore() + '%' }}
+        </dd>
+        @if (matchScore() !== null) {
+        <div class="mt-1 h-1.5 rounded-full bg-slate-200/80 dark:bg-white/10 overflow-hidden">
+          <div class="h-full rounded-full" [ngClass]="matchScore()! >= 80 ? 'bg-green-600' : 'bg-orange-500'" [style.width.%]="matchScore()"></div>
+        </div>
+        }
+      </div>
+    </dl>
+    } @else {
+    <div class="h-64 rounded-xl border-2 border-dashed border-slate-200 dark:border-white/10 flex flex-col items-center justify-center gap-2 text-center px-6">
+      <span class="w-12 h-12 rounded-full bg-slate-100 dark:bg-white/5 text-slate-400 flex items-center justify-center"><svg lucideIcon="landmark" class="w-6 h-6"></svg></span>
+      <div class="text-sm font-semibold text-slate-600 dark:text-slate-300">No account verified yet</div>
+      <p class="text-xs text-slate-400 max-w-xs">
+        @if (method() === 'UpiLink') { Generate a UPI link and ask the member to pay ₹1. The account it comes from shows here. }
+        @else { Fill in the account on the left and click Verify (Penny Drop). The bank card shows here once ₹1 is credited. }
+      </p>
+    </div>
+    }
+  </section>
+</div>
+
+<!-- Sticky footer -->
+<div class="sticky bottom-0 z-10 mt-4 -mx-1 px-4 py-3 rounded-xl border border-slate-200/70 dark:border-white/10 bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-glass dark:shadow flex items-center justify-between gap-3">
+  <button type="button" (click)="previous()" class="reset-btn lift">
+    <svg lucideIcon="chevron-left" class="w-4 h-4"></svg>Previous
+  </button>
+  <button type="button" (click)="next()" [disabled]="!account()?.isVerified" class="global-btn shine-sweep lift disabled:opacity-50 disabled:pointer-events-none">
+    Next<svg lucideIcon="chevron-right" class="w-4 h-4"></svg>
+  </button>
+</div>

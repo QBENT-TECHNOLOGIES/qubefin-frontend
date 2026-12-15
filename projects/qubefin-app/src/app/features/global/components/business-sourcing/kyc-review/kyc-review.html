@@ -1,0 +1,217 @@
+<ng-template #field let-label="label" let-value="value" let-wide="wide">
+  <div class="min-w-0 px-3 py-2.5 border-b border-slate-100 dark:border-white/5" [ngClass]="wide ? 'col-span-2' : ''">
+    <dt class="text-[11px] text-slate-400 flex items-center gap-1 min-w-0"><svg lucideIcon="lock" class="w-3 h-3 shrink-0"></svg><span class="truncate">{{ label }}</span></dt>
+    <dd class="text-sm font-semibold text-slate-800 dark:text-slate-100 break-words">{{ value || '—' }}</dd>
+  </div>
+</ng-template>
+
+<!-- ============ STATUS BANNER ============ -->
+<section class="relative overflow-hidden rounded-xl p-4 mb-4 text-white shadow-glass bg-linear-to-r"
+  [ngClass]="verified() ? 'from-green-500 via-green-600 to-emerald-700' : 'from-amber-400 via-orange-500 to-orange-600'">
+  <div class="absolute -right-10 -top-16 w-56 h-56 rounded-full bg-white/10 blur-2xl"></div>
+  <div class="relative flex flex-col lg:flex-row lg:items-center gap-4">
+    <div class="flex items-center gap-4 flex-1 min-w-0">
+      <div class="w-16 h-16 shrink-0 rounded-xl bg-white/90 overflow-hidden flex items-center justify-center border-2 border-white/80 shadow">
+        @if (headerPhoto()) {
+        <img [src]="headerPhoto()" alt="Member photo" class="w-full h-full object-cover" />
+        } @else {
+        <svg lucideIcon="user" class="w-8 h-8 text-slate-400"></svg>
+        }
+      </div>
+      <div class="min-w-0">
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/20 border border-white/30 text-[10px] font-bold uppercase tracking-wider">
+          <svg lucideIcon="shield-check" class="w-3 h-3"></svg>
+          @if (verified()) { KYC Verified } @else { KYC in progress }
+        </span>
+        <div class="text-lg font-bold truncate mt-0.5">{{ member()?.fullName || '…' }}</div>
+        <div class="text-xs text-white/80 truncate">{{ member()?.memberCode || '—' }}@if (member()?.groupName) { · {{ member()?.groupName }} }</div>
+      </div>
+    </div>
+    <div class="grid grid-cols-3 gap-3 lg:w-[520px] [&>*]:min-w-0">
+      <div class="rounded-xl bg-white/15 border border-white/25 px-3 py-2.5">
+        <div class="text-[11px] text-white/80 flex items-center gap-1"><svg lucideIcon="message-square" class="w-3.5 h-3.5"></svg>Aadhaar OTP</div>
+        <div class="text-sm font-bold flex items-center gap-1 mt-0.5">
+          <svg [lucideIcon]="member()?.aadhaar?.verified ? 'circle-check' : 'clock'" class="w-4 h-4"></svg>
+          {{ member()?.aadhaar?.verified ? 'Done' : 'Pending' }}
+        </div>
+      </div>
+      <div class="rounded-xl bg-white/10 border border-white/20 px-3 py-2.5 opacity-80" title="Face match is coming soon">
+        <div class="text-[11px] text-white/80 flex items-center gap-1"><svg lucideIcon="scan" class="w-3.5 h-3.5"></svg>Face match</div>
+        <div class="text-sm font-bold mt-0.5">Soon</div>
+      </div>
+      <div class="rounded-xl bg-white/15 border border-white/25 px-3 py-2.5">
+        <div class="text-[11px] text-white/80 flex items-center gap-1"><svg lucideIcon="vote" class="w-3.5 h-3.5"></svg>Voter ID</div>
+        <div class="text-sm font-bold flex items-center gap-1 mt-0.5">
+          <svg [lucideIcon]="voter().verified ? 'circle-check' : 'clock'" class="w-4 h-4"></svg>
+          @if (!voter().verified) { Pending } @else if (voter().nameMatches === false) { Mismatch } @else { Matched }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start [&>*]:min-w-0">
+  <!-- ============ Aadhaar ============ -->
+  <section class="rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 p-4">
+    <div class="flex items-center gap-3 mb-3">
+      <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-violet-500 to-indigo-600 text-white flex items-center justify-center shadow">
+        <svg lucideIcon="id-card" class="w-5 h-5"></svg>
+      </span>
+      <div class="flex-1 min-w-0">
+        <h3 class="font-bold text-slate-800 dark:text-slate-100 truncate">Aadhaar Details</h3>
+        <p class="text-xs text-slate-500 truncate">{{ aadhaar().fetched ? 'Auto-filled from UIDAI eKYC' : 'From the member record' }}</p>
+      </div>
+      @if (aadhaar().fetched) {
+      <span class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-semibold bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:border-violet-400/20">
+        <svg lucideIcon="check" class="w-3 h-3"></svg>Fetched@if (store.aadhaarIsMock()[memberId()]) { (mock) }
+      </span>
+      }
+    </div>
+    <dl class="grid grid-cols-2 rounded-xl bg-white/70 dark:bg-white/5 border border-slate-100 dark:border-white/5 overflow-hidden">
+      <ng-container *ngTemplateOutlet="field; context: { label: 'Full Name', value: aadhaar().name }" />
+      <ng-container *ngTemplateOutlet="field; context: { label: 'Aadhaar No.', value: aadhaar().masked }" />
+      <ng-container *ngTemplateOutlet="field; context: { label: 'Date of Birth', value: aadhaar().dateOfBirth ? (aadhaar().dateOfBirth | date: 'd MMM yyyy') + (aadhaarAge() !== null ? ' · ' + aadhaarAge() + ' y' : '') : null }" />
+      <ng-container *ngTemplateOutlet="field; context: { label: 'Gender', value: aadhaar().gender }" />
+      <ng-container *ngTemplateOutlet="field; context: { label: 'Care of', value: aadhaar().careOf }" />
+      <ng-container *ngTemplateOutlet="field; context: { label: 'Linked Mobile', value: aadhaar().mobile ? '+91 ' + maskMobile(aadhaar().mobile) : null }" />
+      <ng-container *ngTemplateOutlet="field; context: { label: 'Address', value: aadhaar().address, wide: true }" />
+    </dl>
+  </section>
+
+  <!-- ============ Voter ID ============ -->
+  <section class="rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 p-4">
+    <div class="flex items-center gap-3 mb-3">
+      <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-orange-400 to-orange-600 text-white flex items-center justify-center shadow">
+        <svg lucideIcon="vote" class="w-5 h-5"></svg>
+      </span>
+      <div class="flex-1 min-w-0">
+        <h3 class="font-bold text-slate-800 dark:text-slate-100 truncate">Voter ID Details</h3>
+        <p class="text-xs text-slate-500 truncate">Read from the uploaded card</p>
+      </div>
+      @if (voter().verified) {
+      <span class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-semibold bg-orange-50 text-orange-600 border-orange-200 dark:bg-orange-500/10 dark:text-orange-300 dark:border-orange-400/20">
+        <svg lucideIcon="check" class="w-3 h-3"></svg>{{ voter().fromProvider ? 'OCR read' : 'Verified' }}
+      </span>
+      }
+    </div>
+
+    @if (!voter().verified && !voter().epic) {
+    <div class="rounded-xl border border-dashed border-orange-300 bg-orange-50/60 dark:bg-orange-500/5 p-3 text-sm text-orange-700 dark:text-orange-300 flex items-center gap-2">
+      <svg lucideIcon="triangle-alert" class="w-4 h-4 shrink-0"></svg>
+      <span class="flex-1">No Voter ID yet.</span>
+      <button type="button" (click)="store.goToStep('documents')" class="text-xs font-bold underline cursor-pointer">Add document</button>
+    </div>
+    } @else {
+    <div class="grid grid-cols-2 gap-2 mb-2 [&>*]:min-w-0">
+      @for (side of [{ label: 'Front side', name: voter().frontName, url: voter().frontUrl }, { label: 'Back side', name: voter().backName, url: voter().backUrl }]; track side.label) {
+      <button type="button" (click)="openFile(side.url, side.name)" [disabled]="!side.url"
+        class="flex items-center gap-2 rounded-xl border border-orange-200 dark:border-orange-400/20 bg-orange-50/50 dark:bg-white/5 p-2 text-left enabled:cursor-pointer enabled:hover:bg-orange-50">
+        <span class="w-10 h-7 shrink-0 rounded bg-linear-to-b from-orange-300 to-orange-100 border border-orange-200 overflow-hidden">
+          @if (side.url && !side.url.endsWith('.pdf')) { <img [src]="side.url" alt="" class="w-full h-full object-cover" /> }
+        </span>
+        <div class="min-w-0 flex-1">
+          <div class="text-xs font-bold text-slate-800 dark:text-slate-100">{{ side.label }}</div>
+          <div class="text-[10px] text-slate-400 truncate">{{ side.name || 'Not attached' }}</div>
+        </div>
+        @if (side.name) { <svg lucideIcon="circle-check" class="w-4 h-4 text-green-600 shrink-0"></svg> }
+      </button>
+      }
+    </div>
+    <dl class="grid grid-cols-2 rounded-xl bg-white/70 dark:bg-white/5 border border-slate-100 dark:border-white/5 overflow-hidden">
+      <ng-container *ngTemplateOutlet="field; context: { label: 'EPIC Number', value: voter().epic }" />
+      <ng-container *ngTemplateOutlet="field; context: { label: 'Name on Card', value: voter().name }" />
+      <ng-container *ngTemplateOutlet="field; context: { label: 'Relation', value: voter().relation }" />
+      <ng-container *ngTemplateOutlet="field; context: { label: 'Age', value: voter().age !== null ? voter().age + ' years' : null }" />
+      <ng-container *ngTemplateOutlet="field; context: { label: 'Assembly Constituency', value: voter().constituency }" />
+      <ng-container *ngTemplateOutlet="field; context: { label: 'Part No.', value: voter().partNo }" />
+    </dl>
+    }
+  </section>
+
+  <!-- ============ Cross-check + contact ============ -->
+  <!-- Cross-check and contact: their own row, side by side -->
+  <div class="contents">
+    <section class="self-stretch rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 p-4">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-teal-400 to-teal-600 text-white flex items-center justify-center shadow">
+          <svg lucideIcon="shield-check" class="w-5 h-5"></svg>
+        </span>
+        <div>
+          <h3 class="font-bold text-slate-800 dark:text-slate-100">Cross-check</h3>
+          <p class="text-xs text-slate-500">Aadhaar vs Voter ID</p>
+        </div>
+      </div>
+      <div class="space-y-3">
+        @for (c of crossCheck(); track c.label) {
+        <div>
+          <div class="flex items-center justify-between text-sm">
+            <span class="font-semibold text-slate-700 dark:text-slate-200">{{ c.label }}</span>
+            <span class="font-bold" [ngClass]="scoreText(c.score)">{{ c.score === null ? 'N/A' : c.score + '%' }}</span>
+          </div>
+          <div class="mt-1 h-1.5 rounded-full bg-slate-200/80 dark:bg-white/10 overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-700" [ngClass]="scoreTone(c.score)" [style.width.%]="c.score ?? 0"></div>
+          </div>
+        </div>
+        }
+      </div>
+    </section>
+
+    <section class="self-stretch rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 p-4">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-sky-400 to-blue-600 text-white flex items-center justify-center shadow">
+          <svg lucideIcon="smartphone" class="w-5 h-5"></svg>
+        </span>
+        <div>
+          <h3 class="font-bold text-slate-800 dark:text-slate-100">Contact Details</h3>
+          <p class="text-xs text-slate-500">Confirm or update with member</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 [&>*]:min-w-0">
+      <div>
+      <label for="profileMobile" class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">Primary Mobile</label>
+      <div class="flex items-center gap-2 rounded-xl border bg-white/80 dark:bg-white/5 px-2 py-1"
+        [ngClass]="mobileValid() ? 'border-green-300 dark:border-green-500/30' : 'border-red-300'">
+        <span class="text-sm font-semibold text-slate-600 dark:text-slate-300 pl-1">+91</span>
+        <input id="profileMobile" type="tel" inputmode="numeric" maxlength="10" [value]="mobile()" (input)="onMobileInput($event)"
+          class="flex-1 min-w-0 bg-transparent outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 py-1.5" />
+        @if (mobileValid()) { <svg lucideIcon="circle-check" class="w-5 h-5 text-green-600 mr-1"></svg> }
+      </div>
+      </div>
+      <div>
+      <label for="profileEmail" class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">Email (optional)</label>
+      <div class="flex items-center gap-2 rounded-xl border bg-white/80 dark:bg-white/5 px-2 py-1"
+        [ngClass]="!emailValid() ? 'border-red-300' : email() ? 'border-green-300 dark:border-green-500/30' : 'border-slate-200 dark:border-white/10'">
+        <svg lucideIcon="mail" class="w-4 h-4 text-slate-400 ml-1"></svg>
+        <input id="profileEmail" type="email" autocomplete="off" placeholder="name@example.com" [value]="email()" (input)="email.set($any($event.target).value.trim())"
+          class="flex-1 min-w-0 bg-transparent outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 placeholder:font-normal placeholder:text-slate-400 py-1.5" />
+        @if (email() && emailValid()) { <svg lucideIcon="circle-check" class="w-5 h-5 text-green-600 mr-1"></svg> }
+      </div>
+      </div>
+      </div>
+      <p class="mt-2 text-[11px] text-slate-400">Contact changes are not saved yet (no API).</p>
+    </section>
+  </div>
+</div>
+
+<!-- Sticky footer -->
+<div class="sticky bottom-0 z-10 mt-4 -mx-1 px-4 py-3 rounded-xl border border-slate-200/70 dark:border-white/10 bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-glass dark:shadow flex flex-col md:flex-row md:items-center gap-3">
+  <label class="flex items-center gap-3 flex-1 cursor-pointer">
+    <input type="checkbox" class="sr-only peer" [checked]="confirmed()" (change)="confirmed.set($any($event.target).checked)" />
+    <span class="w-5 h-5 shrink-0 rounded-md border-2 flex items-center justify-center peer-focus-visible:ring-2 peer-focus-visible:ring-secondary-400"
+      [ngClass]="confirmed() ? 'bg-green-600 border-green-600 text-white' : 'border-slate-300 dark:border-white/20'">
+      @if (confirmed()) { <svg lucideIcon="check" class="w-3.5 h-3.5"></svg> }
+    </span>
+    <span class="text-sm font-medium" [ngClass]="confirmed() ? 'text-green-800 dark:text-green-300' : 'text-slate-600 dark:text-slate-300'">
+      I have checked these details with the member and they are correct.
+    </span>
+  </label>
+  <div class="flex items-center gap-3 justify-end">
+    <button type="button" (click)="store.goToStep('documents')" class="reset-btn lift">
+      <svg lucideIcon="arrow-left" class="w-4 h-4"></svg>Back
+    </button>
+    <button type="button" (click)="continue()" [disabled]="!canContinue()" class="global-btn shine-sweep lift disabled:opacity-50 disabled:pointer-events-none">
+      Continue to bank
+      <svg lucideIcon="arrow-right" class="w-4 h-4"></svg>
+    </button>
+  </div>
+</div>

@@ -1,0 +1,42 @@
+@if (file(); as f) {
+<div class="relative rounded-xl overflow-hidden border border-green-300 dark:border-green-500/30 bg-orange-50/60 dark:bg-white/5"
+  [ngClass]="large() ? 'h-60' : 'h-32'">
+  @if (preview()) {
+  <img [src]="preview()" [alt]="label() + ' preview'" class="w-full h-full object-contain bg-slate-900/5" />
+  } @else {
+  <div class="w-full h-full flex flex-col items-center justify-center gap-1 px-3 text-center">
+    <svg lucideIcon="file-text" class="w-10 h-10 text-orange-500"></svg>
+    <span class="text-xs text-slate-600 dark:text-slate-300 truncate max-w-full">{{ f.name }}</span>
+  </div>
+  }
+  <button type="button" (click)="remove()" [disabled]="disabled()" [attr.aria-label]="'Remove ' + label()"
+    class="absolute top-2 right-2 w-8 h-8 rounded-lg bg-white/90 dark:bg-slate-800/90 text-red-500 flex items-center justify-center shadow cursor-pointer hover:bg-red-50">
+    <svg lucideIcon="x" class="w-4 h-4"></svg>
+  </button>
+  <span class="absolute bottom-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/95 dark:bg-slate-800/90 text-[11px] font-semibold text-green-700 dark:text-green-400 shadow max-w-[85%]">
+    <svg lucideIcon="circle-check" class="w-3.5 h-3.5 shrink-0"></svg><span class="truncate">{{ label() }} · {{ f.name }}</span>
+  </span>
+</div>
+} @else {
+<div (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)"
+  class="rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition"
+  [ngClass]="[large() ? 'h-60' : 'h-32', dragging() ? 'border-secondary-500 bg-secondary-500/10' : 'border-violet-300 dark:border-violet-400/30 bg-violet-50/40 dark:bg-violet-500/5']">
+  @if (large()) {
+  <svg lucideIcon="cloud-upload" class="w-9 h-9 text-violet-400"></svg>
+  }
+  <span class="text-sm font-semibold text-violet-700 dark:text-violet-300">{{ label() }}</span>
+  <div class="flex items-center gap-2">
+    <label class="h-9 px-3 rounded-lg bg-violet-600 text-white flex items-center gap-1.5 text-xs font-semibold shadow cursor-pointer hover:bg-violet-700 transition"
+      [attr.aria-label]="'Capture ' + label()">
+      <svg lucideIcon="camera" class="w-4 h-4"></svg>@if (large()) { Capture }
+      <input type="file" accept="image/*" capture="environment" class="sr-only" [disabled]="disabled()" (change)="onPick($event)" />
+    </label>
+    <label class="h-9 px-3 rounded-lg bg-white dark:bg-white/10 text-violet-600 dark:text-violet-300 border border-violet-200 dark:border-violet-400/30 flex items-center gap-1.5 text-xs font-semibold cursor-pointer hover:bg-violet-50 transition"
+      [attr.aria-label]="'Upload ' + label()">
+      <svg lucideIcon="upload" class="w-4 h-4"></svg>@if (large()) { Upload }
+      <input type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" class="sr-only" [disabled]="disabled()" (change)="onPick($event)" />
+    </label>
+  </div>
+  <span class="text-[11px] text-slate-400">@if (large()) { Drop a file here, or capture / upload } @else { Capture or upload }</span>
+</div>
+}

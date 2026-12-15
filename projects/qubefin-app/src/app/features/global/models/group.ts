@@ -106,11 +106,26 @@ export interface IGroupMemberItem {
   guardianName: string | null;
   mobileNo: string;
   maritalStatus: string | null;
+  // "XXXX XXXX 1234"
+  maskedAadhaarNo: string | null;
   signedFormUploaded: boolean;
+}
+
+// GET groups/{id}/members: every member. POST groups/{id}/members/search (IGroupMemberSearchParam): one page;
+// totalRecords counts the matches across all pages.
+// The shared SearchParam of the API. searchText: name, code, mobile or the last 4 Aadhaar digits.
+// sortOn: name | code | createdOn (default). pageIndex from 0, pageSize 1-100.
+export interface IGroupMemberSearchParam {
+  searchText?: string | null;
+  sortOn?: string;
+  sortDirection?: 'asc' | 'desc' | '';
+  pageIndex: number;
+  pageSize: number;
 }
 
 export interface IGroupMembers {
   members: IGroupMemberItem[];
+  totalRecords: number;
   canManage: boolean;
 }
 

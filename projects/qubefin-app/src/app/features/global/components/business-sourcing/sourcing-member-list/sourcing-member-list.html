@@ -1,0 +1,103 @@
+<ng-template #check let-done="done" let-label="label">
+  <span class="inline-flex items-center justify-center w-6 h-6 rounded-full" [matTooltip]="label + (done ? ' verified' : ' pending')"
+    [ngClass]="done ? 'bg-green-500/12 text-green-600 dark:text-green-400' : 'bg-slate-400/10 text-slate-400'">
+    <svg [lucideIcon]="done ? 'check' : 'clock'" class="w-3.5 h-3.5"></svg>
+  </span>
+</ng-template>
+
+<div class="overflow-auto scroll-thin">
+  <table mat-table [dataSource]="data()" matSort [matSortActive]="sortOn()" [matSortDirection]="sortDirection()" matSortDisableClear
+    (matSortChange)="sortChanged.emit($event)" class="w-full table min-w-[760px] [&_th]:whitespace-nowrap [&_td]:whitespace-nowrap">
+
+    <ng-container matColumnDef="sl">
+      <th mat-header-cell *matHeaderCellDef class="w-12">#</th>
+      <td mat-cell *matCellDef="let row; let i = index" class="px-3 py-1.5 text-[12px] text-slate-400">
+        {{ pageIndex() * pageSize() + i + 1 }}
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="member">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header="name">Member</th>
+      <td mat-cell *matCellDef="let item" class="px-3 py-1.5">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 shrink-0 rounded-xl bg-linear-to-br text-white text-[12px] font-bold flex items-center justify-center shadow"
+            [ngClass]="toneOf(item.fullName).avatar">{{ initials(item.fullName) }}</div>
+          <div>
+            <span class="text-[13px] font-semibold text-slate-800 dark:text-slate-200">{{ item.fullName }}</span>
+            <br />
+            <span class="text-[11px] text-primary-700 dark:text-primary-600 font-medium">{{ item.code || '—' }}</span>
+          </div>
+        </div>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="aadhaarNo">
+      <th mat-header-cell *matHeaderCellDef>Aadhaar</th>
+      <td mat-cell *matCellDef="let item" class="px-3 py-1.5 text-[12.5px] font-semibold tracking-wide text-slate-700 dark:text-slate-300">
+        {{ aadhaarOf(item) }}
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="mobile">
+      <th mat-header-cell *matHeaderCellDef>Mobile</th>
+      <td mat-cell *matCellDef="let item" class="px-3 py-1.5 text-[12.5px] font-semibold tracking-wide text-slate-700 dark:text-slate-300">
+        {{ maskMobile(item.mobileNo) }}
+      </td>
+    </ng-container>
+
+    <!-- one column for the three checks keeps the table narrow -->
+    <ng-container matColumnDef="checks">
+      <th mat-header-cell *matHeaderCellDef>Aadhaar · Voter · Bank</th>
+      <td mat-cell *matCellDef="let item" class="px-3 py-1.5">
+        <div class="flex items-center gap-2">
+          <ng-container *ngTemplateOutlet="check; context: { done: !!item.kyc?.aadhaar?.verified, label: 'Aadhaar' }" />
+          <ng-container *ngTemplateOutlet="check; context: { done: !!item.kyc?.voterId?.verified, label: 'Voter ID' }" />
+          <ng-container *ngTemplateOutlet="check; context: { done: !!item.kyc?.bankAccount?.isVerified, label: 'Bank account' }" />
+        </div>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="stage">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header="stage">Stage</th>
+      <td mat-cell *matCellDef="let item" class="px-3 py-1.5">
+        @let stage = stageOf(item);
+        <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-semibold" [ngClass]="stage.css">
+          <span class="w-1.5 h-1.5 rounded-full" [ngClass]="stage.dot"></span>{{ stage.label }}
+        </span>
+      </td>
+    </ng-container>
+
+    <!-- stickyEnd: the action stays in view when the table scrolls sideways on a narrow screen -->
+    <ng-container matColumnDef="action" stickyEnd>
+      <th mat-header-cell *matHeaderCellDef class="text-right!">Actions</th>
+      <td mat-cell *matCellDef="let item" class="px-3 py-1.5 bg-white/95 dark:bg-[#15171D]/95">
+        @let action = actionOf(item);
+        <div class="w-full flex justify-end">
+          <button type="button" (click)="$event.stopPropagation(); onOpen.emit(item)"
+            class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[12px] font-semibold cursor-pointer transition lift"
+            [ngClass]="action.label === 'Start KYC'
+              ? 'text-white bg-linear-to-r from-primary-500 to-secondary-500 shadow-glow'
+              : 'text-secondary-600 dark:text-slate-200 bg-white/70 dark:bg-white/5 border border-slate-200 dark:border-white/10'">
+            <svg [lucideIcon]="action.icon" class="w-3.5 h-3.5"></svg>{{ action.label }}
+          </button>
+        </div>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns" class="transition-colors cursor-pointer" (click)="onOpen.emit(row)"></tr>
+
+    <tr class="mat-row" *matNoDataRow>
+      <td class="mat-cell px-8 text-center! text-slate-400 border-b-0" [attr.colspan]="columns.length">
+        <div class="flex justify-center items-center gap-2 py-6">
+          <svg lucideIcon="triangle-alert" class="w-5 h-5 text-slate-400"></svg>
+          No member found.
+        </div>
+      </td>
+    </tr>
+  </table>
+
+  <mat-paginator [length]="totalRecords()" [pageSize]="pageSize()" [pageIndex]="pageIndex()"
+    [pageSizeOptions]="[10,20,50]" (page)="pageChanged.emit($event)">
+  </mat-paginator>
+</div>

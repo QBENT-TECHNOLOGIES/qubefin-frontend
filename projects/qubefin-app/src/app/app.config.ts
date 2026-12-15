@@ -12,12 +12,16 @@ import { provideLucideIcons } from '@lucide/angular';
 import { APP_ICONS } from './lucide-icons';
 import { HttpErrorInterceptor } from './interceptors/http-error.interceptor';
 import { trackingMockInterceptor } from './features/tracking/mocks/tracking-mock.interceptor';
+import { businessSourcingMockInterceptor } from './features/global/mocks/business-sourcing-mock.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    // trackingMockInterceptor must stay last; it only answers tracking-api calls when environment.useTrackingMocks is true.
-    provideHttpClient(withInterceptors([AuthInterceptor, HttpErrorInterceptor, trackingMockInterceptor])),
+    // The mock interceptors must stay last. trackingMockInterceptor only answers tracking-api calls when environment.useTrackingMocks is true;
+    // businessSourcingMockInterceptor only answers Business Sourcing screen calls when environment.useBusinessSourcingMocks is true.
+    provideHttpClient(
+      withInterceptors([AuthInterceptor, HttpErrorInterceptor, trackingMockInterceptor, businessSourcingMockInterceptor]),
+    ),
     {
       provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
       useValue: { appearance: 'fill' },
