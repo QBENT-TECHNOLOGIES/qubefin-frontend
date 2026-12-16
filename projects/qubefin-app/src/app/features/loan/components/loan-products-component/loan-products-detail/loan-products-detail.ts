@@ -15,10 +15,17 @@ import { EMPTY_UUID } from 'qubefin-core';
 import { LoanProductStore } from '../../../stores/loan-product-store';
 import { BasicDetailsComponent } from './basic-details-component/basic-details-component';
 import { ParametersComponent } from './parameters-component/parameters-component';
+import { LoanProductStepsComponent } from './loan-product-steps-component/loan-product-steps-component';
 
 @Component({
   selector: 'qfin-loan-products-detail',
-  imports: [MatStepperModule, LucideDynamicIcon, BasicDetailsComponent, ParametersComponent],
+  imports: [
+    MatStepperModule,
+    LucideDynamicIcon,
+    BasicDetailsComponent,
+    ParametersComponent,
+    LoanProductStepsComponent,
+  ],
   templateUrl: './loan-products-detail.html',
 })
 export class LoanProductsDetail {
@@ -74,5 +81,8 @@ export class LoanProductsDetail {
 
   onParameterUpdate() {
     this.onStepChange(2);
+  }
+  handleStepsUpdate() {
+    this.onStepChange(3);
   }
 }

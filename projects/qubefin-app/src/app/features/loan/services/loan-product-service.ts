@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { ApiPaths } from 'qubefin-core';
 import {
   ILoanProductBasicInfo,
+  ILoanProductStep,
   ILoanProductView,
   ILoanSettingParameter,
 } from '../models/loan-products';
@@ -36,5 +37,12 @@ export class LoanProductService {
 
   updateParameters(id: string, payload: any) {
     return this.httpClient.put(`loan-api/loan-products/parameters/${id}`, payload);
+  }
+  getProductSteps(id: string) {
+    return this.httpClient.get<ILoanProductStep[]>(`loan-api/loan-products/steps/${id}`);
+  }
+
+  updateProductSteps(id: string, payload: { applicationStepIds: string[] }) {
+    return this.httpClient.put(`loan-api/loan-products/steps/${id}`, payload);
   }
 }

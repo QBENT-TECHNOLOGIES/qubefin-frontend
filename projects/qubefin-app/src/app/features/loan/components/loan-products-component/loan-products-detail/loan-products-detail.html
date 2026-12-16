@@ -20,11 +20,21 @@
         </mat-step>
 
         @if (productId() !== emptyGuid) {
+        <!-- Step 2: Parameters -->
         <mat-step>
             <ng-template matStepLabel>Parameters</ng-template>
             @if (activeStepIndex() === 1) {
             <qfin-parameters-component [productId]="productId()" (onParameterUpdate)="onParameterUpdate()">
             </qfin-parameters-component>
+            }
+        </mat-step>
+
+        <!-- Step 3: Product Steps -->
+        <mat-step>
+            <ng-template matStepLabel>Application Steps</ng-template>
+            @if (activeStepIndex() === 2) {
+            <qfin-loan-product-steps-component [productId]="productId()" (onStepsUpdate)="handleStepsUpdate()">
+            </qfin-loan-product-steps-component>
             }
         </mat-step>
         }

@@ -262,3 +262,28 @@ export class LoanSettingParameter implements ILoanSettingParameter {
     }
   }
 }
+export interface ILoanProductStep {
+  applicationStepId: string;
+  stepName: string;
+  sequence: number;
+  isSelected: boolean;
+}
+
+export class LoanProductStep implements ILoanProductStep {
+  applicationStepId: string = '';
+  stepName: string = '';
+  sequence: number = 0;
+  isSelected: boolean = false;
+
+  constructor(init?: Partial<ILoanProductStep>) {
+    if (init) {
+      Object.assign(this, {
+        ...init,
+        applicationStepId: init.applicationStepId ?? '',
+        stepName: init.stepName ?? '',
+        sequence: init.sequence ?? 0,
+        isSelected: init.isSelected ?? false,
+      });
+    }
+  }
+}

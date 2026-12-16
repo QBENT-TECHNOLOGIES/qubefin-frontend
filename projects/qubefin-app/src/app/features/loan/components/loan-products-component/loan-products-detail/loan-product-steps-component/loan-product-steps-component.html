@@ -1,0 +1,71 @@
+<div class="space-y-4 animate-fade-in">
+    <div class="flex items-center justify-between">
+        <div>
+            <h3 class="text-base font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 pb-1">
+                Loan Product Application Steps
+            </h3>
+            <div class="w-10 h-1 rounded-full bg-primary-500 mt-1"></div>
+        </div>
+
+        <span
+            class="px-2.5 py-1 text-xs font-semibold rounded-full bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400 border border-primary-200/70 dark:border-primary-800">
+            {{ selectedCount() }} / {{ steps().length }} Selected
+        </span>
+    </div>
+
+    @if (stepsResource.isLoading()) {
+    <div class="px-4 py-10 text-sm text-slate-500 text-center flex items-center justify-center gap-2">
+        <svg lucideIcon="loader" class="w-5 h-5 animate-spin"></svg>
+        Loading Steps...
+    </div>
+    } @else {
+    <div
+        class="rounded-2xl border border-slate-200/80 dark:border-slate-700 overflow-hidden bg-white/60 dark:bg-slate-900/40">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-[#e6edf5] dark:bg-slate-800 text-[#1e3a5f] dark:text-slate-200 text-xs font-semibold">
+                        <th class="px-4 py-3">Step Name</th>
+                        <th class="px-4 py-3 w-32 text-center">
+                            <mat-checkbox [checked]="isAllSelected()" [indeterminate]="isSomeSelected()"
+                                (change)="toggleAll($event.checked)" color="primary">
+                            </mat-checkbox>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (step of steps(); track step.applicationStepId) {
+                    <tr (click)="toggleStep(step.applicationStepId, !step.isSelected)"
+                        class="border-t border-slate-100 dark:border-slate-800 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
+                        [class.bg-primary-50/40]="step.isSelected">
+                        <td class="px-4 py-3 font-medium">
+                            {{ step.stepName }}
+                        </td>
+                        <td class="px-4 py-3 text-center" (click)="$event.stopPropagation()">
+                            <mat-checkbox [checked]="step.isSelected"
+                                (change)="toggleStep(step.applicationStepId, $event.checked)" color="primary">
+                            </mat-checkbox>
+                        </td>
+                    </tr>
+                    } @empty {
+                    <tr>
+                        <td colspan="2" class="px-4 py-8 text-center text-xs italic text-slate-400">
+                            No application steps found.
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    }
+
+    <!-- Save -->
+    <div class="mt-2 border-t border-slate-200/20 dark:border-white/10 px-3 py-4 bg-slate-400/5 flex justify-end">
+        <button type="button" (click)="onSubmit()"
+            class="cursor-pointer ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500">
+            Save &amp; Next
+            <svg lucideIcon="chevron-right" class="w-5 h-5"></svg>
+        </button>
+    </div>
+</div>
