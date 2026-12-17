@@ -14,7 +14,7 @@ import {
   MemberKycFilter,
 } from '../models/business-sourcing';
 import { IGroupDetail, IGroupListItem } from '../models/group';
-import { BusinessSourcingService, businessSourcingContext } from '../services/business-sourcing-service';
+import { BusinessSourcingService } from '../services/business-sourcing-service';
 import { isKycVerified } from '../utils/business-sourcing-utils';
 
 // The group row of the Business Sourcing list: the group with its KYC counts (undefined while loading).
@@ -138,7 +138,7 @@ export class BusinessSourcingStore {
 
   readonly groupResource = httpResource<IGroupDetail>(() => {
     const id = this.groupId();
-    return id ? { url: `${ApiPaths.GLOBAL}/groups/${id}`, context: businessSourcingContext() } : undefined;
+    return id ? `${ApiPaths.GLOBAL}/groups/${id}` : undefined;
   });
   readonly group = computed(() => this.groupResource.value());
 
@@ -188,7 +188,7 @@ export class BusinessSourcingStore {
 
   readonly kycStatusResource = httpResource<IMemberKycStatus>(() => {
     const id = this.memberId();
-    return id ? { url: `${ApiPaths.GLOBAL}/members/${id}/kyc-status`, context: businessSourcingContext() } : undefined;
+    return id ? `${ApiPaths.GLOBAL}/members/${id}/kyc-status` : undefined;
   });
   readonly kycStatus = computed(() => (this.kycStatusResource.hasValue() ? this.kycStatusResource.value() : undefined));
   readonly kycStatusLoading = computed(() => this.kycStatusResource.isLoading());

@@ -6,10 +6,6 @@ export const environment = {
   MAP_ID: 'ec5efe657183906df4e86ee0',
   // Answer tracking-api calls from the in-browser mock until the backend is ready.
   useTrackingMocks: true,
-  // true = answer the Business Sourcing screens from the in-browser mock. false = real global-api (Voter ID and penny drop go to Cashfree; Aadhaar eKYC is mocked on the server for now).
-  useBusinessSourcingMocks: false,
-  // These Business Sourcing endpoints go to the real backend while the mock answers the rest. Format 'METHOD path'; {x} = one segment.
-  businessSourcingLiveEndpoints: [] as string[],
   // Live GPS fixes and alarms (STOMP over SockJS; the access token goes in ?token=). Topics per employee:
   // /topic/employee/{employeeId}/gps and /topic/employee/{employeeId}/alarms. Empty = polling only.
   liveSocketUrl: 'https://wegrowindiaapp.com/tracking/ws/live',
