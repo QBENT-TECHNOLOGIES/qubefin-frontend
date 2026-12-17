@@ -9,14 +9,16 @@ import { KycAadhaar } from '../kyc-aadhaar/kyc-aadhaar';
 import { KycBank } from '../kyc-bank/kyc-bank';
 import { KycDocuments } from '../kyc-documents/kyc-documents';
 import { KycReview } from '../kyc-review/kyc-review';
+import { IncomeExpense } from '../income-expense/income-expense';
+import { LoanRequirement } from '../loan-requirement/loan-requirement';
 
 type StepState = 'done' | 'current' | 'open' | 'locked';
 
-// The KYC workspace of one member: member header bar, the step navigation on the left
+// The KYC / loan lead workspace of one member: member header bar, the step navigation on the left
 // (state from kyc-status) and the step content on the right.
 @Component({
   selector: 'qfin-kyc-workspace',
-  imports: [NgClass, MatTooltipModule, LucideDynamicIcon, KycAadhaar, KycDocuments, KycReview, KycBank],
+  imports: [NgClass, MatTooltipModule, LucideDynamicIcon, KycAadhaar, KycDocuments, KycReview, KycBank, LoanRequirement, IncomeExpense],
   templateUrl: './kyc-workspace.html',
 })
 export class KycWorkspace {
@@ -45,6 +47,8 @@ export class KycWorkspace {
     const bankDone = !!m?.bankAccount?.isVerified;
     const reviewDone = !!this.store.reviewConfirmed()[this.memberId()] || bankDone;
     const bankOpen = reviewDone || m?.stage === 'BankAccount' || m?.stage === 'Completed';
+    const loanDone = !!this.store.loanRequirements()[this.memberId()];
+    const incomeDone = !!this.store.incomeExpenses()[this.memberId()];
     const state = (key: KycWorkspaceStep, done: boolean, unlocked: boolean): StepState =>
       key === current ? 'current' : done ? 'done' : unlocked ? 'open' : 'locked';
     return [
@@ -52,6 +56,8 @@ export class KycWorkspace {
       { key: 'documents' as const, no: 2, label: 'Additional document', hint: 'Voter ID / PAN / DL / Passport', icon: 'file-text', state: state('documents', docDone, aadhaarDone) },
       { key: 'profile' as const, no: 3, label: 'Review & confirm', hint: 'Cross-check and contact', icon: 'clipboard-check', state: state('profile', reviewDone, aadhaarDone) },
       { key: 'bank' as const, no: 4, label: 'Bank / penny drop', hint: 'Disbursal account', icon: 'landmark', state: state('bank', bankDone, bankOpen) },
+      { key: 'loan' as const, no: 5, label: 'Loan requirement', hint: 'Product · amount · tenure', icon: 'hand-coins', state: state('loan', loanDone, bankDone) },
+      { key: 'income' as const, no: 6, label: 'Income & expense', hint: 'Household cash flow · FOIR', icon: 'wallet', state: state('income', incomeDone, loanDone) },
     ];
   });
 

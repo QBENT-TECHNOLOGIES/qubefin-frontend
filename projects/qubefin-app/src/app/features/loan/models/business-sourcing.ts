@@ -205,7 +205,7 @@ export const ADDITIONAL_KYC_DOCUMENTS = [
 
 export type AdditionalKycDocumentKey = (typeof ADDITIONAL_KYC_DOCUMENTS)[number]['key'];
 
-// The 7 steps of a loan lead. Only Bank is built so far.
+// The 7 steps of a loan lead. Loan, Bank and Income are built so far.
 export const LOAN_LEAD_STEPS = ['Basic', 'Loan', 'Co-app', 'Bank', 'Income', 'Visit', 'Submit'];
 
 export const IFSC_PATTERN = /^[A-Z]{4}0[A-Z0-9]{6}$/;
@@ -226,4 +226,4 @@ export interface IGroupKycSummaryItem extends IGroupKycSummary {
 export type GroupKycFilter = 'All' | 'HasPending' | 'AllVerified';
 
 // The steps of the KYC workspace (left navigation).
-export type KycWorkspaceStep = 'aadhaar' | 'documents' | 'profile' | 'bank';
+export type KycWorkspaceStep = 'aadhaar' | 'documents' | 'profile' | 'bank' | 'loan' | 'income';

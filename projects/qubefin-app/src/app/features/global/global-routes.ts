@@ -69,16 +69,6 @@ export const GlobalRoutes: Routes = [
         },
       },
       {
-        path: 'business-sourcing',
-        loadComponent: () =>
-          import('./pages/business-sourcing/business-sourcing').then((m) => m.BusinessSourcingPage),
-        data: {
-          title: 'Business Sourcing',
-          subTitle: 'Pick a group, run member KYC and verify the bank account.',
-          icon: 'briefcase',
-        },
-      },
-      {
         path: 'import',
         loadComponent: () => import('./pages/import/import').then((m) => m.ImportPage),
         data: {

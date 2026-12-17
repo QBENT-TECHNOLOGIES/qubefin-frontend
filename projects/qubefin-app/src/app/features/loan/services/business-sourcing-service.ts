@@ -16,7 +16,7 @@ import {
   IMemberKycStatus,
   IVoterIdVerifyResponse,
 } from '../models/business-sourcing';
-import { IGroupDetail, IGroupListItem, IGroupMembers } from '../models/group';
+import { IGroupDetail, IGroupListItem, IGroupMembers } from '../../global/models/group';
 import { IMemberDocument, IMemberPersonalInfo, KycDocument } from '../../Members/models/member-detail';
 
 @Service()

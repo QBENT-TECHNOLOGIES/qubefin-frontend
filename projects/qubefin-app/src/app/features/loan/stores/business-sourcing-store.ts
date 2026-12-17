@@ -13,7 +13,8 @@ import {
   KycWorkspaceStep,
   MemberKycFilter,
 } from '../models/business-sourcing';
-import { IGroupDetail, IGroupListItem } from '../models/group';
+import { IGroupDetail, IGroupListItem } from '../../global/models/group';
+import { IIncomeExpense, ILoanRequirement } from '../models/loan-lead';
 import { BusinessSourcingService } from '../services/business-sourcing-service';
 import { isKycVerified } from '../utils/business-sourcing-utils';
 
@@ -201,6 +202,9 @@ export class BusinessSourcingStore {
   readonly voterFiles = signal<Record<string, { front: string | null; back: string | null }>>({});
   // Review & confirm has no backend flag: kept for this session per member.
   readonly reviewConfirmed = signal<Record<string, boolean>>({});
+  // Loan Requirement and Income & Expense (mock API): the saved record per member, for the step navigation.
+  readonly loanRequirements = signal<Record<string, ILoanRequirement>>({});
+  readonly incomeExpenses = signal<Record<string, IIncomeExpense>>({});
 
   constructor() {
     // Load the KYC counts of groups that do not have them yet.
@@ -334,6 +338,14 @@ export class BusinessSourcingStore {
     this.voterFiles.update((s) => ({ ...s, [memberId]: { front, back } }));
   }
 
+  saveLoanRequirement(value: ILoanRequirement) {
+    this.loanRequirements.update((s) => ({ ...s, [value.memberId]: value }));
+  }
+
+  saveIncomeExpense(value: IIncomeExpense) {
+    this.incomeExpenses.update((s) => ({ ...s, [value.memberId]: value }));
+  }
+
   confirmReview(memberId: string) {
     this.reviewConfirmed.update((s) => ({ ...s, [memberId]: true }));
   }
@@ -361,7 +373,9 @@ export class BusinessSourcingStore {
   openMember(member: ISourcingMember) {
     const kyc = member.kyc;
     let step: KycWorkspaceStep = 'aadhaar';
-    if (kyc?.bankAccount?.isVerified || isKycVerified(kyc)) step = 'profile';
+    if (this.loanRequirements()[member.id]) step = 'income';
+    else if (kyc?.bankAccount?.isVerified) step = 'loan';
+    else if (isKycVerified(kyc)) step = 'profile';
     else if (kyc?.aadhaar?.verified) step = 'documents';
     this.kycStep.set(step);
     this.setMemberId(member.id);

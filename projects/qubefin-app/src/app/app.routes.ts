@@ -33,6 +33,10 @@ export const routes: Routes = [
         loadChildren: () => import('./features/global/global-routes').then((m) => m.GlobalRoutes),
       },
       {
+        path: 'loan',
+        loadChildren: () => import('./features/loan/loan-routes').then((m) => m.LoanRoutes),
+      },
+      {
         path: 'admin',
         loadChildren: () => import('./features/app/app-routes').then((m) => m.AppRoutes),
       },

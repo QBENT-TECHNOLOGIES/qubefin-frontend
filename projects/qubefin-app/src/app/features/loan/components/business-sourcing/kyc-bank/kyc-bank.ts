@@ -304,11 +304,9 @@ export class KycBank {
     this.store.goToStep('profile');
   }
 
-  // Income, Visit and Submit are not built yet: back to the group's members.
   protected next() {
     if (!this.account()?.isVerified) return;
-    this.alertService.toast('info', 'Bank details saved. The Income step is coming soon.');
-    this.store.closeMember();
+    this.store.goToStep('loan');
   }
 }
 

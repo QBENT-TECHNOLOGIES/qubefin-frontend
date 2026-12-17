@@ -28,7 +28,7 @@
 
 <div class="flex flex-col lg:flex-row gap-5 items-start">
   <!-- Step navigation -->
-  <nav class="w-full lg:w-[260px] shrink-0 lg:sticky lg:top-0" aria-label="KYC steps">
+  <nav class="w-full lg:w-[260px] shrink-0 lg:sticky lg:top-0" aria-label="Loan lead steps">
     <ol class="flex lg:flex-col gap-2 overflow-x-auto lg:overflow-visible scroll-thin pb-1 lg:pb-0">
       @for (step of steps(); track step.key; let last = $last) {
       <li class="relative min-w-[200px] lg:min-w-0">
@@ -84,6 +84,8 @@
     @case ('documents') { <qfin-kyc-documents /> }
     @case ('profile') { <qfin-kyc-review /> }
     @case ('bank') { <qfin-kyc-bank /> }
+    @case ('loan') { <qfin-loan-requirement /> }
+    @case ('income') { <qfin-income-expense /> }
     }
     }
   </div>
