@@ -8,7 +8,6 @@
             <svg lucideIcon="pencil" class="w-3 h-3 text-white-600"></svg>
         </ng-template>
 
-        <!-- Step 1: Basic Details -->
         <mat-step>
             <ng-template matStepLabel>Basic Details</ng-template>
             @if (activeStepIndex() === 0) {
@@ -20,7 +19,7 @@
         </mat-step>
 
         @if (productId() !== emptyGuid) {
-        <!-- Step 2: Parameters -->
+
         <mat-step>
             <ng-template matStepLabel>Parameters</ng-template>
             @if (activeStepIndex() === 1) {
@@ -29,7 +28,7 @@
             }
         </mat-step>
 
-        <!-- Step 3: Product Steps -->
+
         <mat-step>
             <ng-template matStepLabel>Application Steps</ng-template>
             @if (activeStepIndex() === 2) {

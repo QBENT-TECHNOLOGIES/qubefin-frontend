@@ -5,8 +5,8 @@ import {
   applyEach,
   form,
   FormField,
-  min,
   max,
+  min,
   required,
   schema,
   validate,
@@ -14,15 +14,12 @@ import {
 import { DateAdapter, provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatStepperModule } from '@angular/material/stepper';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AlertService, EMPTY_UUID } from 'qubefin-core';
 import { of, tap } from 'rxjs';
-import { APP_ICONS_MAP } from '../../../../../../lucide-icons';
 import {
   CALCULATION_METHOD_OPTIONS,
   ILoanSettingParameter,
@@ -60,12 +57,10 @@ function isDuplicateTenure(all: ILoanSettingParameter[], unit: unknown, tenure: 
     CommonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatIconModule,
     MatSelectModule,
     MatDatepickerModule,
     MatTooltipModule,
     FormField,
-    MatStepperModule,
     LucideDynamicIcon,
   ],
   providers: [provideNativeDateAdapter(), DatePipe],
@@ -84,14 +79,11 @@ export class ParametersComponent {
   private readonly dateAdapter = inject(DateAdapter<Date>);
   private readonly datePipe = inject(DatePipe);
 
-  readonly iconMap = APP_ICONS_MAP;
   readonly tenureUnitOptions = TENURE_UNIT_OPTIONS;
   readonly calculationMethodOptions = CALCULATION_METHOD_OPTIONS;
   readonly accrualFrequencyOptions = INTEREST_ACCRUAL_FREQUENCY_OPTIONS;
 
   private tempIdCounter = 0;
-
-  readonly expandedCharges = signal<Set<string>>(new Set());
 
   protected readonly parameterModel = signal<ParameterFormModel>({
     parameters: [],
@@ -132,17 +124,17 @@ export class ParametersComponent {
 
       required(paramPath.maxLoanAmount, { message: 'Required' });
       validate(paramPath.maxLoanAmount, ({ value, valueOf }) => {
-        const max = value();
-        const min = valueOf(paramPath.minLoanAmount);
-        if (max !== null && max !== undefined && Number(max) <= 0) {
+        const maxVal = value();
+        const minVal = valueOf(paramPath.minLoanAmount);
+        if (maxVal !== null && maxVal !== undefined && Number(maxVal) <= 0) {
           return { kind: 'minMaxLoanAmount', message: 'Must be > 0' };
         }
         if (
-          max !== null &&
-          max !== undefined &&
-          min !== null &&
-          min !== undefined &&
-          Number(max) < Number(min)
+          maxVal !== null &&
+          maxVal !== undefined &&
+          minVal !== null &&
+          minVal !== undefined &&
+          Number(maxVal) < Number(minVal)
         ) {
           return { kind: 'maxLoanAmount', message: 'Must be >= Min' };
         }
@@ -223,6 +215,7 @@ export class ParametersComponent {
         }
         return null;
       });
+
       min(paramPath.processingFeePercent, 0, { message: 'Min 0%' });
       max(paramPath.processingFeePercent, 100, { message: 'Max 100%' });
 
@@ -284,28 +277,13 @@ export class ParametersComponent {
       event.preventDefault();
     }
   }
+
   onNumberWheel(event: WheelEvent) {
     const target = event.target as HTMLInputElement | null;
     if (target && document.activeElement === target) {
       event.preventDefault();
       target.blur();
     }
-  }
-
-  private hasAnyCharges(item: ILoanSettingParameter): boolean {
-    return (
-      item.processingFeePercent != null ||
-      item.processingFeeSGSTPercent != null ||
-      item.processingFeeCGSTPercent != null ||
-      item.processingFeeIGSTPercent != null ||
-      item.insurancePremiumCharge != null ||
-      item.documentationCharge != null ||
-      item.creditBureauCharges != null ||
-      item.valuationCharges != null ||
-      item.legalVerificationCharges != null ||
-      item.penaltyCharge != null ||
-      item.foreclosureCharge != null
-    );
   }
 
   addParameter() {
@@ -339,53 +317,16 @@ export class ParametersComponent {
       updated.splice(index + 1, 0, copied);
       return { parameters: updated };
     });
-
-    if (this.expandedCharges().has(source.id)) {
-      this.expandedCharges.update((current) => new Set(current).add(copied.id));
-    }
   }
 
   removeParameter(index: number) {
-    const list = this.parameterModel().parameters;
-    if (list.length <= 1) {
+    if (this.parameterModel().parameters.length <= 1) {
       this.alertService.warning(null, 'At least one parameter section is required.');
       return;
     }
 
-    const removedId = list[index]?.id;
-
     this.parameterModel.update((state) => ({
       parameters: state.parameters.filter((_, i) => i !== index),
-    }));
-
-    if (removedId) {
-      this.expandedCharges.update((current) => {
-        const next = new Set(current);
-        next.delete(removedId);
-        return next;
-      });
-    }
-  }
-
-  isChargesExpanded(id: string): boolean {
-    return this.expandedCharges().has(id);
-  }
-
-  toggleCharges(id: string) {
-    this.expandedCharges.update((current) => {
-      const next = new Set(current);
-      if (!next.delete(id)) {
-        next.add(id);
-      }
-      return next;
-    });
-  }
-
-  clearEffectedTo(index: number) {
-    this.parameterModel.update((state) => ({
-      parameters: state.parameters.map((item, i) =>
-        i === index ? { ...item, effectedTo: null } : item,
-      ),
     }));
   }
 
@@ -443,7 +384,7 @@ export class ParametersComponent {
             this.onParameterUpdate.emit();
           });
         },
-        error: (err: any) => {},
+        error: () => {},
       });
   }
 
@@ -462,19 +403,10 @@ export class ParametersComponent {
             );
 
             this.parameterModel.set({ parameters: list });
-
-            const expanded = new Set<string>();
-            list.forEach((item: ILoanSettingParameter) => {
-              if (this.hasAnyCharges(item)) {
-                expanded.add(item.id);
-              }
-            });
-            this.expandedCharges.set(expanded);
           }),
         );
       } else {
         this.parameterModel.set({ parameters: [] });
-        this.expandedCharges.set(new Set<string>());
         return of(null);
       }
     },
