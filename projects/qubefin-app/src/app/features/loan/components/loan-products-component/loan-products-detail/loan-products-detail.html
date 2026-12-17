@@ -23,7 +23,7 @@
         <mat-step>
             <ng-template matStepLabel>Parameters</ng-template>
             @if (activeStepIndex() === 1) {
-            <qfin-parameters-component [productId]="productId()" (onParameterUpdate)="onParameterUpdate()">
+            <qfin-parameters-component [productId]="productId()" (onParameterUpdate)="onParameterUpdate()" (onBack)="onStepChange(0)">
             </qfin-parameters-component>
             }
         </mat-step>
@@ -32,8 +32,17 @@
         <mat-step>
             <ng-template matStepLabel>Application Steps</ng-template>
             @if (activeStepIndex() === 2) {
-            <qfin-loan-product-steps-component [productId]="productId()" (onStepsUpdate)="handleStepsUpdate()">
+            <qfin-loan-product-steps-component [productId]="productId()" (onStepsUpdate)="handleStepsUpdate()" (onBack)="onStepChange(1)">
             </qfin-loan-product-steps-component>
+            }
+        </mat-step>
+
+        <mat-step>
+            <ng-template matStepLabel>Approval Workflow</ng-template>
+            @if (activeStepIndex() === 3) {
+            <qfin-loan-product-workflow-component [productId]="productId()" (onBack)="onStepChange(2)"
+                (onFinish)="handleWorkflowFinish()">
+            </qfin-loan-product-workflow-component>
             }
         </mat-step>
         }

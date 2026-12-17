@@ -16,6 +16,7 @@ import { LoanProductStore } from '../../../stores/loan-product-store';
 import { BasicDetailsComponent } from './basic-details-component/basic-details-component';
 import { ParametersComponent } from './parameters-component/parameters-component';
 import { LoanProductStepsComponent } from './loan-product-steps-component/loan-product-steps-component';
+import { LoanProductWorkflowComponent } from './loan-product-workflow-component/loan-product-workflow-component';
 
 @Component({
   selector: 'qfin-loan-products-detail',
@@ -25,6 +26,7 @@ import { LoanProductStepsComponent } from './loan-product-steps-component/loan-p
     BasicDetailsComponent,
     ParametersComponent,
     LoanProductStepsComponent,
+    LoanProductWorkflowComponent,
   ],
   templateUrl: './loan-products-detail.html',
 })
@@ -84,5 +86,8 @@ export class LoanProductsDetail {
   }
   handleStepsUpdate() {
     this.onStepChange(3);
+  }
+  handleWorkflowFinish() {
+    this.onCancel.emit();
   }
 }

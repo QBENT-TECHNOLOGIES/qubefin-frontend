@@ -1,9 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { ApiPaths } from 'qubefin-core';
+import { ApiPaths, EMPTY_UUID } from 'qubefin-core';
 import {
   ILoanProductBasicInfo,
-  ILoanProductStep,
+  ILoanProductSteps,
+  ILoanWorkflowDocument,
+  ILoanWorkflowSave,
+  ILoanWorkflowStage,
+  IApplicationStep,
+  IPost,
   ILoanProductView,
   ILoanSettingParameter,
 } from '../models/loan-products';
@@ -38,11 +43,50 @@ export class LoanProductService {
   updateParameters(id: string, payload: any) {
     return this.httpClient.put(`loan-api/loan-products/parameters/${id}`, payload);
   }
+  // ---- Application steps of a product ----
   getProductSteps(id: string) {
-    return this.httpClient.get<ILoanProductStep[]>(`loan-api/loan-products/steps/${id}`);
+    return this.httpClient.get<ILoanProductSteps>(`loan-api/loan-products/${id}/application-steps`);
   }
 
-  updateProductSteps(id: string, payload: { applicationStepIds: string[] }) {
-    return this.httpClient.put(`loan-api/loan-products/steps/${id}`, payload);
+  updateProductSteps(id: string, payload: ILoanProductSteps) {
+    return this.httpClient.put(`loan-api/loan-products/${id}/application-steps`, payload);
+  }
+
+  // ---- Approval workflow ----
+  getWorkflows(productId: string) {
+    return this.httpClient.get<ILoanWorkflowStage[]>(`loan-api/loan-products/${productId}/workflows`);
+  }
+
+  /** Product steps flagged with the ones selected for the workflow stage (omit the id for a new stage). */
+  getWorkflowSteps(productId: string, workflowId?: string) {
+    return this.httpClient.get<IApplicationStep[]>(`loan-api/loan-products/${productId}/workflows/steps`, {
+      params: workflowId ? { workflowId } : {},
+    });
+  }
+
+  getWorkflowDocuments(productId: string, workflowId?: string) {
+    return this.httpClient.get<ILoanWorkflowDocument[]>(
+      `loan-api/loan-products/${productId}/workflows/documents`,
+      { params: workflowId ? { workflowId } : {} },
+    );
+  }
+
+  saveWorkflow(productId: string, workflow: ILoanWorkflowSave) {
+    const url = `loan-api/loan-products/${productId}/workflows`;
+    return workflow.loanWorkflowId && workflow.loanWorkflowId !== EMPTY_UUID
+      ? this.httpClient.put(`${url}/${workflow.loanWorkflowId}`, workflow)
+      : this.httpClient.post(url, workflow);
+  }
+
+  reorderWorkflows(productId: string, items: { loanWorkflowId: string; sequence: number }[]) {
+    return this.httpClient.put(`loan-api/loan-products/${productId}/workflows/reorder`, items);
+  }
+
+  deleteWorkflow(productId: string, workflowId: string) {
+    return this.httpClient.delete(`loan-api/loan-products/${productId}/workflows/${workflowId}`);
+  }
+
+  getPosts() {
+    return this.httpClient.get<IPost[]>(`${ApiPaths.HRMS}/posts`);
   }
 }

@@ -70,6 +70,7 @@ export class ParametersComponent {
   productId = input<string>(EMPTY_UUID);
 
   onParameterUpdate = output<void>();
+  onBack = output<void>();
 
   isEditMode = computed(() => !!this.productId() && this.productId() !== EMPTY_UUID);
 

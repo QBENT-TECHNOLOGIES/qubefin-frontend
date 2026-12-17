@@ -10,7 +10,7 @@ import {
   schema,
   Schema,
 } from '@angular/forms/signals';
-import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -48,7 +48,7 @@ const NO_DISTRICT_KEY = 'state:none';
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
-    MatCheckboxModule,
+    MatSlideToggleModule,
     LucideDynamicIcon,
   ],
   templateUrl: './basic-details-component.html',

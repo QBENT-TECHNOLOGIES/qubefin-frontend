@@ -1,5 +1,5 @@
 <div class="animate-fade-in space-y-4">
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6">
         <div>
             <h3 class="box-content-heading mb-2!">
                 Basic Details
@@ -121,9 +121,10 @@
                 </div>
 
                 <div class="flex items-center">
-                    <mat-checkbox [formField]="basicForm.isActive" color="primary">
+                    <mat-slide-toggle [checked]="basicForm.isActive().value()"
+                        (change)="basicForm.isActive().value.set($event.checked)">
                         Active
-                    </mat-checkbox>
+                    </mat-slide-toggle>
                 </div>
             </div>
         </div>

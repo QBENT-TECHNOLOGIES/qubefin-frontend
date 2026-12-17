@@ -39,12 +39,6 @@ export interface ILoanProductBranch {
   organizationUnitId: string;
   name: string;
 }
-export interface ILoanWorkFlow {
-  postId: string;
-  postName: string;
-  workflowStatus: string | null;
-  sequence: number;
-}
 export interface ILoanProductView {
   id: string;
   name: string;
@@ -66,7 +60,6 @@ export interface ILoanProductView {
   tenureUnit: string | null;
   isAllBranches: boolean;
   branches: ILoanProductBranch[];
-  loanWorkFlows: ILoanWorkFlow[];
   auditInfo: IAuditInfo;
 }
 export interface ISelectOption<T = string> {
@@ -262,28 +255,61 @@ export class LoanSettingParameter implements ILoanSettingParameter {
     }
   }
 }
-export interface ILoanProductStep {
-  applicationStepId: string;
+/** Application step master row flagged with its selection (product steps and workflow stage screens). */
+export interface IApplicationStep {
+  id: string;
   stepName: string;
-  sequence: number;
-  isSelected: boolean;
+  category: string;
+  isSelect: boolean;
+  isEditable: boolean;
+  loanWorkflowStepId: string;
 }
 
-export class LoanProductStep implements ILoanProductStep {
-  applicationStepId: string = '';
-  stepName: string = '';
-  sequence: number = 0;
-  isSelected: boolean = false;
+export interface ILoanProductSteps {
+  loanProductId: string;
+  loanProductName: string;
+  applicationSteps: IApplicationStep[];
+}
 
-  constructor(init?: Partial<ILoanProductStep>) {
-    if (init) {
-      Object.assign(this, {
-        ...init,
-        applicationStepId: init.applicationStepId ?? '',
-        stepName: init.stepName ?? '',
-        sequence: init.sequence ?? 0,
-        isSelected: init.isSelected ?? false,
-      });
-    }
-  }
+export interface ILoanWorkflowDocument {
+  documentId: string;
+  documentName: string;
+  isSelect: boolean;
+  isUploadPermission: boolean;
+  isMandatory: boolean;
+  loanWorkflowDocumentId: string;
+}
+
+/** One approval-workflow stage (a forward or a reverse row). Stages sharing a sequence form one level. */
+export interface ILoanWorkflowStage {
+  loanWorkflowId: string;
+  postId: string;
+  postName: string;
+  isSelect: boolean;
+  sequence: number;
+  isReverse: boolean;
+  isApprovalAccess: boolean;
+  isAutofill: boolean;
+  workflowStatus: string | null;
+  stepCount: number;
+  documentCount: number;
+}
+
+export interface ILoanWorkflowSave extends Omit<ILoanWorkflowStage, 'stepCount' | 'documentCount'> {
+  isDisabled: boolean;
+  postSteps: IApplicationStep[];
+  postReverseSteps: IApplicationStep[];
+  postDocuments: ILoanWorkflowDocument[];
+}
+
+export interface ILoanWorkflowLevel {
+  sequence: number;
+  forward: ILoanWorkflowStage[];
+  reverse: ILoanWorkflowStage[];
+}
+
+export interface IPost {
+  id: string;
+  name: string;
+  isActive: boolean;
 }

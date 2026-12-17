@@ -4,7 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { of } from 'rxjs';
-import { ILoanProductView } from '../../../models/loan-products';
+import { ILoanProductView, ILoanWorkflowStage } from '../../../models/loan-products';
 import { LoanProductService } from '../../../services/loan-product-service';
 import { LoanProductStore } from '../../../stores/loan-product-store';
 import { StatusBadgeComponentComponent } from 'qubefin-core';
@@ -39,11 +39,34 @@ export class LoanProductsView {
     },
   });
 
+  /** Same endpoint as the Approval Workflow tab, so the view always matches what was configured there. */
+  readonly workflowResource = rxResource<ILoanWorkflowStage[], string | null>({
+    params: () => this.productId(),
+    stream: ({ params: id }) => (id ? this.loanProductService.getWorkflows(id) : of([])),
+  });
+  readonly workflowStages = computed(() =>
+    this.workflowResource.hasValue()
+      ? this.workflowResource.value().map((s) => ({ ...s, id: s.loanWorkflowId }))
+      : [],
+  );
+
   readonly product = computed(() =>
     this.productResource.hasValue() ? this.productResource.value() : null,
   );
   readonly loading = computed(() => this.productResource.isLoading());
   readonly error = computed(() => this.productResource.error());
+
+  /** Groups stages by level; the reverse stages sharing a level are listed under its forward stages. */
+  protected workflowLevels(stages: (ILoanWorkflowStage & { id: string })[]) {
+    type Stage = ILoanWorkflowStage & { id: string };
+    const map = new Map<number, { sequence: number; forward: Stage[]; reverse: Stage[] }>();
+    for (const stage of stages) {
+      const level = map.get(stage.sequence) ?? { sequence: stage.sequence, forward: [], reverse: [] };
+      (stage.isReverse ? level.reverse : level.forward).push(stage);
+      map.set(stage.sequence, level);
+    }
+    return [...map.values()].sort((a, b) => a.sequence - b.sequence);
+  }
 
   protected formatCompactAmount(value: number | null | undefined): string {
     if (value === null || value === undefined) return '-';
