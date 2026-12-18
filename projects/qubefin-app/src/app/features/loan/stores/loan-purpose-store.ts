@@ -24,6 +24,7 @@ export class LoanPurposeStore {
 
   private readonly initialTake = 10;
   private readonly scrollTake = 5;
+  private readonly maxTake = 100;
 
   readonly summaryResource = httpResource<LoanPurposeSummary>(
     () => `${this.purposeBasePath}/summary`,
@@ -198,10 +199,7 @@ export class LoanPurposeStore {
   selectPurpose(purpose: LoanPurpose) {
     if (this.selectedPurposeId() === purpose.id) return;
     this.selectedPurpose.set(purpose);
-    this.subPurposeSearchInput.set('');
-    this.subPurposeSearch.set(null);
-    this.subPurposeStatus.set('all');
-    this.subPurposePaging.set({ skip: 0, take: this.initialTake });
+    this.resetSubPurposeState();
   }
 
   setSubPurposeSearch(query: string) {
@@ -242,7 +240,7 @@ export class LoanPurposeStore {
 
   private reloadPurposes() {
     const { skip, take } = this.purposePaging();
-    const keep = Math.min(Math.max(this.purposes().length, this.initialTake), 100); // backend max 100
+    const keep = Math.min(Math.max(this.purposes().length, this.initialTake), this.maxTake);
     if (skip !== 0 || take !== keep) {
       this.purposePaging.set({ skip: 0, take: keep });
     } else {
@@ -253,12 +251,21 @@ export class LoanPurposeStore {
   private reloadSubPurposes() {
     if (!this.selectedPurposeId()) return;
     const { skip, take } = this.subPurposePaging();
-    const keep = Math.min(Math.max(this.subPurposes().length, this.initialTake), 100);
+    const keep = Math.min(Math.max(this.subPurposes().length, this.initialTake), this.maxTake);
     if (skip !== 0 || take !== keep) {
       this.subPurposePaging.set({ skip: 0, take: keep });
     } else {
       this.subPurposesResource.reload();
     }
+  }
+
+  private resetSubPurposeState() {
+    this.subPurposes.set([]);
+    this.subPurposeTotalRecords.set(0);
+    this.subPurposeSearchInput.set('');
+    this.subPurposeSearch.set(null);
+    this.subPurposeStatus.set('all');
+    this.subPurposePaging.set({ skip: 0, take: this.initialTake });
   }
 
   private syncSelectedPurpose(list: LoanPurpose[]) {
@@ -275,10 +282,7 @@ export class LoanPurposeStore {
       this.selectedPurpose.set(matched);
     } else {
       this.selectedPurpose.set(list[0]);
-      this.subPurposeSearchInput.set('');
-      this.subPurposeSearch.set(null);
-      this.subPurposeStatus.set('all');
-      this.subPurposePaging.set({ skip: 0, take: this.initialTake });
+      this.resetSubPurposeState();
     }
   }
 

@@ -1,6 +1,7 @@
 import { CommonModule, DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LucideDynamicIcon } from '@lucide/angular';
 import {
@@ -15,13 +16,22 @@ import { SaveLoanSubPurposeModal } from './save-loan-sub-purpose-modal/save-loan
 
 @Component({
   selector: 'qfin-loan-purpose',
-  imports: [CommonModule, DatePipe, MatDialogModule, MatTooltipModule, LucideDynamicIcon],
+  imports: [
+    CommonModule,
+    DatePipe,
+    MatDialogModule,
+    MatTableModule,
+    MatTooltipModule,
+    LucideDynamicIcon,
+  ],
   templateUrl: './loan-purpose.html',
 })
 export class LoanPurpose {
   readonly store = inject(LoanPurposeStore);
   private readonly dialog = inject(MatDialog);
   private readonly loanPurposeService = inject(LoanPurposeService);
+
+  readonly displayedColumns: string[] = ['sl', 'description', 'status', 'lastModified', 'actions'];
 
   readonly statusFilters: { value: PurposeStatusFilter; label: string }[] = [
     { value: 'all', label: 'All' },
@@ -30,6 +40,10 @@ export class LoanPurpose {
   ];
 
   readonly togglingSubPurposeId = signal<string | null>(null);
+
+  trackBySubPurpose(_index: number, item: LoanSubPurpose): string {
+    return item.id;
+  }
 
   onPurposeSearchInput(event: Event) {
     const value = (event.target as HTMLInputElement).value;
