@@ -32,6 +32,7 @@ export interface IMemberPersonalInfo {
   educationalQualification: string;
   mobileNo: string;
   alternateMobileNo: string;
+  isMobileVerified?: boolean;
 }
 
 export class MemberPersonalInfo implements IMemberPersonalInfo {
@@ -62,6 +63,7 @@ export class MemberPersonalInfo implements IMemberPersonalInfo {
   educationalQualification: string = '';
   mobileNo: string = '';
   alternateMobileNo: string = '';
+  isMobileVerified = false;
 
   constructor(init?: Partial<IMemberPersonalInfo>) {
     if (init) {
@@ -95,6 +97,7 @@ export class MemberPersonalInfo implements IMemberPersonalInfo {
           init.educationalQualification ?? (init as any).qualification ?? '',
         mobileNo: init.mobileNo ?? '',
         alternateMobileNo: init.alternateMobileNo ?? '',
+        isMobileVerified: init.isMobileVerified ?? false,
       });
     }
   }
@@ -123,6 +126,10 @@ export interface IMemberPersonalRequest {
 export interface IMembersBySearchResult {
   id: string;
   branchCode: number;
+  isMobileVerified?: boolean;
+  branchName?: string | null;
+  creditOfficerName?: string | null;
+  creditOfficerCode?: string | null;
   code?: string | null;
   fullName: string;
   guardianName?: string | null;

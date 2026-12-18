@@ -30,7 +30,7 @@ export class SourcingGroupList {
   sortChanged = output<Sort>();
 
   readonly columns = computed(() =>
-    this.isCollapsed() ? ['groupCompact', 'action'] : ['sl', 'group', 'code', 'members', 'progress', 'pending', 'action'],
+    this.isCollapsed() ? ['groupCompact', 'action'] : ['sl', 'group', 'code', 'branch', 'creditOfficer', 'members', 'progress', 'pending', 'action'],
   );
 
   protected initials = initials;

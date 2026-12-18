@@ -12,6 +12,7 @@ import {
   IVoterIdVerifyResponse,
   KycWorkspaceStep,
   MemberKycFilter,
+  SourcingMode,
 } from '../models/business-sourcing';
 import { IGroupDetail, IGroupListItem } from '../../global/models/group';
 import { IIncomeExpense, ILoanRequirement } from '../models/loan-lead';
@@ -131,6 +132,43 @@ export class BusinessSourcingStore {
     const s = this.summaries();
     return this.allGroups().reduce((sum, g) => sum + (s[g.id]?.[key] ?? 0), 0);
   }
+
+  // ===========================
+  // Home (Groups / Individual) and the Individual member list
+  // ===========================
+  readonly mode = signal<SourcingMode>('home');
+
+  readonly summaryResource = rxResource({ stream: () => this.service.getMemberSourcingSummary() });
+  readonly individualSummary = computed(() => (this.summaryResource.hasValue() ? this.summaryResource.value() : undefined));
+
+  readonly individualSearch = signal('');
+  readonly individualPageIndex = signal(0);
+  readonly individualPageSize = signal(10);
+
+  // Only while the Individual list is open: one page of members the user can see (the server pages and searches).
+  readonly individualResource = rxResource({
+    params: () =>
+      this.mode() === 'individual'
+        ? { text: this.individualSearch(), page: this.individualPageIndex(), size: this.individualPageSize() }
+        : undefined,
+    stream: ({ params }) => this.service.searchMembers(params.text, params.page, params.size),
+  });
+  readonly individualMembers = computed<ISourcingMember[]>(() =>
+    (this.individualResource.hasValue() ? this.individualResource.value()?.members ?? [] : []).map((m) => ({
+      id: m.id,
+      code: m.code,
+      fullName: m.fullName,
+      mobileNo: m.mobileNo,
+      maskedAadhaarNo: null,
+      kyc: null,
+      branchName: m.branchName,
+      creditOfficerName: m.creditOfficerName,
+      creditOfficerCode: m.creditOfficerCode,
+    })),
+  );
+  readonly individualTotal = computed(() => (this.individualResource.hasValue() ? this.individualResource.value()?.totalRecords ?? 0 : 0));
+  readonly individualLoading = computed(() => this.individualResource.isLoading());
+  readonly individualError = computed(() => this.individualResource.error());
 
   // ===========================
   // Members of a group, joined with their KYC status
@@ -358,6 +396,30 @@ export class BusinessSourcingStore {
   readonly kycStep = signal<KycWorkspaceStep>('aadhaar');
   // Consent (0) · OTP (1) · eKYC (2) inside the Aadhaar step, shown in the step navigation.
   readonly aadhaarSubStep = signal<0 | 1 | 2>(0);
+
+  openMode(mode: SourcingMode) {
+    this.setMemberId(undefined);
+    this.setGroupId(undefined);
+    this.mode.set(mode);
+  }
+
+  setIndividualSearch(text: string) {
+    this.individualSearch.set(text);
+    this.individualPageIndex.set(0);
+  }
+
+  setIndividualPage(index: number, size: number) {
+    this.individualPageIndex.set(index);
+    this.individualPageSize.set(size);
+  }
+
+  // The list rows carry no KYC state, so it is read first and the workspace opens on the next step to do.
+  openIndividualMember(member: ISourcingMember) {
+    this.service.getKycStatus(member.id).subscribe({
+      next: (kyc) => this.openMember({ ...member, kyc }),
+      error: () => this.openMember(member),
+    });
+  }
 
   openGroup(groupId: string) {
     this.setMemberId(undefined);

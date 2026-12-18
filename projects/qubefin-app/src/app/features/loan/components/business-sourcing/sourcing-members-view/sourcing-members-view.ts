@@ -25,6 +25,12 @@ export class SourcingMembersView {
   readonly tone = computed(() => toneOf(this.group()?.code || this.groupRow()?.code || this.group()?.name));
   readonly name = computed(() => this.group()?.name ?? this.groupRow()?.name ?? '');
   readonly code = computed(() => this.group()?.code ?? this.groupRow()?.code ?? '');
+  readonly branchName = computed(() => this.group()?.branchName || this.groupRow()?.branchName || '');
+  readonly creditOfficer = computed(() => {
+    const name = this.groupRow()?.creditOfficerName || this.group()?.creditOfficerName || '';
+    const code = this.groupRow()?.creditOfficerCode || '';
+    return name ? (code ? `${name} (${code})` : name) : '';
+  });
   readonly location = computed(() => this.group()?.areaName || this.groupRow()?.areaName || this.group()?.address || '');
 
   // KYC ring (pathLength 100 in the template, so the dash length is the percent).

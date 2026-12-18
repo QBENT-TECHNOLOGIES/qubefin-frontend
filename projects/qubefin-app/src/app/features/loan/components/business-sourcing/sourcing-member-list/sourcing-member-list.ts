@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
@@ -30,12 +30,14 @@ export class SourcingMemberList {
   readonly pageSize = input(10);
   readonly sortOn = input('name');
   readonly sortDirection = input<'asc' | 'desc'>('asc');
+  // false for the Individual list: its rows carry no KYC state, so only the member, the mobile and the action show.
+  readonly showKyc = input(true);
 
   pageChanged = output<PageEvent>();
   onOpen = output<ISourcingMember>();
   sortChanged = output<Sort>();
 
-  readonly columns = ['sl', 'member', 'aadhaarNo', 'mobile', 'checks', 'stage', 'action'];
+  readonly columns = computed(() => (this.showKyc() ? ['sl', 'member', 'aadhaarNo', 'mobile', 'checks', 'stage', 'action'] : ['sl', 'member', 'mobile', 'branch', 'creditOfficer', 'action']));
 
   protected initials = initials;
   protected maskMobile = maskMobile;

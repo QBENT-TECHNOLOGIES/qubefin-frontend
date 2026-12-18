@@ -11,6 +11,8 @@
       </div>
       <p class="viewArea-description flex items-center gap-1">
         @if (location()) { <svg lucideIcon="map-pin" class="w-3.5 h-3.5"></svg>{{ location() }} · }
+        @if (branchName()) { <svg lucideIcon="building-2" class="w-3.5 h-3.5"></svg>{{ branchName() }} · }
+        @if (creditOfficer()) { <svg lucideIcon="user-round" class="w-3.5 h-3.5"></svg>{{ creditOfficer() }} · }
         Pick a member to start or continue KYC.
       </p>
     </div>

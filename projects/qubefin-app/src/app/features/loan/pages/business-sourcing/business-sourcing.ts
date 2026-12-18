@@ -9,12 +9,14 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { EMPTY_UUID } from 'qubefin-core';
 import { KycWorkspace } from '../../components/business-sourcing/kyc-workspace/kyc-workspace';
+import { SourcingIndividualView } from '../../components/business-sourcing/sourcing-individual-view/sourcing-individual-view';
+import { SourcingLanding } from '../../components/business-sourcing/sourcing-landing/sourcing-landing';
 import { SourcingGroupList } from '../../components/business-sourcing/sourcing-group-list/sourcing-group-list';
 import { SourcingMembersView } from '../../components/business-sourcing/sourcing-members-view/sourcing-members-view';
 import { GroupKycFilter } from '../../models/business-sourcing';
 import { BusinessSourcingStore } from '../../stores/business-sourcing-store';
 
-// Business Sourcing (Loans): one route. The groups table is full width; opening a group shrinks it to the
+// Business Sourcing (Loans): one route. It opens on the home (Groups or Individual). Groups: the groups table is full width; opening a group shrinks it to the
 // side panel and shows the group's members; opening a member shows the KYC workspace across the page.
 // What is open lives in BusinessSourcingStore (selectedGroupId / selectedMemberId / kycStep), not in the URL.
 @Component({
@@ -27,6 +29,8 @@ import { BusinessSourcingStore } from '../../stores/business-sourcing-store';
     MatTooltipModule,
     LucideDynamicIcon,
     SourcingGroupList,
+    SourcingLanding,
+    SourcingIndividualView,
     SourcingMembersView,
     KycWorkspace,
   ],
@@ -41,6 +45,7 @@ export class BusinessSourcingPage {
 
   readonly hasGroup = computed(() => this.store.selectedGroupId() !== EMPTY_UUID);
   readonly hasMember = computed(() => this.store.selectedMemberId() !== EMPTY_UUID);
+  readonly mode = this.store.mode;
 
   readonly kycFilters: { value: GroupKycFilter; label: string }[] = [
     { value: 'All', label: 'All groups' },
@@ -61,8 +66,8 @@ export class BusinessSourcingPage {
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    // Always open on the groups list.
-    this.store.closeGroup();
+    // Always open on the home (Groups / Individual).
+    this.store.openMode('home');
     inject(DestroyRef).onDestroy(() => clearTimeout(this.searchTimer));
   }
 

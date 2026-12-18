@@ -37,6 +37,7 @@ export interface IMemberKycStatus {
   groupName: string | null;
   groupCode: string | null;
   mobileNo: string | null;
+  isMobileVerified: boolean;
   applicationFormUploaded: boolean;
   personalInfoSaved: boolean;
   aadhaar: IAadhaarKycState;
@@ -191,6 +192,10 @@ export interface ISourcingMember {
   // From groups/{id}/members (XXXX XXXX 1234): known before eKYC, from the application form
   maskedAadhaarNo: string | null;
   kyc: IMemberKycStatus | null;
+  // Only on the Individual list (members/search)
+  branchName?: string | null;
+  creditOfficerName?: string | null;
+  creditOfficerCode?: string | null;
 }
 
 export type MemberKycFilter = 'All' | 'Verified' | 'Pending';
@@ -227,3 +232,38 @@ export type GroupKycFilter = 'All' | 'HasPending' | 'AllVerified';
 
 // The steps of the KYC workspace (left navigation).
 export type KycWorkspaceStep = 'aadhaar' | 'documents' | 'profile' | 'bank' | 'loan' | 'income';
+
+// ===========================
+// Business Sourcing home: Groups or Individual
+// ===========================
+export type SourcingMode = 'home' | 'groups' | 'individual';
+
+// GET members/sourcing-summary: the members the user can see and how many are active borrowers
+export interface IMemberSourcingSummary {
+  members: number;
+  activeBorrowers: number;
+}
+
+// One row of POST members/search
+export interface IMemberSearchRow {
+  id: string;
+  branchCode: number;
+  code: string | null;
+  fullName: string;
+  guardianName: string | null;
+  mobileNo: string;
+  branchName: string | null;
+  creditOfficerName: string | null;
+  creditOfficerCode: string | null;
+}
+
+export interface IMemberSearchResponse {
+  members: IMemberSearchRow[];
+  totalRecords: number;
+}
+
+// POST members/{id}/mobile/otp: the SMS OTP that verifies the member's mobile number
+export interface IMobileOtpResponse {
+  maskedMobile: string;
+  expiresInSeconds: number;
+}

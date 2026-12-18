@@ -1,0 +1,27 @@
+<div class="flex items-center gap-3 flex-wrap mb-3">
+  <div class="search-input-area max-w-sm flex-1">
+    <svg lucideIcon="search" class="w-4 h-4 text-slate-400 shrink-0"></svg>
+    <input type="text" placeholder="Search member name or code" [value]="searchText()" (input)="onSearch($any($event.target).value)"
+      class="search-input-style" />
+  </div>
+  <div class="text-[12px] text-slate-500">{{ store.individualTotal() }} members</div>
+</div>
+
+<div class="rounded-xl overflow-hidden border border-slate-200/60 dark:border-white/5 mb-2">
+  @if (store.individualLoading() && !store.individualMembers().length) {
+  <div class="px-4 py-10 text-sm text-slate-500 text-center flex justify-center gap-2">
+    <svg lucideIcon="loader" class="w-5 h-5 animate-spin"></svg>
+    Loading members...
+  </div>
+  } @else if (store.individualError()) {
+  <div class="px-4 py-10 text-sm text-red-500 text-center flex justify-center items-center gap-2">
+    <svg lucideIcon="octagon-alert" class="w-5 h-5"></svg>
+    Unable to load members.
+  </div>
+  } @else {
+  <qfin-sourcing-member-list [data]="store.individualMembers()" [totalRecords]="store.individualTotal()" [showKyc]="false"
+    [pageIndex]="store.individualPageIndex()" [pageSize]="store.individualPageSize()" (pageChanged)="pageChanged($event)"
+    (onOpen)="store.openIndividualMember($event)">
+  </qfin-sourcing-member-list>
+  }
+</div>

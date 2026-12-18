@@ -1,134 +1,164 @@
 <div class="page-container">
 
-  <!-- ============ HEADER ============ -->
-  <!-- The page title and breadcrumb come from the app shell (route data). An open group or member is closed
-       with the close button of its own view, as on the Survey Committee page. -->
-  @if (!hasGroup()) {
+  @if (mode() === 'home') {
+  <qfin-sourcing-landing />
+  } @else if (mode() === 'individual') {
+  <!-- ============ INDIVIDUAL: members without a group ============ -->
+  @if (hasMember()) {
+  <div class="viewArea-container glass w-full">
+    <qfin-kyc-workspace (back)="store.closeMember()" />
+  </div>
+  } @else {
   <div class="header-group">
-    <div class="flex items-center gap-3"></div>
-
-    <div class="headerBtn-area">
-      <button type="button" (click)="toggleFilterArea()" class="filter-btn glass-input lift shine-sweep">
-        <svg lucideIcon="funnel" class="w-4 h-4"></svg>
-        Filter
-      </button>
-      <button type="button" (click)="store.refreshGroups()" class="filter-btn glass-input lift" matTooltip="Reload groups and KYC counts">
-        <svg lucideIcon="refresh-cw" class="w-4 h-4"></svg>
-        Refresh
+    <div class="flex items-center gap-3">
+      <button type="button" (click)="store.openMode('home')" class="filter-btn glass-input lift" matTooltip="Back to Groups / Individual">
+        <svg lucideIcon="arrow-left" class="w-4 h-4"></svg>
+        Back
       </button>
     </div>
   </div>
+  <div class="mainCard-area glass w-full p-3">
+    <qfin-sourcing-individual-view />
+  </div>
   }
+  } @else {
 
-  <!-- ============ KPI STRIP ============ -->
-  @if (!hasGroup()) {
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
-    @for (kpi of kpis(); track kpi.label) {
-    <div class="glass rounded-xl shadow-glass dark:shadow px-4 py-3 flex items-center gap-3">
-      <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br text-white flex items-center justify-center shadow" [ngClass]="kpi.tone">
-        <svg [lucideIcon]="kpi.icon" class="w-5 h-5"></svg>
-      </span>
-      <div class="min-w-0">
-        <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ kpi.label }}</div>
-        <div class="text-xl font-bold text-slate-800 dark:text-slate-100 leading-tight flex items-center gap-2">
-          {{ kpi.value }}
-          @if (kpi.loading) { <svg lucideIcon="loader-circle" class="w-3.5 h-3.5 text-slate-400 animate-spin"></svg> }
-        </div>
+    <!-- ============ HEADER ============ -->
+    <!-- The page title and breadcrumb come from the app shell (route data). An open group or member is closed
+         with the close button of its own view, as on the Survey Committee page. -->
+    @if (!hasGroup()) {
+    <div class="header-group">
+      <div class="flex items-center gap-3">
+        <button type="button" (click)="store.openMode('home')" class="filter-btn glass-input lift" matTooltip="Back to Groups / Individual">
+          <svg lucideIcon="arrow-left" class="w-4 h-4"></svg>
+          Back
+        </button>
+      </div>
+
+      <div class="headerBtn-area">
+        <button type="button" (click)="toggleFilterArea()" class="filter-btn glass-input lift shine-sweep">
+          <svg lucideIcon="funnel" class="w-4 h-4"></svg>
+          Filter
+        </button>
+        <button type="button" (click)="store.refreshGroups()" class="filter-btn glass-input lift" matTooltip="Reload groups and KYC counts">
+          <svg lucideIcon="refresh-cw" class="w-4 h-4"></svg>
+          Refresh
+        </button>
       </div>
     </div>
     }
-  </div>
-  }
 
-  <!-- flex: the open view always takes the space that is left, so nothing stays empty when the side panel is hidden -->
-  <div class="flex items-start" [ngClass]="hasGroup() && !hasMember() ? 'xl:gap-4' : 'gap-0'">
-
-    <!-- ============ GROUPS (full width → side panel on xl → hidden) ============ -->
-    <div class="mainCard-area glass" [ngClass]="{
-        'w-full max-w-full opacity-100 translate-x-0': !hasGroup(),
-        'hidden xl:block w-[300px] shrink-0 opacity-100 translate-x-0 sticky top-0 h-[calc(100vh-170px)]': hasGroup() && !hasMember(),
-        'hidden': hasMember()
-      }">
-      @if (!hasGroup()) {
-      @if (showFilterArea()) {
-      <div class="filter-area">
-        <div class="filter-container">
-          <div class="flex-1 min-w-[200px]">
-            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
-              <mat-label>Search By Group Name Or Code</mat-label>
-              <div class="field-icon" matPrefix>
-                <svg lucideIcon="search" class="w-5 h-5"></svg>
-              </div>
-              <input matInput autocomplete="off" placeholder="Enter group name or code" [value]="searchText()"
-                (input)="onSearch($any($event.target).value)" />
-            </mat-form-field>
-          </div>
-          <div class="w-56">
-            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
-              <mat-label>KYC Status</mat-label>
-              <div class="field-icon" matPrefix>
-                <svg lucideIcon="shield-check" class="w-5 h-5"></svg>
-              </div>
-              <mat-select [value]="store.groupKycFilter()" (valueChange)="store.setGroupKycFilter($event)">
-                @for (f of kycFilters; track f.value) {
-                <mat-option [value]="f.value">{{ f.label }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </div>
-          <div class="flex items-center gap-2.5 shrink-0">
-            <button type="button" (click)="resetFilters()" class="reset-btn lift">
-              <svg lucideIcon="rotate-ccw" class="w-4 h-4"></svg>
-              Reset
-            </button>
-          </div>
-        </div>
-      </div>
-      }
-      } @else {
-      <div class="search-area">
-        <div class="search-input-area">
-          <svg lucideIcon="search" class="w-4 h-4 text-slate-400 shrink-0"></svg>
-          <input type="text" placeholder="Search group" [value]="searchText()" (input)="onSearch($any($event.target).value)"
-            class="search-input-style" />
-        </div>
-      </div>
-      }
-
-      @if (store.groupsLoading() && !store.allGroups().length) {
-      <div class="px-4 py-10 text-sm text-slate-500 text-center flex justify-center gap-2">
-        <svg lucideIcon="loader" class="w-5 h-5 animate-spin"></svg>
-        Loading groups...
-      </div>
-      } @else if (store.groupsError()) {
-      <div class="px-4 py-10 text-sm text-red-500 text-center flex flex-col items-center gap-1">
-        <span class="flex items-center gap-2">
-          <svg lucideIcon="octagon-alert" class="w-5 h-5"></svg>
-          Unable to load groups.
+    <!-- ============ KPI STRIP ============ -->
+    @if (!hasGroup()) {
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+      @for (kpi of kpis(); track kpi.label) {
+      <div class="glass rounded-xl shadow-glass dark:shadow px-4 py-3 flex items-center gap-3">
+        <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br text-white flex items-center justify-center shadow" [ngClass]="kpi.tone">
+          <svg [lucideIcon]="kpi.icon" class="w-5 h-5"></svg>
         </span>
-        @if (store.groupsErrorMessage(); as message) {
-        <span class="text-xs text-red-400">{{ message }}</span>
+        <div class="min-w-0">
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ kpi.label }}</div>
+          <div class="text-xl font-bold text-slate-800 dark:text-slate-100 leading-tight flex items-center gap-2">
+            {{ kpi.value }}
+            @if (kpi.loading) { <svg lucideIcon="loader-circle" class="w-3.5 h-3.5 text-slate-400 animate-spin"></svg> }
+          </div>
+        </div>
+      </div>
+      }
+    </div>
+    }
+
+    <!-- flex: the open view always takes the space that is left, so nothing stays empty when the side panel is hidden -->
+    <div class="flex items-start" [ngClass]="hasGroup() && !hasMember() ? 'xl:gap-4' : 'gap-0'">
+
+      <!-- ============ GROUPS (full width → side panel on xl → hidden) ============ -->
+      <div class="mainCard-area glass" [ngClass]="{
+          'w-full max-w-full opacity-100 translate-x-0': !hasGroup(),
+          'hidden xl:block w-[300px] shrink-0 opacity-100 translate-x-0 sticky top-0 h-[calc(100vh-170px)]': hasGroup() && !hasMember(),
+          'hidden': hasMember()
+        }">
+        @if (!hasGroup()) {
+        @if (showFilterArea()) {
+        <div class="filter-area">
+          <div class="filter-container">
+            <div class="flex-1 min-w-[200px]">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Search By Group Name Or Code</mat-label>
+                <div class="field-icon" matPrefix>
+                  <svg lucideIcon="search" class="w-5 h-5"></svg>
+                </div>
+                <input matInput autocomplete="off" placeholder="Enter group name or code" [value]="searchText()"
+                  (input)="onSearch($any($event.target).value)" />
+              </mat-form-field>
+            </div>
+            <div class="w-56">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>KYC Status</mat-label>
+                <div class="field-icon" matPrefix>
+                  <svg lucideIcon="shield-check" class="w-5 h-5"></svg>
+                </div>
+                <mat-select [value]="store.groupKycFilter()" (valueChange)="store.setGroupKycFilter($event)">
+                  @for (f of kycFilters; track f.value) {
+                  <mat-option [value]="f.value">{{ f.label }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <button type="button" (click)="resetFilters()" class="reset-btn lift">
+                <svg lucideIcon="rotate-ccw" class="w-4 h-4"></svg>
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+        }
+        } @else {
+        <div class="search-area">
+          <div class="search-input-area">
+            <svg lucideIcon="search" class="w-4 h-4 text-slate-400 shrink-0"></svg>
+            <input type="text" placeholder="Search group" [value]="searchText()" (input)="onSearch($any($event.target).value)"
+              class="search-input-style" />
+          </div>
+        </div>
+        }
+
+        @if (store.groupsLoading() && !store.allGroups().length) {
+        <div class="px-4 py-10 text-sm text-slate-500 text-center flex justify-center gap-2">
+          <svg lucideIcon="loader" class="w-5 h-5 animate-spin"></svg>
+          Loading groups...
+        </div>
+        } @else if (store.groupsError()) {
+        <div class="px-4 py-10 text-sm text-red-500 text-center flex flex-col items-center gap-1">
+          <span class="flex items-center gap-2">
+            <svg lucideIcon="octagon-alert" class="w-5 h-5"></svg>
+            Unable to load groups.
+          </span>
+          @if (store.groupsErrorMessage(); as message) {
+          <span class="text-xs text-red-400">{{ message }}</span>
+          }
+        </div>
+        } @else {
+        <qfin-sourcing-group-list [data]="hasGroup() ? store.filteredGroups() : store.pagedGroups()"
+          [totalRecords]="store.filteredGroups().length" [pageIndex]="store.groupPageIndex()" [pageSize]="store.groupPageSize()"
+          [sortOn]="store.groupSortOn()" [sortDirection]="store.groupSortDirection()" [selectedId]="store.selectedGroupId()"
+          [isCollapsed]="hasGroup()" (pageChanged)="pageChanged($event)" (sortChanged)="onSortChanged($event)"
+          (onOpen)="store.openGroup($event)">
+        </qfin-sourcing-group-list>
         }
       </div>
-      } @else {
-      <qfin-sourcing-group-list [data]="hasGroup() ? store.filteredGroups() : store.pagedGroups()"
-        [totalRecords]="store.filteredGroups().length" [pageIndex]="store.groupPageIndex()" [pageSize]="store.groupPageSize()"
-        [sortOn]="store.groupSortOn()" [sortDirection]="store.groupSortDirection()" [selectedId]="store.selectedGroupId()"
-        [isCollapsed]="hasGroup()" (pageChanged)="pageChanged($event)" (sortChanged)="onSortChanged($event)"
-        (onOpen)="store.openGroup($event)">
-      </qfin-sourcing-group-list>
+
+      <!-- ============ GROUP MEMBERS / KYC WORKSPACE ============ -->
+      @if (hasGroup()) {
+      <div class="viewArea-container glass flex-1 min-w-0 w-full">
+        @if (hasMember()) {
+        <qfin-kyc-workspace (back)="store.closeMember()" />
+        } @else {
+        <qfin-sourcing-members-view (closePanel)="store.closeGroup()" />
+        }
+      </div>
       }
     </div>
 
-    <!-- ============ GROUP MEMBERS / KYC WORKSPACE ============ -->
-    @if (hasGroup()) {
-    <div class="viewArea-container glass flex-1 min-w-0 w-full">
-      @if (hasMember()) {
-      <qfin-kyc-workspace (back)="store.closeMember()" />
-      } @else {
-      <qfin-sourcing-members-view (closePanel)="store.closeGroup()" />
-      }
-    </div>
-    }
-  </div>
+  }
 </div>

@@ -18,6 +18,7 @@ export interface IGroupListItem {
   branchName: string | null;
   areaName: string | null;
   creditOfficerName: string | null;
+  creditOfficerCode: string | null;
   collectionDay: number;
   collectionDayName: string;
   collectionTime: string;

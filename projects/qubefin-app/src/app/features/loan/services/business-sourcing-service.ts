@@ -14,6 +14,9 @@ import {
   IUpiLinkResponse,
   IMemberBankAccount,
   IMemberKycStatus,
+  IMobileOtpResponse,
+  IMemberSearchResponse,
+  IMemberSourcingSummary,
   IVoterIdVerifyResponse,
 } from '../models/business-sourcing';
 import { IGroupDetail, IGroupListItem, IGroupMembers } from '../../global/models/group';
@@ -30,6 +33,22 @@ export class BusinessSourcingService {
       `${ApiPaths.GLOBAL}/groups/search`,
       { searchText: '', status: '', sortOn: 'name', sortDirection: 'asc', pageIndex, pageSize },
     );
+  }
+
+  // The Individual card: members the user can see and active borrowers.
+  getMemberSourcingSummary() {
+    return this.httpClient.get<IMemberSourcingSummary>(`${this.basePath}/sourcing-summary`);
+  }
+
+  // One page of the members the user can see (members/search), with no group needed.
+  searchMembers(searchText: string, pageIndex: number, pageSize: number) {
+    return this.httpClient.post<IMemberSearchResponse>(`${this.basePath}/search`, {
+      searchText,
+      sortOn: 'name',
+      sortDirection: 'asc',
+      pageIndex,
+      pageSize,
+    });
   }
 
   getGroup(groupId: string) {
@@ -79,6 +98,15 @@ export class BusinessSourcingService {
 
   getPersonalDetails(memberId: string) {
     return this.httpClient.get<IMemberPersonalInfo>(`${this.basePath}/personal-details/${memberId}`);
+  }
+
+  // Mobile verification (before the eKYC): an SMS OTP to the member's mobile; a changed number is saved first.
+  sendMobileOtp(memberId: string, mobileNo: string) {
+    return this.httpClient.post<IMobileOtpResponse>(`${this.basePath}/${memberId}/mobile/otp`, { mobileNo });
+  }
+
+  verifyMobileOtp(memberId: string, otp: string) {
+    return this.httpClient.post<string>(`${this.basePath}/${memberId}/mobile/verify`, { otp });
   }
 
   // Aadhaar eKYC: send the OTP to the Aadhaar-linked mobile, then verify it.

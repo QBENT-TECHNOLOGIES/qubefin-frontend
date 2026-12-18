@@ -28,7 +28,12 @@
 
     <ng-container matColumnDef="creditOfficerName">
       <th mat-header-cell *matHeaderCellDef>Credit Officer</th>
-      <td mat-cell *matCellDef="let item">{{ item.creditOfficerName || '-' }}</td>
+      <td mat-cell *matCellDef="let item">
+        {{ item.creditOfficerName || '-' }}
+        @if (item.creditOfficerCode) {
+        <br /><span class="text-xs text-primary-700 dark:text-primary-600">{{ item.creditOfficerCode }}</span>
+        }
+      </td>
     </ng-container>
 
     <ng-container matColumnDef="collection">

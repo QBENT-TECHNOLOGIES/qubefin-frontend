@@ -3,7 +3,8 @@ import { Component, computed, DestroyRef, effect, inject, signal, untracked } fr
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { MOBILE_PATTERN, IAadhaarDetails, IAadhaarOtpResponse } from '../../../models/business-sourcing';
+import { MOBILE_PATTERN, IAadhaarDetails, IAadhaarOtpResponse, IMobileOtpResponse } from '../../../models/business-sourcing';
+import { MobileOtpModal, IMobileOtpModalData, MobileOtpModalResult } from '../mobile-otp-modal/mobile-otp-modal';
 import { AadhaarOtpModal, AadhaarOtpModalResult, IAadhaarOtpModalData } from '../aadhaar-otp-modal/aadhaar-otp-modal';
 import { BusinessSourcingService } from '../../../services/business-sourcing-service';
 import { BusinessSourcingStore } from '../../../stores/business-sourcing-store';
@@ -11,8 +12,9 @@ import { ageFrom, maskAadhaar, photoSrc } from '../../../utils/business-sourcing
 import { AadhaarNumberInput } from '../aadhaar-number-input/aadhaar-number-input';
 import { SourcingStepper } from '../sourcing-stepper/sourcing-stepper';
 
-// Step 1 of the KYC workspace, Aadhaar eKYC: Consent (consent, Aadhaar number, mobile → Send OTP),
-// OTP (verify the code sent to the Aadhaar-linked mobile), eKYC (the details fetched from UIDAI).
+// Step 1 of the KYC workspace, same order as the mobile app:
+// Consent (consent + the member's mobile → SMS OTP), OTP (verify the mobile number),
+// eKYC (Aadhaar number → Aadhaar OTP → the details fetched from UIDAI). A member whose mobile is already verified starts at eKYC.
 @Component({
   selector: 'qfin-kyc-aadhaar',
   imports: [NgClass, DatePipe, LucideDynamicIcon, SourcingStepper, AadhaarNumberInput],
@@ -45,7 +47,8 @@ export class KycAadhaar {
 
   readonly mobileValid = computed(() => MOBILE_PATTERN.test(this.mobileNo()));
   readonly aadhaarValid = computed(() => /^[2-9]\d{11}$/.test(this.aadhaarNumber()));
-  readonly canSendOtp = computed(() => this.consent() && this.mobileValid() && this.aadhaarValid() && !this.sending());
+  readonly canSendMobileOtp = computed(() => this.consent() && this.mobileValid() && !this.sending());
+  readonly canSendOtp = computed(() => this.consent() && this.aadhaarValid() && !this.sending());
 
   readonly isMock = signal(false);
 
@@ -54,6 +57,8 @@ export class KycAadhaar {
   readonly age = computed(() => ageFrom(this.details()?.dateOfBirth));
   readonly photo = computed(() => photoSrc(this.details()?.photo));
   readonly alreadyVerified = computed(() => !!this.member()?.aadhaar?.verified && !this.details());
+  // eKYC step: the Aadhaar form until the Aadhaar is verified, then the fetched details
+  readonly showResult = computed(() => !!this.details() || this.alreadyVerified());
 
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
@@ -71,7 +76,8 @@ export class KycAadhaar {
           this.details.set(cached);
           this.isMock.set(!!this.store.aadhaarIsMock()[m.memberId]);
         }
-        if (m.aadhaar?.verified && this.step() === 0) this.step.set(2);
+        // Mobile already verified (or Aadhaar done): straight to eKYC; the consent is still ticked here.
+        if ((m.isMobileVerified || m.aadhaar?.verified) && this.step() === 0) this.step.set(2);
       });
     });
   }
@@ -89,6 +95,42 @@ export class KycAadhaar {
     el.value = this.mobileNo();
   }
 
+  // Consent step: save a corrected mobile, send the SMS OTP, then verify it in a modal.
+  protected sendMobileOtp() {
+    if (!this.canSendMobileOtp()) return;
+    this.sending.set(true);
+    this.service.sendMobileOtp(this.memberId(), this.mobileNo()).subscribe({
+      next: (resp) => {
+        this.sending.set(false);
+        this.openMobileOtpModal(resp);
+      },
+      error: () => this.sending.set(false),
+    });
+  }
+
+  private openMobileOtpModal(otp: IMobileOtpResponse) {
+    this.step.set(1);
+    this.dialog
+      .open<MobileOtpModal, IMobileOtpModalData, MobileOtpModalResult>(MobileOtpModal, {
+        data: { memberId: this.memberId(), mobileNo: this.mobileNo(), otp },
+        maxWidth: '95vw',
+        panelClass: 'glass-modal',
+        disableClose: true,
+        autoFocus: false,
+      })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((verified) => {
+        if (!verified) {
+          this.step.set(0);
+          return;
+        }
+        this.store.refreshKycStatus();
+        this.step.set(2);
+      });
+  }
+
+  // eKYC step: the Aadhaar OTP goes to the Aadhaar-linked mobile.
   protected sendOtp() {
     if (!this.canSendOtp()) return;
     this.sending.set(true);
@@ -104,10 +146,9 @@ export class KycAadhaar {
       });
   }
 
-  // Step 2 (OTP) in a modal. Verified → eKYC result; closed / Edit → back to the form.
+  // The Aadhaar OTP in a modal. Verified → eKYC result; closed / Edit → back to the Aadhaar form.
   private openOtpModal(otp: IAadhaarOtpResponse) {
     const memberId = this.memberId();
-    this.step.set(1);
     this.dialog
       .open<AadhaarOtpModal, IAadhaarOtpModalData, AadhaarOtpModalResult>(AadhaarOtpModal, {
         data: { memberId, aadhaarNumber: this.aadhaarNumber(), mobileNo: this.mobileNo(), otp },
@@ -119,17 +160,13 @@ export class KycAadhaar {
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((resp) => {
-        if (!resp?.verified) {
-          this.step.set(0);
-          return;
-        }
+        if (!resp?.verified) return;
         this.isMock.set(resp.isMock);
         if (resp.details) {
           this.details.set(resp.details);
           this.store.saveAadhaarDetails(memberId, resp.details, resp.isMock);
         }
         this.store.refreshKycStatus();
-        this.step.set(2);
       });
   }
 
