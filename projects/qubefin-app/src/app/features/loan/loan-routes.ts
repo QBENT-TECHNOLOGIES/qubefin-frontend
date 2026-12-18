@@ -19,6 +19,15 @@ export const LoanRoutes: Routes = [
           icon: 'landmark',
         },
       },
+      {
+        path: 'loan-purposes',
+        loadComponent: () => import('./pages/loan-purpose/loan-purpose').then((m) => m.LoanPurpose),
+        data: {
+          title: 'Loan Purpose',
+          subTitle: 'Manage loan purpose and configurations',
+          icon: 'landmark',
+        },
+      },
     ],
   },
 ];

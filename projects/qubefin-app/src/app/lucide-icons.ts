@@ -243,6 +243,7 @@ import {
   LucideFileChartColumn,
   LucideUserPen,
   LucideCornerUpLeft,
+  LucideToggleLeft,
 } from '@lucide/angular';
 
 export const APP_ICONS = [
@@ -495,6 +496,7 @@ export const APP_ICONS = [
   LucideFileSpreadsheet,
   LucideUserPen,
   LucideCornerUpLeft,
+  LucideToggleLeft,
 ];
 
 export const APP_ICONS_MAP: Record<string, any> = {
@@ -738,4 +740,5 @@ export const APP_ICONS_MAP: Record<string, any> = {
   FileChartColumn: LucideFileChartColumn,
   UserPen: LucideUserPen,
   CornerUpLeft: LucideCornerUpLeft,
+  ToggleLeft: LucideToggleLeft,
 };
