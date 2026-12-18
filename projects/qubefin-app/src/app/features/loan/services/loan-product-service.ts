@@ -8,6 +8,8 @@ import {
   ILoanWorkflowSave,
   ILoanWorkflowStage,
   IApplicationStep,
+  ILoanLedgerMapping,
+  ILoanProductRules,
   IPost,
   ILoanProductView,
   ILoanSettingParameter,
@@ -43,6 +45,24 @@ export class LoanProductService {
   updateParameters(id: string, payload: any) {
     return this.httpClient.put(`loan-api/loan-products/parameters/${id}`, payload);
   }
+  // ---- Rules and eligibility of a product ----
+  getRules(id: string) {
+    return this.httpClient.get<ILoanProductRules>(`loan-api/loan-products/${id}/rules`);
+  }
+
+  saveRules(id: string, payload: ILoanProductRules) {
+    return this.httpClient.put(`loan-api/loan-products/${id}/rules`, payload);
+  }
+
+  // ---- Ledger mapping of a product ----
+  getLedgerMapping(id: string) {
+    return this.httpClient.get<ILoanLedgerMapping>(`loan-api/loan-products/${id}/ledger-mapping`);
+  }
+
+  saveLedgerMapping(id: string, payload: ILoanLedgerMapping) {
+    return this.httpClient.put(`loan-api/loan-products/${id}/ledger-mapping`, payload);
+  }
+
   // ---- Application steps of a product ----
   getProductSteps(id: string) {
     return this.httpClient.get<ILoanProductSteps>(`loan-api/loan-products/${id}/application-steps`);

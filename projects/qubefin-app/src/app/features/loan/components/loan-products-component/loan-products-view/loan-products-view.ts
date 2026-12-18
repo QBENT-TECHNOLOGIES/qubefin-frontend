@@ -4,7 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { of } from 'rxjs';
-import { ILoanProductView, ILoanWorkflowStage } from '../../../models/loan-products';
+import { ILoanProductView, ILoanWorkflowStage, formatInterestRate, formatTenureRange } from '../../../models/loan-products';
 import { LoanProductService } from '../../../services/loan-product-service';
 import { LoanProductStore } from '../../../stores/loan-product-store';
 import { StatusBadgeComponentComponent } from 'qubefin-core';
@@ -86,15 +86,11 @@ export class LoanProductsView {
     max?: number | null,
     unit?: string | null,
   ): string {
-    if (min == null && max == null) return '-';
-    const u = unit || 'M';
-    if (min === max) return `${min} ${u}`;
-    return `${min ?? '-'}–${max ?? '-'} ${u}`;
+    return formatTenureRange(min, max, unit);
   }
 
   protected formatInterest(rate?: number | null, method?: string | null): string {
-    if (rate == null) return '-';
-    return method ? `${rate}% ${method}` : `${rate}%`;
+    return formatInterestRate(rate, method);
   }
 
   protected triggerCreateCategory(): void {

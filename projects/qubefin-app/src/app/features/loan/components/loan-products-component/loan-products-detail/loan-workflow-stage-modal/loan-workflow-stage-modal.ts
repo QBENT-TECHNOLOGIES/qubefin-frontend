@@ -157,6 +157,47 @@ export interface ILoanWorkflowStageModalData {
     .t tbody tr:last-child td {
       border-bottom: 0;
     }
+
+    /* Dark theme (the html element carries the dark class). */
+    :host-context(.dark) .fld {
+      background: #0f172a;
+      border-color: #334155;
+    }
+    :host-context(.dark) .fld > .l {
+      background: #0f172a;
+      color: #cbd5e1;
+    }
+    :host-context(.dark) .fld input,
+    :host-context(.dark) .fld select {
+      color: #f1f5f9;
+    }
+    :host-context(.dark) .fld select option {
+      background: #0f172a;
+      color: #f1f5f9;
+    }
+    :host-context(.dark) .fld input::placeholder {
+      color: #94a3b8;
+    }
+    :host-context(.dark) .fld:focus-within {
+      border-color: #60a5fa;
+    }
+    :host-context(.dark) .sw span {
+      background: #475569;
+    }
+    :host-context(.dark) .sw input:checked + span {
+      background: #10a571;
+    }
+    :host-context(.dark) .t {
+      border-color: #334155;
+    }
+    :host-context(.dark) .t th {
+      background: #1e293b;
+      color: #cbd5e1;
+      border-bottom-color: #334155;
+    }
+    :host-context(.dark) .t td {
+      border-bottom-color: #1e293b;
+    }
   `,
 })
 export class LoanWorkflowStageModal {

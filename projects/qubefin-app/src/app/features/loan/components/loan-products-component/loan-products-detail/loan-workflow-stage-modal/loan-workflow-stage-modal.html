@@ -1,12 +1,12 @@
-<div class="bg-white rounded-[18px] overflow-hidden text-[13px] text-slate-900">
+<div class="bg-white dark:bg-slate-900 rounded-[18px] overflow-hidden text-[13px] text-slate-900 dark:text-slate-100">
     <!-- header -->
-    <div class="flex items-center gap-3 px-[22px] py-[18px] border-b border-slate-100">
+    <div class="flex items-center gap-3 px-[22px] py-[18px] border-b border-slate-100 dark:border-slate-800">
         <div class="flex-1">
             <h2 class="m-0 text-[17px] font-bold">{{ isEdit ? 'Edit Approval Stage' : 'Add Approval Stage' }}</h2>
             <div class="text-xs text-slate-500 mt-0.5">Who acts, what they can do, and what they work on.</div>
         </div>
         <button type="button" (click)="cancel()" aria-label="Close"
-            class="cursor-pointer w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-700 flex items-center justify-center hover:bg-slate-50">
+            class="cursor-pointer w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-700">
             <svg lucideIcon="x" class="w-4 h-4"></svg>
         </button>
     </div>
@@ -22,7 +22,7 @@
         <div>
             <div class="flex items-center gap-2 mb-2.5">
                 <span
-                    class="w-5 h-5 rounded-full bg-[#0f2f3a] text-white text-[11px] font-bold flex items-center justify-center">1</span>
+                    class="w-5 h-5 rounded-full bg-[#0f2f3a] dark:bg-primary-500 text-white text-[11px] font-bold flex items-center justify-center">1</span>
                 <span class="text-[13px] font-bold">Who and when</span>
             </div>
             <div class="grid gap-4" style="grid-template-columns: 2fr 1fr">
@@ -58,25 +58,25 @@
         <div>
             <div class="flex items-center gap-2 mb-2.5">
                 <span
-                    class="w-5 h-5 rounded-full bg-[#0f2f3a] text-white text-[11px] font-bold flex items-center justify-center">2</span>
+                    class="w-5 h-5 rounded-full bg-[#0f2f3a] dark:bg-primary-500 text-white text-[11px] font-bold flex items-center justify-center">2</span>
                 <span class="text-[13px] font-bold">What this stage can do</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <label class="flex items-center gap-2.5 px-3 py-2.5 border border-slate-200 rounded-[10px]">
+                <label class="flex items-center gap-2.5 px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-[10px]">
                     <span class="flex-1">
                         <span class="block text-[13px] font-semibold">Can approve / reject</span>
                     </span>
                     <span class="sw"><input type="checkbox" [checked]="isApprovalAccess()"
                             (change)="isApprovalAccess.set($any($event.target).checked)" /><span></span></span>
                 </label>
-                <label class="flex items-center gap-2.5 px-3 py-2.5 border border-slate-200 rounded-[10px]">
+                <label class="flex items-center gap-2.5 px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-[10px]">
                     <span class="flex-1">
                         <span class="block text-[13px] font-semibold">Reverse stage</span>
                     </span>
                     <span class="sw"><input type="checkbox" [checked]="isReverse()"
                             (change)="isReverse.set($any($event.target).checked)" /><span></span></span>
                 </label>
-                <label class="flex items-center gap-2.5 px-3 py-2.5 border border-slate-200 rounded-[10px]">
+                <label class="flex items-center gap-2.5 px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-[10px]">
                     <span class="flex-1">
                         <span class="block text-[13px] font-semibold">Autofill</span>
                     </span>
@@ -97,24 +97,24 @@
         <div>
             <div class="flex items-center gap-2 mb-2.5">
                 <span
-                    class="w-5 h-5 rounded-full bg-[#0f2f3a] text-white text-[11px] font-bold flex items-center justify-center">3</span>
+                    class="w-5 h-5 rounded-full bg-[#0f2f3a] dark:bg-primary-500 text-white text-[11px] font-bold flex items-center justify-center">3</span>
                 <span class="text-[13px] font-bold">What they work on</span>
             </div>
-            <div class="flex gap-1 items-end border-b border-slate-200 mb-3">
+            <div class="flex gap-1 items-end border-b border-slate-200 dark:border-slate-700 mb-3">
                 <button type="button" (click)="activeTab.set('steps')"
                     class="cursor-pointer h-9 px-3.5 flex items-center gap-1.5 text-[13px] border-b-2 bg-transparent"
-                    [class]="activeTab() === 'steps' ? 'border-blue-600 font-bold text-blue-700' : 'border-transparent font-semibold text-slate-600'">
+                    [class]="activeTab() === 'steps' ? 'border-blue-600 font-bold text-blue-700 dark:text-blue-400' : 'border-transparent font-semibold text-slate-600 dark:text-slate-300'">
                     Steps
                     <span class="px-[7px] py-px rounded-full text-[11px]"
-                        [class]="activeTab() === 'steps' ? 'bg-[#e8efff]' : 'bg-slate-100'">{{ selectedStepCount()
+                        [class]="activeTab() === 'steps' ? 'bg-[#e8efff] dark:bg-blue-900/40' : 'bg-slate-100 dark:bg-slate-800'">{{ selectedStepCount()
                         }}</span>
                 </button>
                 <button type="button" (click)="activeTab.set('docs')"
                     class="cursor-pointer h-9 px-3.5 flex items-center gap-1.5 text-[13px] border-b-2 bg-transparent"
-                    [class]="activeTab() === 'docs' ? 'border-blue-600 font-bold text-blue-700' : 'border-transparent font-semibold text-slate-600'">
+                    [class]="activeTab() === 'docs' ? 'border-blue-600 font-bold text-blue-700 dark:text-blue-400' : 'border-transparent font-semibold text-slate-600 dark:text-slate-300'">
                     Documents
                     <span class="px-[7px] py-px rounded-full text-[11px]"
-                        [class]="activeTab() === 'docs' ? 'bg-[#e8efff]' : 'bg-slate-100'">{{ selectedDocCount()
+                        [class]="activeTab() === 'docs' ? 'bg-[#e8efff] dark:bg-blue-900/40' : 'bg-slate-100 dark:bg-slate-800'">{{ selectedDocCount()
                         }}</span>
                 </button>
                 <div class="fld ml-auto mb-1" style="height: 32px; width: 220px">
@@ -222,23 +222,25 @@
         </div>
     </div>
 
-    <!-- footer -->
-    <div class="flex items-center gap-2.5 px-[22px] py-3.5 border-t border-slate-100 bg-[#fafcfd]">
+    <!-- footer: Delete on the left; Save then Cancel on the right, as in the Create Loan Category modal -->
+    <div class="flex items-center gap-3 px-[22px] py-3.5 border-t border-slate-100 dark:border-slate-800 bg-[#fafcfd] dark:bg-slate-800/60">
         @if (isEdit) {
         <button type="button" (click)="remove()"
-            class="cursor-pointer h-[38px] px-4 rounded-[10px] border border-rose-200 bg-white text-rose-600 text-[13px] font-semibold flex items-center gap-1.5 hover:bg-rose-50">
+            class="cursor-pointer px-5 py-2.5 flex items-center gap-2 bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 text-sm font-semibold rounded-lg shadow-sm transition-all">
             <svg lucideIcon="trash-2" class="w-4 h-4"></svg>
             Delete
         </button>
         }
-        <span class="flex-1 text-xs text-slate-500">{{ selectedStepCount() }} {{ selectedStepCount() === 1 ? 'step' :
+        <span class="flex-1 text-xs text-slate-500 dark:text-slate-400">{{ selectedStepCount() }} {{ selectedStepCount() === 1 ? 'step' :
             'steps' }} · {{ selectedDocCount() }} {{ selectedDocCount() === 1 ? 'document' : 'documents' }}</span>
+        <button type="button" (click)="save()" [disabled]="saving()" class="global-btn shine-sweep lift">
+            <svg lucideIcon="save" class="w-4 h-4"></svg>
+            Save
+        </button>
         <button type="button" (click)="cancel()"
-            class="cursor-pointer h-[38px] px-4 rounded-[10px] border border-[#cfd8e1] bg-white text-slate-700 text-[13px] font-semibold flex items-center hover:bg-slate-50">Cancel</button>
-        <button type="button" (click)="save()" [disabled]="saving()"
-            class="cursor-pointer h-[38px] px-[18px] rounded-[10px] text-white text-[13px] font-bold flex items-center gap-1.5 disabled:opacity-60"
-            style="background: linear-gradient(90deg, #10b981, #2563eb)">
-            <svg lucideIcon="check" class="w-4 h-4"></svg>Save Stage
+            class="cursor-pointer px-5 py-2.5 flex items-center gap-2 bg-white border border-slate-300 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-700 text-sm font-semibold rounded-lg shadow-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed">
+            <svg lucideIcon="x" class="w-4 h-4"></svg>
+            Cancel
         </button>
     </div>
     }

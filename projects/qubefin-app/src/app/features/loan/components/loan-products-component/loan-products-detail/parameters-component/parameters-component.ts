@@ -65,6 +65,14 @@ function isDuplicateTenure(all: ILoanSettingParameter[], unit: unknown, tenure: 
   ],
   providers: [provideNativeDateAdapter(), DatePipe],
   templateUrl: './parameters-component.html',
+  styles: `
+    /* Denser form fields inside an open parameter row. */
+    .compact-fields {
+      --mat-form-field-container-height: 44px;
+      --mat-form-field-container-vertical-padding: 10px;
+      --mat-form-field-outlined-label-text-size: 13px;
+    }
+  `,
 })
 export class ParametersComponent {
   productId = input<string>(EMPTY_UUID);
@@ -243,6 +251,7 @@ export class ParametersComponent {
         model.loanProductId = this.productId();
 
         this.parameterModel.set({ parameters: [model] });
+        this.expandedIds.set(new Set([model.id]));
       }
     });
   }
@@ -252,6 +261,128 @@ export class ParametersComponent {
       return `${TEMP_ID_PREFIX}${crypto.randomUUID()}`;
     }
     return `${TEMP_ID_PREFIX}${Date.now()}-${++this.tempIdCounter}`;
+  }
+
+  /** Parameters whose editor is open (by id). */
+  protected readonly expandedIds = signal<ReadonlySet<string>>(new Set());
+  /** Parameters whose fees and charges are open (by id). */
+  protected readonly chargesOpenIds = signal<ReadonlySet<string>>(new Set());
+  /** Turns on the "needs attention" markers after the first save attempt. */
+  protected readonly showErrors = signal(false);
+
+  protected readonly chargeFields: { key: string; label: string; icon: string }[] = [
+    { key: 'processingFeePercent', label: 'Processing Fee (%)', icon: 'percent' },
+    { key: 'processingFeeSGSTPercent', label: 'Processing Fee SGST (%)', icon: 'percent' },
+    { key: 'processingFeeCGSTPercent', label: 'Processing Fee CGST (%)', icon: 'percent' },
+    { key: 'processingFeeIGSTPercent', label: 'Processing Fee IGST (%)', icon: 'percent' },
+    { key: 'insurancePremiumCharge', label: 'Insurance Premium Charge', icon: 'indian-rupee' },
+    { key: 'documentationCharge', label: 'Documentation Charge', icon: 'file-text' },
+    { key: 'creditBureauCharges', label: 'Credit Bureau Charges', icon: 'indian-rupee' },
+    { key: 'valuationCharges', label: 'Valuation Charges', icon: 'indian-rupee' },
+    { key: 'legalVerificationCharges', label: 'Legal Verification Charges', icon: 'indian-rupee' },
+    { key: 'penaltyCharge', label: 'Penalty Charge', icon: 'indian-rupee' },
+    { key: 'foreclosureCharge', label: 'Foreclosure Charge', icon: 'indian-rupee' },
+  ];
+
+  protected isExpanded(id: string): boolean {
+    return this.expandedIds().has(id);
+  }
+
+  protected toggle(id: string) {
+    this.expandedIds.update((s) => this.withToggled(s, id));
+  }
+
+  protected isChargesOpen(id: string): boolean {
+    return this.chargesOpenIds().has(id);
+  }
+
+  protected toggleCharges(id: string) {
+    this.chargesOpenIds.update((s) => this.withToggled(s, id));
+  }
+
+  protected expandAll() {
+    this.expandedIds.set(new Set(this.parameterModel().parameters.map((p) => p.id)));
+  }
+
+  protected collapseAll() {
+    this.expandedIds.set(new Set());
+  }
+
+  private withToggled(set: ReadonlySet<string>, id: string): ReadonlySet<string> {
+    const next = new Set(set);
+    if (!next.delete(id)) {
+      next.add(id);
+    }
+    return next;
+  }
+
+  /** True when this parameter has at least one invalid field. */
+  protected hasErrors(index: number): boolean {
+    return !this.parameterForm.parameters[index]().valid();
+  }
+
+  protected chargeCount(param: ILoanSettingParameter): number {
+    const values = param as unknown as Record<string, unknown>;
+    return this.chargeFields.filter((f) => {
+      const v = values[f.key];
+      return v !== null && v !== undefined && String(v).trim() !== '';
+    }).length;
+  }
+
+  // ---- Summary text of a closed row ----
+  private has(v: unknown): boolean {
+    return v !== null && v !== undefined && String(v).trim() !== '';
+  }
+
+  private compact(value: unknown): string {
+    const n = Number(value);
+    if (!this.has(value) || Number.isNaN(n)) return '-';
+    if (n >= 10_000_000) return `${+(n / 10_000_000).toFixed(2)}Cr`;
+    if (n >= 100_000) return `${+(n / 100_000).toFixed(2)}L`;
+    if (n >= 1_000) return `${+(n / 1_000).toFixed(2)}K`;
+    return `${n}`;
+  }
+
+  protected tenureText(p: ILoanSettingParameter): string {
+    if (!this.has(p.tenure)) return 'New parameter';
+    const unit = this.tenureUnitOptions.find((u) => u.value === p.tenureUnit)?.label ?? '';
+    return `${p.tenure} ${unit}`;
+  }
+
+  protected amountText(p: ILoanSettingParameter): string {
+    if (!this.has(p.minLoanAmount) && !this.has(p.maxLoanAmount)) return 'Amount not set';
+    return `${this.compact(p.minLoanAmount)} – ${this.compact(p.maxLoanAmount)}`;
+  }
+
+  protected rateText(p: ILoanSettingParameter): string {
+    if (!this.has(p.minInterestRate) && !this.has(p.maxInterestRate) && !this.has(p.defaultInterestRate)) {
+      return 'Rate not set';
+    }
+    const range = `${p.minInterestRate ?? '-'}% – ${p.maxInterestRate ?? '-'}%`;
+    return this.has(p.defaultInterestRate) ? `${range} (default ${p.defaultInterestRate}%)` : range;
+  }
+
+  protected periodText(p: ILoanSettingParameter): string {
+    const from = p.effectedFrom ? this.datePipe.transform(new Date(p.effectedFrom), 'dd-MM-yyyy') : '-';
+    const to = p.effectedTo ? this.datePipe.transform(new Date(p.effectedTo), 'dd-MM-yyyy') : 'Ongoing';
+    return `${from} → ${to}`;
+  }
+
+  /** Active, upcoming or ended, from the effective dates. */
+  protected status(p: ILoanSettingParameter): { label: string; cls: string } {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const from = p.effectedFrom ? new Date(p.effectedFrom) : null;
+    const to = p.effectedTo ? new Date(p.effectedTo) : null;
+    from?.setHours(0, 0, 0, 0);
+    to?.setHours(0, 0, 0, 0);
+    if (from && from > today) {
+      return { label: 'Upcoming', cls: 'bg-amber-100 text-amber-800' };
+    }
+    if (to && to < today) {
+      return { label: 'Ended', cls: 'bg-slate-200 text-slate-600' };
+    }
+    return { label: 'Active', cls: 'bg-emerald-100 text-emerald-800' };
   }
 
   preventDateKeyInput(event: Event) {
@@ -295,6 +426,7 @@ export class ParametersComponent {
     this.parameterModel.update((state) => ({
       parameters: [...state.parameters, model],
     }));
+    this.expandedIds.update((s) => new Set(s).add(model.id));
   }
 
   makeCopy(index: number) {
@@ -318,17 +450,27 @@ export class ParametersComponent {
       updated.splice(index + 1, 0, copied);
       return { parameters: updated };
     });
+    this.expandedIds.update((s) => new Set(s).add(copied.id));
   }
 
   removeParameter(index: number) {
-    if (this.parameterModel().parameters.length <= 1) {
+    const list = this.parameterModel().parameters;
+    if (list.length <= 1) {
       this.alertService.warning(null, 'At least one parameter section is required.');
       return;
     }
 
-    this.parameterModel.update((state) => ({
-      parameters: state.parameters.filter((_, i) => i !== index),
-    }));
+    const target = list[index];
+    this.alertService
+      .confirm('Delete Parameter?', `${this.tenureText(target)} will be removed from this product.`, 'Delete', 'Cancel')
+      .then((result) => {
+        if (!result.isConfirmed) {
+          return;
+        }
+        this.parameterModel.update((state) => ({
+          parameters: state.parameters.filter((p) => p.id !== target.id),
+        }));
+      });
   }
 
   private toNum(val: any): number | null {
@@ -339,8 +481,35 @@ export class ParametersComponent {
 
   onSubmit() {
     this.parameterForm().markAsTouched();
+    this.showErrors.set(true);
 
     if (!this.parameterForm().valid()) {
+      const invalid = this.parameterModel().parameters.filter((_, i) => this.hasErrors(i));
+      this.expandedIds.update((s) => {
+        const next = new Set(s);
+        invalid.forEach((p) => next.add(p.id));
+        return next;
+      });
+      // Fees and charges only open when a charge field is the problem.
+      this.chargesOpenIds.update((s) => {
+        const next = new Set(s);
+        this.parameterModel().parameters.forEach((p, i) => {
+          if (this.chargeFields.some((f) => !(this.parameterForm.parameters[i] as any)[f.key]().valid())) {
+            next.add(p.id);
+          }
+        });
+        return next;
+      });
+      this.alertService.warning(
+        null,
+        `Please correct the highlighted fields in ${invalid.length === 1 ? 'parameter' : 'parameters'} ${this.parameterModel()
+          .parameters.map((p, i) => (invalid.includes(p) ? i + 1 : 0))
+          .filter(Boolean)
+          .join(', ')}.`,
+      );
+      if (invalid.length > 0) {
+        setTimeout(() => document.getElementById('param-' + invalid[0].id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 400);
+      }
       return;
     }
 
@@ -404,6 +573,7 @@ export class ParametersComponent {
             );
 
             this.parameterModel.set({ parameters: list });
+            this.expandedIds.set(new Set(list.length ? [list[0].id] : []));
           }),
         );
       } else {

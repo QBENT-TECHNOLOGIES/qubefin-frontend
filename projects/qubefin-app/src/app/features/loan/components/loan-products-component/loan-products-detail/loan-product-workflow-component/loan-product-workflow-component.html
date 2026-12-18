@@ -1,8 +1,8 @@
 <div class="space-y-4 animate-fade-in">
     <div class="flex items-start gap-3 flex-wrap">
         <div class="flex-1 min-w-64">
-            <h3 class="text-base font-bold text-slate-800 dark:text-slate-200 pb-1">Approval Workflow</h3>
-            <div class="w-10 h-1 rounded-full bg-primary-500 mt-1"></div>
+            <h3 class="box-content-heading mb-2!">Approval Workflow</h3>
+            <div class="green-line"></div>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
                 Read top to bottom: each level is one hand-off. Stages in the same level act in parallel. A reverse
                 (send-back) stage is its own stage, shown beneath the forward stage of its level. Use the arrows to move a stage to another level.
@@ -147,7 +147,7 @@
             {{ levels().length }} levels · {{ forwardCount() }} approval stages · {{ reverseCount() }} correction stages
         </span>
         <button type="button" (click)="onBack.emit()"
-            class="cursor-pointer px-4 py-2.5 flex items-center gap-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold rounded-lg shadow-sm transition-all">
+            class="cursor-pointer px-4 py-2.5 flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold rounded-lg shadow-sm transition-all">
             <svg lucideIcon="chevron-left" class="w-4 h-4"></svg>
             Back
         </button>

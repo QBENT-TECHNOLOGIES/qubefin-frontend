@@ -5,7 +5,7 @@ import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { ILoanProduct } from '../../../models/loan-products';
+import { ILoanProduct, formatInterestRate, formatTenureRange } from '../../../models/loan-products';
 import { StatusBadgeComponentComponent } from 'qubefin-core';
 @Component({
   selector: 'qfin-loan-products-list',
@@ -71,15 +71,11 @@ export class LoanProductsList {
     max?: number | null,
     unit?: string | null,
   ): string {
-    if (min == null && max == null) return '-';
-    const u = unit || 'M';
-    if (min === max) return `${min} ${u}`;
-    return `${min ?? '-'}–${max ?? '-'} ${u}`;
+    return formatTenureRange(min, max, unit);
   }
 
   protected formatInterest(rate?: number | null, method?: string | null): string {
-    if (rate == null) return '-';
-    return method ? `${rate}% ${method}` : `${rate}%`;
+    return formatInterestRate(rate, method);
   }
 
   protected onPageChange(event: PageEvent) {

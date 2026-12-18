@@ -15,6 +15,8 @@ import { EMPTY_UUID } from 'qubefin-core';
 import { LoanProductStore } from '../../../stores/loan-product-store';
 import { BasicDetailsComponent } from './basic-details-component/basic-details-component';
 import { ParametersComponent } from './parameters-component/parameters-component';
+import { LoanLedgerMappingComponent } from './loan-ledger-mapping-component/loan-ledger-mapping-component';
+import { LoanProductRulesComponent } from './loan-product-rules-component/loan-product-rules-component';
 import { LoanProductStepsComponent } from './loan-product-steps-component/loan-product-steps-component';
 import { LoanProductWorkflowComponent } from './loan-product-workflow-component/loan-product-workflow-component';
 
@@ -25,6 +27,8 @@ import { LoanProductWorkflowComponent } from './loan-product-workflow-component/
     LucideDynamicIcon,
     BasicDetailsComponent,
     ParametersComponent,
+    LoanLedgerMappingComponent,
+    LoanProductRulesComponent,
     LoanProductStepsComponent,
     LoanProductWorkflowComponent,
   ],
@@ -84,8 +88,14 @@ export class LoanProductsDetail {
   onParameterUpdate() {
     this.onStepChange(2);
   }
-  handleStepsUpdate() {
+  handleRulesUpdate() {
     this.onStepChange(3);
+  }
+  handleLedgerUpdate() {
+    this.onStepChange(4);
+  }
+  handleStepsUpdate() {
+    this.onStepChange(5);
   }
   handleWorkflowFinish() {
     this.onCancel.emit();

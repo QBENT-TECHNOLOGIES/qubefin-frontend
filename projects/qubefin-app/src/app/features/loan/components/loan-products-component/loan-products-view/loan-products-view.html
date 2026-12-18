@@ -1,232 +1,228 @@
-@if (loading()) {
-<div
-    class="glass rounded-xl shadow-glass dark:shadow p-8 text-center text-slate-400 flex flex-col items-center justify-center gap-3 min-h-[300px]">
-    <div class="w-10 h-10 border-4 border-primary-500 border-t-transparent rounded-full animate-spin">
+<div class="view-container">
+    @if (loading()) {
+    <div class="px-4 py-10 text-sm text-slate-500 text-center flex justify-center gap-2">
+        <svg lucideIcon="loader" class="w-5 h-5 animate-spin"></svg>
+        Loading loan product details...
     </div>
-    <p class="text-sm font-medium tracking-wide text-slate-500 dark:text-slate-400">
-        Loading Loan Product Details...
-    </p>
-</div>
-} @else if (error()) {
-<div class="px-4 py-12 text-sm text-red-500 text-center flex justify-center items-center gap-2">
-    <svg lucideIcon="octagon-alert" class="w-5 h-5"></svg>
-    Unable to load loan product details.
-</div>
-} @else if (product(); as item) {
-<div class="flex flex-col gap-4 p-4">
-
-    <div class="flex-1 grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4 items-start">
-
-        <div
-            class="bg-white/75 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-            <div class="flex items-center gap-3 pb-4 mb-4 border-b border-slate-100 dark:border-slate-800">
-                <div
-                    class="w-10 h-10 rounded-full bg-indigo-50 dark:bg-slate-800 text-indigo-600 flex items-center justify-center border border-indigo-100 dark:border-slate-700">
-                    <svg lucideIcon="hand-coins" class="w-5 h-5"></svg>
-                </div>
-                <div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">{{ item.name }}</h3>
-                        <span
-                            class="px-2 py-0.5 text-[11px] font-semibold rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/70">
-                            {{ item.productCode }}
-                        </span>
-                        <qfin-status-badge-component [text]="item.isActive ? 'Active' : 'Inactive'">
-                        </qfin-status-badge-component>
-                        <div class="box-edit-btn" matTooltip="Edit Loan Product" (click)="onShowEdit()">
-                            <svg lucideIcon="pencil" class="w-4 h-4 text-secondary dark:text-white"></svg>
-                        </div>
-                    </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Loan Product Information</p>
-                </div>
-            </div>
-
-            <div class="mb-4">
-                <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100">Basic Details</h4>
-                <div class="w-6 h-0.5 bg-emerald-500 rounded-full mt-1"></div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
-                <div class="min-w-0">
-                    <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                        <svg lucideIcon="briefcase" class="w-3.5 h-3.5 text-emerald-600"></svg>Product Name
-                    </p>
-                    <p class="mt-1 text-[13px] font-semibold text-slate-800 dark:text-slate-100 break-words">{{ item.name || '-' }}</p>
-                </div>
-                <div class="min-w-0">
-                    <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                        <svg lucideIcon="hash" class="w-3.5 h-3.5 text-blue-600"></svg>Product Code
-                    </p>
-                    <p class="mt-1 text-[13px] font-semibold text-slate-800 dark:text-slate-100 break-words">{{ item.productCode || '-' }}</p>
-                </div>
-                <div class="min-w-0">
-                    <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                        <svg lucideIcon="tag" class="w-3.5 h-3.5 text-purple-600"></svg>Alias
-                    </p>
-                    <p class="mt-1 text-[13px] font-semibold text-slate-800 dark:text-slate-100 break-words">{{ item.alias || '-' }}</p>
-                </div>
-                <div class="min-w-0">
-                    <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                        <svg lucideIcon="layers" class="w-3.5 h-3.5 text-cyan-600"></svg>Category
-                    </p>
-                    <p class="mt-1 text-[13px] font-semibold text-slate-800 dark:text-slate-100 break-words">{{ item.loanTypeName || '-' }}</p>
-                </div>
-                <div class="min-w-0">
-                    <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                        <svg lucideIcon="indian-rupee" class="w-3.5 h-3.5 text-teal-600"></svg>Amount
-                    </p>
-                    <p class="mt-1 text-[13px] font-semibold text-slate-800 dark:text-slate-100 break-words">{{ formatAmountRange(item.minLoanAmount, item.maxLoanAmount) }}</p>
-                </div>
-                <div class="min-w-0">
-                    <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                        <svg lucideIcon="calendar-range" class="w-3.5 h-3.5 text-amber-600"></svg>Tenure
-                    </p>
-                    <p class="mt-1 text-[13px] font-semibold text-slate-800 dark:text-slate-100 break-words">{{ formatTenureRange(item.minTenure, item.maxTenure, item.tenureUnit) }}</p>
-                </div>
-                <div class="min-w-0">
-                    <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                        <svg lucideIcon="percent" class="w-3.5 h-3.5 text-indigo-600"></svg>Interest
-                    </p>
-                    <p class="mt-1 text-[13px] font-semibold text-slate-800 dark:text-slate-100 break-words">{{ formatInterest(item.defaultInterestRate, item.calculationMethod) }}</p>
-                </div>
-
-                <div class="min-w-0 sm:col-span-2 pt-4 border-t border-slate-100 dark:border-slate-800">
-                    <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                        <svg lucideIcon="building-2" class="w-3.5 h-3.5 text-sky-600"></svg>Branches
-                    </p>
-                    <div class="mt-2">
-                        @if (item.isAllBranches) {
-                        <span
-                            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-                            <svg lucideIcon="globe" class="w-3.5 h-3.5"></svg>
-                            All Branches
-                        </span>
-                        } @else if (item.branches.length > 0) {
-                        <div class="flex flex-wrap gap-1.5">
-                            @for (branch of item.branches; track branch.organizationUnitId) {
+    } @else if (error()) {
+    <div class="px-4 py-10 text-sm text-red-500 text-center flex justify-center items-center gap-2">
+        <svg lucideIcon="octagon-alert" class="w-5 h-5"></svg>
+        Unable to load loan product details.
+    </div>
+    } @else if (product(); as item) {
+    <div class="section-container">
+        <div class="unit-box">
+            <!-- View Header -->
+            <div class="unit-box-header">
+                <div class="box-group">
+                    <div>
+                        <div class="box-title-group">
+                            <h1 class="box-title">{{ item.name }}</h1>
                             <span
-                                class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-                                {{ branch.name }}
+                                class="px-2 py-0.5 text-[11px] font-semibold rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/70">
+                                {{ item.productCode }}
                             </span>
+                            <qfin-status-badge-component [text]="item.isActive ? 'Active' : 'Inactive'">
+                            </qfin-status-badge-component>
+                            <div class="box-edit-btn" matTooltip="Edit Loan Product" (click)="onShowEdit()">
+                                <svg lucideIcon="pencil" class="w-4 h-4 text-secondary dark:text-white"></svg>
+                            </div>
+                        </div>
+                        <p class="box-subTitle text-xs!">Loan Product Information</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-0 p-4">
+                <h3 class="box-content-heading mb-2!">
+                    Basic Details
+                </h3>
+                <div class="green-line"></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="gen-info">
+                        <div class="gen-icon">
+                            <svg lucideIcon="briefcase" class="w-5 h-5 text-primary-700"></svg>
+                        </div>
+                        <div>
+                            <label class="gen-label">Product Name</label>
+                            <p class="gen-title">{{ item.name || '-' }}</p>
+                        </div>
+                    </div>
+                    <div class="gen-info">
+                        <div class="gen-icon">
+                            <svg lucideIcon="hash" class="w-5 h-5 text-primary-700"></svg>
+                        </div>
+                        <div>
+                            <label class="gen-label">Product Code</label>
+                            <p class="gen-title">{{ item.productCode || '-' }}</p>
+                        </div>
+                    </div>
+                    <div class="gen-info">
+                        <div class="gen-icon">
+                            <svg lucideIcon="tag" class="w-5 h-5 text-primary-700"></svg>
+                        </div>
+                        <div>
+                            <label class="gen-label">Alias</label>
+                            <p class="gen-title">{{ item.alias || '-' }}</p>
+                        </div>
+                    </div>
+                    <div class="gen-info">
+                        <div class="gen-icon">
+                            <svg lucideIcon="layers" class="w-5 h-5 text-primary-700"></svg>
+                        </div>
+                        <div>
+                            <label class="gen-label">Category</label>
+                            <p class="gen-title">{{ item.loanTypeName || '-' }}</p>
+                        </div>
+                    </div>
+                    <div class="gen-info">
+                        <div class="gen-icon">
+                            <svg lucideIcon="indian-rupee" class="w-5 h-5 text-primary-700"></svg>
+                        </div>
+                        <div>
+                            <label class="gen-label">Amount</label>
+                            <p class="gen-title">{{ formatAmountRange(item.minLoanAmount, item.maxLoanAmount) }}</p>
+                        </div>
+                    </div>
+                    <div class="gen-info">
+                        <div class="gen-icon">
+                            <svg lucideIcon="calendar-range" class="w-5 h-5 text-primary-700"></svg>
+                        </div>
+                        <div>
+                            <label class="gen-label">Tenure</label>
+                            <p class="gen-title">{{ formatTenureRange(item.minTenure, item.maxTenure, item.tenureUnit) }}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="gen-info">
+                        <div class="gen-icon">
+                            <svg lucideIcon="percent" class="w-5 h-5 text-primary-700"></svg>
+                        </div>
+                        <div>
+                            <label class="gen-label">Interest</label>
+                            <p class="gen-title">{{ formatInterest(item.defaultInterestRate, item.calculationMethod) }}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="gen-info md:col-span-2">
+                        <div class="gen-icon">
+                            <svg lucideIcon="building-2" class="w-5 h-5 text-primary-700"></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <label class="gen-label">Branches</label>
+                            @if (item.isAllBranches) {
+                            <p class="gen-title">All Branches</p>
+                            } @else if (item.branches.length > 0) {
+                            <div class="flex flex-wrap gap-1.5 mt-1">
+                                @for (branch of item.branches; track branch.organizationUnitId) {
+                                <span
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                                    {{ branch.name }}
+                                </span>
+                                }
+                            </div>
+                            } @else {
+                            <p class="gen-title">-</p>
                             }
                         </div>
-                        } @else {
-                        <p class="text-xs font-semibold text-slate-500">-</p>
-                        }
                     </div>
                 </div>
             </div>
         </div>
 
-        <div
-            class="bg-white/75 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 rounded-2xl shadow-sm p-4">
-
-            <div class="mb-4">
-                <h4 class="text-base font-bold text-slate-800 dark:text-slate-100">
+        <div class="unit-box">
+            <!-- Workflow timeline -->
+            <div class="p-4 flex flex-col">
+                <h3 class="box-content-heading mb-2!">
                     Workflow
-                </h4>
-                <div class="w-10 h-1 mt-2 rounded-full bg-primary-500"></div>
-            </div>
-
-            @if (workflowStages().length > 0) {
-            <div class="relative">
-                <div
-                    class="absolute left-4 top-3 bottom-3 w-0.5 bg-gradient-to-b from-primary-500 via-primary-400 to-primary-300">
-                </div>
-
-                @for (level of workflowLevels(workflowStages()); track level.sequence) {
-                <div class="relative flex gap-3 mb-5">
-                    <div
-                        class="relative z-10 flex items-center justify-center w-8 h-8 rounded-full bg-primary-500 text-white text-xs font-bold shadow shrink-0">
-                        {{ level.sequence }}
-                    </div>
-
-                    <div class="flex-1 min-w-0 flex flex-col gap-2">
-                        @for (wf of level.forward; track wf.id) {
-                        <div
-                            class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5">
-                            <div class="text-[13px] font-bold text-slate-800 dark:text-slate-100 truncate">{{
-                                wf.postName || '-' }}</div>
-                            <div class="text-xs text-slate-600 dark:text-slate-400">{{ wf.workflowStatus }}</div>
-                            <div class="flex flex-wrap gap-1.5 mt-1.5">
-                                @if (wf.isApprovalAccess) {
-                                <span
-                                    class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-semibold">Approve
-                                    / reject</span>
-                                }
-                                @if (wf.isAutofill) {
-                                <span
-                                    class="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 text-[11px] font-semibold">Autofill</span>
-                                }
-                                <span
-                                    class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold">{{
-                                    wf.stepCount }} {{ wf.stepCount === 1 ? 'step' : 'steps' }}</span>
-                                <span
-                                    class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold">{{
-                                    wf.documentCount }} {{ wf.documentCount === 1 ? 'doc' : 'docs' }}</span>
-                            </div>
-                        </div>
+                </h3>
+                <div class="blue-line"></div>
+                <div class="flex-1 overflow-y-auto pr-2">
+                    <div class="space-y-0 pl-1">
+                        @if (workflowStages().length === 0) {
+                        <p class="text-[13px] italic text-slate-500 dark:text-slate-400 py-2">
+                            No workflow configured.
+                        </p>
                         }
-
-                        @if (level.reverse.length > 0) {
-                        <div class="ml-6 pl-3 border-l-2 border-dashed border-amber-400 flex flex-col gap-2">
-                            @for (wf of level.reverse; track wf.id) {
-                            <div
-                                class="flex items-start gap-2.5 rounded-xl border border-dashed border-amber-400 bg-amber-50 dark:bg-amber-950/20 px-3 py-2.5">
-                                <svg lucideIcon="corner-up-left" class="w-4 h-4 mt-0.5 shrink-0 text-amber-700"></svg>
-                                <div class="min-w-0">
-                                    <div class="text-[13px] font-bold text-amber-950 dark:text-amber-100 truncate">{{
-                                        wf.postName || '-' }}</div>
-                                    <div class="text-xs text-amber-900/80 dark:text-amber-200/80">{{ wf.workflowStatus
-                                        }}</div>
-                                    <div class="flex flex-wrap gap-1.5 mt-1.5">
-                                        <span
-                                            class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-semibold">Reverse
-                                            / correction</span>
-                                        <span
-                                            class="px-2 py-0.5 rounded-full bg-white/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold">{{
-                                            wf.stepCount }} {{ wf.stepCount === 1 ? 'step' : 'steps' }}</span>
-                                        <span
-                                            class="px-2 py-0.5 rounded-full bg-white/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold">{{
-                                            wf.documentCount }} {{ wf.documentCount === 1 ? 'doc' : 'docs' }}</span>
-                                    </div>
+                        @for (level of workflowLevels(workflowStages()); track level.sequence; let last = $last; let first = $first) {
+                        <div class="relative flex gap-4" [class.pb-3]="!last">
+                            <div class="relative flex flex-col items-center">
+                                @if (!last) {
+                                <div class="dashed-line"></div>
+                                }
+                                @if (!first) {
+                                <div class="blue-radio-outline">
+                                    <div class="blue-radio-solid"></div>
                                 </div>
+                                } @else {
+                                <div class="green-radio-outline">
+                                    <div class="green-radio-solid"></div>
+                                </div>
+                                }
                             </div>
-                            }
+
+                            <div class="flex flex-col gap-2 pb-1 min-w-0">
+                                @for (wf of level.forward; track wf.id) {
+                                <div class="flex flex-col">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h4 class="path-title">{{ wf.postName || 'Level ' + level.sequence }}</h4>
+                                        @if (wf.isApprovalAccess) {
+                                        <span
+                                            class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                                            Approve
+                                        </span>
+                                        }
+                                        @if (wf.isAutofill) {
+                                        <span
+                                            class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-violet-500/10 text-violet-600 dark:text-violet-400">
+                                            Autofill
+                                        </span>
+                                        }
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                        Level {{ level.sequence }}
+                                        @if (wf.workflowStatus) {
+                                        <span> &middot; Status: {{ wf.workflowStatus }}</span>
+                                        }
+                                        <span> &middot; {{ wf.stepCount }} {{ wf.stepCount === 1 ? 'step' : 'steps' }}</span>
+                                        <span> &middot; {{ wf.documentCount }} {{ wf.documentCount === 1 ? 'doc' : 'docs' }}</span>
+                                    </p>
+                                </div>
+                                }
+
+                                @for (wf of level.reverse; track wf.id) {
+                                <div class="flex flex-col ml-3 pl-3 border-l-2 border-dashed border-amber-400">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <svg lucideIcon="corner-up-left" class="w-3.5 h-3.5 text-amber-600"></svg>
+                                        <h4 class="path-title">{{ wf.postName }}</h4>
+                                        <span
+                                            class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                                            Reverse
+                                        </span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                        @if (wf.workflowStatus) {
+                                        <span>Status: {{ wf.workflowStatus }} &middot; </span>
+                                        }
+                                        {{ wf.stepCount }} {{ wf.stepCount === 1 ? 'step' : 'steps' }} &middot; {{ wf.documentCount }}
+                                        {{ wf.documentCount === 1 ? 'doc' : 'docs' }}
+                                    </p>
+                                </div>
+                                }
+                            </div>
                         </div>
                         }
                     </div>
                 </div>
-                }
-
-                <div class="relative flex gap-4 mb-2">
-                    <div
-                        class="relative z-10 flex items-center justify-center w-8 h-8 rounded-full bg-gray-200 dark:bg-slate-500 shadow-md dark:ring-0 shrink-0">
-                        <span class="w-2 h-2 rounded-full relative flex">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
-                                [class.bg-emerald-400]="item.isActive" [class.bg-rose-400]="!item.isActive">
-                            </span>
-                            <span class="relative inline-flex rounded-full h-2 w-2"
-                                [class.bg-emerald-500]="item.isActive" [class.bg-rose-500]="!item.isActive">
-                            </span>
-                        </span>
-                    </div>
-                </div>
             </div>
-            } @else {
-            <div class="flex flex-col items-center justify-center py-12 text-slate-500 dark:text-slate-400">
-                <svg lucideIcon="history" class="w-10 h-10 mb-3 text-slate-300"></svg>
-                <p class="text-xs">No workflow configured</p>
-            </div>
-            }
         </div>
-
     </div>
 
+    <!-- Audit Information -->
     <div class="unit-box p-4 pb-6">
         <div class="flex flex-col gap-3">
             <div>
-                <h4 class="box-content-heading">
+                <h4 class="box-content-heading mb-2!">
                     Audit Information
                 </h4>
                 <div class="green-line"></div>
@@ -273,6 +269,5 @@
             </div>
         </div>
     </div>
-
+    }
 </div>
-}

@@ -1,3 +1,4 @@
+import { ILedgerSelection } from '../../finance/models/ledger';
 export interface ILoanType {
   id: string;
   name: string;
@@ -312,4 +313,79 @@ export interface IPost {
   id: string;
   name: string;
   isActive: boolean;
+}
+
+/** The general ledgers a loan product posts to (one pair of group + ledger per account). */
+export interface ILoanLedgerMapping {
+  loanProductId: string;
+  loanProductName: string;
+  principalGlAccount: ILedgerSelection;
+  interestGlAccount: ILedgerSelection;
+  processingFeesGlAccount: ILedgerSelection;
+  documentationGlAccount: ILedgerSelection;
+  insuranceGlAccount: ILedgerSelection;
+  sgstGlAccount: ILedgerSelection;
+  cgstGlAccount: ILedgerSelection;
+  igstGlAccount: ILedgerSelection;
+  loanWriteOffGlAccount: ILedgerSelection;
+  loanRecoveryGlAccount: ILedgerSelection;
+  roundoffGlAccount: ILedgerSelection;
+}
+
+export type LoanLedgerKey = Exclude<keyof ILoanLedgerMapping, 'loanProductId' | 'loanProductName'>;
+
+/** Repayment, collection and eligibility rules of a loan product. */
+export interface ILoanProductRules {
+  loanProductId: string;
+  loanProductName: string;
+  methodology: string;
+  topupAllowed: boolean;
+  moratoriumPeriodInMonth: number;
+  partialCollectionAllowed: boolean;
+  advanceCollectionAllowed: boolean;
+  prepaymentCollectionAllowed: boolean;
+  minApplicantAge: number;
+  maxApplicantAge: number;
+  minCoApplicantAge: number;
+  maxCoApplicantAge: number;
+  residenceType: string | null;
+  minResidencePeriodInMonth: number | null;
+  minBusinessExperienceInMonth: number | null;
+  maxDistanceFromBranch: number | null;
+  maxHouseholdIncome: number | null;
+  maxFoirPercent: number | null;
+  maxHouseholdIndebtedness: number | null;
+  maxNumberOfLenders: number | null;
+  nomineeRequired: boolean;
+  groupMembershipRequired: boolean;
+  creditBureauCheck: boolean;
+  maxBureauReportValidityInDays: number;
+}
+
+/** Full names of the one-letter tenure unit codes (D, M, Y). */
+const TENURE_UNIT_NAMES: Record<string, [string, string]> = {
+  [TenureUnit.Days]: ['Day', 'Days'],
+  [TenureUnit.Months]: ['Month', 'Months'],
+  [TenureUnit.Years]: ['Year', 'Years'],
+};
+
+/** "13–16 Days", "1 Month", "4 Months": the unit code written out in full. */
+export function formatTenureRange(
+  min?: number | null,
+  max?: number | null,
+  unit?: string | null,
+): string {
+  if (min == null && max == null) return '-';
+  const names = TENURE_UNIT_NAMES[unit || TenureUnit.Months];
+  const lastValue = max ?? min;
+  const label = names ? (lastValue === 1 && min === max ? names[0] : names[1]) : (unit ?? '');
+  if (min === max) return `${min} ${label}`;
+  return `${min ?? '-'}–${max ?? '-'} ${label}`;
+}
+
+/** "16% Flat", "12% Reducing Balance": the calculation method code written out in full. */
+export function formatInterestRate(rate?: number | null, method?: string | null): string {
+  if (rate == null) return '-';
+  const name = method ? (CALCULATION_METHOD_LABELS[method] ?? method) : '';
+  return name ? `${rate}% ${name}` : `${rate}%`;
 }
