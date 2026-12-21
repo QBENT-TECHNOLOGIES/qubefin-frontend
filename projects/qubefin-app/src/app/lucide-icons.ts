@@ -264,6 +264,9 @@ import {
   LucideSearchCheck,
   LucideBookOpen,
   LucideQrCode,
+  LucideUserPen,
+  LucideCornerUpLeft,
+  LucideToggleLeft,
 } from '@lucide/angular';
 
 export const APP_ICONS = [
@@ -796,8 +799,8 @@ export const APP_ICONS_MAP: Record<string, any> = {
   Repeat: LucideRepeat,
   SearchCheck: LucideSearchCheck,
   BookOpen: LucideBookOpen,
-    QrCode: LucideQrCode,
-    UserPen: LucideUserPen,
-    CornerUpLeft: LucideCornerUpLeft,
-    ToggleLeft: LucideToggleLeft
+  QrCode: LucideQrCode,
+  UserPen: LucideUserPen,
+  CornerUpLeft: LucideCornerUpLeft,
+  ToggleLeft: LucideToggleLeft,
 };
