@@ -1,9 +1,11 @@
 import { NgClass } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AlertService } from 'qubefin-core';
-import { LOAN_LEAD_STEPS } from '../../../models/business-sourcing';
 import {
   IExtraIncome,
   MAX_FOIR_PERCENT,
@@ -14,7 +16,6 @@ import {
 import { LoanLeadService } from '../../../services/loan-lead-service';
 import { BusinessSourcingStore } from '../../../stores/business-sourcing-store';
 import { digitsFrom, inr } from '../../../utils/loan-lead-utils';
-import { SourcingStepper } from '../sourcing-stepper/sourcing-stepper';
 
 interface IAmountField<K> {
   key: K;
@@ -37,7 +38,7 @@ const sum = (values: (number | null)[]) => values.reduce<number>((t, v) => t + (
 // MOCK DATA: occupations, lender types and the saved record come from LoanLeadService (in memory).
 @Component({
   selector: 'qfin-income-expense',
-  imports: [NgClass, LucideDynamicIcon, SourcingStepper],
+  imports: [NgClass, LucideDynamicIcon, MatFormFieldModule, MatInputModule, MatSelectModule],
   templateUrl: './income-expense.html',
 })
 export class IncomeExpense {
@@ -45,8 +46,6 @@ export class IncomeExpense {
   private readonly service = inject(LoanLeadService);
   private readonly alertService = inject(AlertService);
 
-  readonly steps = LOAN_LEAD_STEPS;
-  readonly incomeStep = LOAN_LEAD_STEPS.indexOf('Income');
   readonly inr = inr;
   readonly maxFoir = MAX_FOIR_PERCENT;
   readonly maxYearlyIncome = MAX_YEARLY_HOUSEHOLD_INCOME;
@@ -207,11 +206,11 @@ export class IncomeExpense {
   protected next() {
     this.submitted.set(true);
     if (!this.valid()) {
-      this.alertService.toast('warning', 'Fill in the highlighted fields.');
+      this.alertService.warning('Warning', 'Fill in the highlighted fields.');
       return;
     }
     if (this.hardStops().length) {
-      this.alertService.toast('error', 'Not eligible: ' + this.hardStops()[0]);
+      this.alertService.error('Error', 'Not eligible: ' + this.hardStops()[0]);
       return;
     }
     this.saving.set(true);
@@ -237,9 +236,8 @@ export class IncomeExpense {
         next: (saved) => {
           this.saving.set(false);
           this.store.saveIncomeExpense(saved);
-          // Credit Check, Visit and Submit are not built yet: back to the group's members.
-          this.alertService.toast('success', 'Income & expense saved. Credit check is coming soon.');
-          this.store.closeMember();
+          this.alertService.success('Success', 'Income & expense saved');
+          this.store.goToStep('credit');
         },
         error: () => this.saving.set(false),
       });

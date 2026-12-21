@@ -1,203 +1,139 @@
-<qfin-sourcing-stepper [steps]="steps" [current]="incomeStep" [labelsBelow]="true" [showSummary]="true" />
+<div class="space-y-6 pt-1">
+  <!-- ============ A. Household ============ -->
+  <div>
+    <div class="flex items-center gap-3">
+      <h3 class="text-base font-bold text-slate-800 dark:text-white">A. Household</h3>
+    </div>
+    <div class="w-10 h-1 rounded-full bg-primary-500 mt-2 mb-1"></div>
+    <p class="text-xs text-slate-500 dark:text-slate-400 mb-6">Family and earning members of the household.</p>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-x-4 gap-y-6">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full" [class.mat-form-field-invalid]="!!error('family')">
+        <mat-label>Family Members</mat-label>
+        <div class="field-icon" matPrefix><svg lucideIcon="users" class="w-5 h-5"></svg></div>
+        <input matInput type="text" inputmode="numeric" autocomplete="off" [value]="familyMembers() ?? ''" (input)="onCount($event, 'family')" [disabled]="saving()" placeholder="Enter count" />
+        @if (error('family')) { <mat-hint class="text-red-600">{{ error('family') }}</mat-hint> }
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full" [class.mat-form-field-invalid]="!!error('earning')">
+        <mat-label>Earning Members</mat-label>
+        <div class="field-icon" matPrefix><svg lucideIcon="user" class="w-5 h-5"></svg></div>
+        <input matInput type="text" inputmode="numeric" autocomplete="off" [value]="earningMembers() ?? ''" (input)="onCount($event, 'earning')" [disabled]="saving()" placeholder="Enter count" />
+        @if (error('earning')) { <mat-hint class="text-red-600">{{ error('earning') }}</mat-hint> }
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full md:col-span-2" [class.mat-form-field-invalid]="!!error('occupation')">
+        <mat-label>Primary Occupation</mat-label>
+        <div class="field-icon" matPrefix><svg lucideIcon="briefcase" class="w-5 h-5"></svg></div>
+        <mat-select [value]="occupationId()" (selectionChange)="occupationId.set($event.value)" [disabled]="saving()" placeholder="Select">
+          @for (o of occupations(); track o.id) { <mat-option [value]="o.id">{{ o.name }}</mat-option> }
+        </mat-select>
+        @if (error('occupation')) { <mat-hint class="text-red-600">{{ error('occupation') }}</mat-hint> }
+      </mat-form-field>
+    </div>
+  </div>
 
-<div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start [&>*]:min-w-0">
-  <div class="space-y-4 min-w-0">
-    <!-- ============ Household ============ -->
-    <section class="rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 border-l-4 border-l-violet-500 p-4">
-      <div class="flex items-center gap-3 mb-4">
-        <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-violet-500 to-indigo-600 text-white flex items-center justify-center shadow">
-          <svg lucideIcon="users" class="w-5 h-5"></svg>
-        </span>
-        <div>
-          <h3 class="font-bold text-slate-800 dark:text-slate-100">Household</h3>
-          <p class="text-xs text-slate-500">Family and earning members</p>
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-3 [&>*]:min-w-0">
-        <div>
-          <label for="familyMembers" class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">Family Members <span class="text-red-500">*</span></label>
-          <div class="flex items-center rounded-xl border bg-white/80 dark:bg-white/5 focus-within:ring-2 focus-within:ring-secondary-500/20"
-            [ngClass]="error('family') ? 'border-red-400' : 'border-slate-200 dark:border-white/10'">
-            <span class="ml-1.5 w-8 h-8 shrink-0 rounded-lg bg-violet-50 dark:bg-violet-500/10 text-violet-600 flex items-center justify-center"><svg lucideIcon="users" class="w-4 h-4"></svg></span>
-            <input id="familyMembers" type="text" inputmode="numeric" autocomplete="off" [value]="familyMembers() ?? ''" (input)="onCount($event, 'family')" [disabled]="saving()"
-              placeholder="Enter count" class="flex-1 min-w-0 bg-transparent px-2.5 py-2.5 outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 placeholder:font-normal placeholder:text-slate-400" />
-          </div>
-          @if (error('family')) { <p class="mt-1 text-xs text-red-500">{{ error('family') }}</p> }
-        </div>
-        <div>
-          <label for="earningMembers" class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">Earning Members <span class="text-red-500">*</span></label>
-          <div class="flex items-center rounded-xl border bg-white/80 dark:bg-white/5 focus-within:ring-2 focus-within:ring-secondary-500/20"
-            [ngClass]="error('earning') ? 'border-red-400' : 'border-slate-200 dark:border-white/10'">
-            <span class="ml-1.5 w-8 h-8 shrink-0 rounded-lg bg-violet-50 dark:bg-violet-500/10 text-violet-600 flex items-center justify-center"><svg lucideIcon="user" class="w-4 h-4"></svg></span>
-            <input id="earningMembers" type="text" inputmode="numeric" autocomplete="off" [value]="earningMembers() ?? ''" (input)="onCount($event, 'earning')" [disabled]="saving()"
-              placeholder="Enter count" class="flex-1 min-w-0 bg-transparent px-2.5 py-2.5 outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 placeholder:font-normal placeholder:text-slate-400" />
-          </div>
-          @if (error('earning')) { <p class="mt-1 text-xs text-red-500">{{ error('earning') }}</p> }
-        </div>
-        <div class="col-span-2">
-          <label for="occupation" class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">Primary Occupation <span class="text-red-500">*</span></label>
-          <div class="relative flex items-center rounded-xl border bg-white/80 dark:bg-white/5 focus-within:ring-2 focus-within:ring-secondary-500/20"
-            [ngClass]="error('occupation') ? 'border-red-400' : 'border-slate-200 dark:border-white/10'">
-            <span class="ml-1.5 w-8 h-8 shrink-0 rounded-lg bg-violet-50 dark:bg-violet-500/10 text-violet-600 flex items-center justify-center"><svg lucideIcon="briefcase" class="w-4 h-4"></svg></span>
-            <select id="occupation" [value]="occupationId()" (change)="occupationId.set($any($event.target).value)" [disabled]="saving()"
-              class="flex-1 min-w-0 appearance-none bg-transparent pl-2.5 pr-9 py-2.5 outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 cursor-pointer"
-              [ngClass]="!occupationId() ? 'text-slate-400! font-normal!' : ''">
-              <option value="" disabled>Select occupation</option>
-              @for (o of occupations(); track o.id) { <option [value]="o.id" [selected]="o.id === occupationId()">{{ o.name }}</option> }
-            </select>
-            <span class="pointer-events-none absolute right-2 w-6 h-6 rounded-md bg-violet-50 dark:bg-violet-500/10 text-violet-600 flex items-center justify-center"><svg lucideIcon="chevron-down" class="w-3.5 h-3.5"></svg></span>
-          </div>
-          @if (error('occupation')) { <p class="mt-1 text-xs text-red-500">{{ error('occupation') }}</p> }
-        </div>
-      </div>
-    </section>
+  <!-- ============ B. Monthly Income ============ -->
+  <div>
+    <div class="flex items-center gap-3">
+      <h3 class="text-base font-bold text-slate-800 dark:text-white">B. Monthly Income</h3>
+      <span class="text-sm font-bold text-green-700">Total: ₹ {{ totalIncome() ? inr(totalIncome()) : '—' }}</span>
+    </div>
+    <div class="w-10 h-1 rounded-full bg-primary-500 mt-2 mb-1"></div>
+    <p class="text-xs text-slate-500 dark:text-slate-400 mb-6">All household income sources, per month.</p>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-x-4 gap-y-6">
+      @for (f of incomeFields; track f.key) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full" [class.mat-form-field-invalid]="!!error('income.' + f.key)">
+        <mat-label>{{ f.label }}</mat-label>
+        <div class="field-icon" matPrefix><svg [lucideIcon]="f.icon" class="w-5 h-5"></svg></div>
+        <span matTextPrefix class="pr-1 text-slate-500">₹</span>
+        <input matInput type="text" inputmode="numeric" autocomplete="off" [value]="income()[f.key] ?? ''" (input)="onIncome($event, f.key)" [disabled]="saving()" placeholder="0" />
+        @if (error('income.' + f.key)) { <mat-hint class="text-red-600">{{ error('income.' + f.key) }}</mat-hint> }
+      </mat-form-field>
+      }
 
-    <!-- ============ Monthly Income ============ -->
-    <section class="rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 border-l-4 border-l-green-500 p-4">
-      <div class="flex items-center gap-3 mb-4">
-        <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-green-500 to-emerald-700 text-white flex items-center justify-center shadow">
-          <svg lucideIcon="trending-up" class="w-5 h-5"></svg>
-        </span>
-        <div class="flex-1 min-w-0">
-          <h3 class="font-bold text-slate-800 dark:text-slate-100">Monthly Income</h3>
-          <p class="text-xs text-slate-500">All household income sources</p>
-        </div>
-        <div class="shrink-0 text-center rounded-lg border border-green-200 dark:border-green-400/20 bg-green-50 dark:bg-green-500/10 px-2.5 py-1">
-          <div class="text-[9.5px] font-bold tracking-wider text-green-700 dark:text-green-400">TOTAL</div>
-          <div class="text-sm font-bold text-green-700 dark:text-green-400">₹ {{ totalIncome() ? inr(totalIncome()) : '—' }}</div>
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-3 [&>*]:min-w-0">
-        @for (f of incomeFields; track f.key) {
-        <div [ngClass]="f.wide ? 'col-span-2' : ''">
-          <label [for]="'inc-' + f.key" class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">{{ f.label }}@if (f.required) { <span class="text-red-500"> *</span> }</label>
-          <div class="flex items-center rounded-xl border bg-white/80 dark:bg-white/5 pr-2 focus-within:ring-2 focus-within:ring-secondary-500/20"
-            [ngClass]="error('income.' + f.key) ? 'border-red-400' : 'border-slate-200 dark:border-white/10'">
-            <span class="ml-1.5 w-8 h-8 shrink-0 rounded-lg bg-green-50 dark:bg-green-500/10 text-green-600 flex items-center justify-center"><svg [lucideIcon]="f.icon" class="w-4 h-4"></svg></span>
-            <span class="pl-2.5 text-green-600 font-semibold">₹</span>
-            <input [id]="'inc-' + f.key" type="text" inputmode="numeric" autocomplete="off" [value]="income()[f.key] ?? ''" (input)="onIncome($event, f.key)" [disabled]="saving()"
-              [placeholder]="f.wide ? 'Enter amount' : '0'" class="flex-1 min-w-0 bg-transparent px-2 py-2.5 outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 placeholder:font-normal placeholder:text-slate-400" />
-            @if (f.wide) { <span class="shrink-0 text-[11px] italic font-semibold text-green-600">/ month</span> }
-          </div>
-          @if (error('income.' + f.key)) { <p class="mt-1 text-xs text-red-500">{{ error('income.' + f.key) }}</p> }
-        </div>
-        }
-
-        @for (row of extraIncome(); track $index; let i = $index) {
-        <div class="col-span-2">
-          <div class="flex items-center gap-2">
-            <input type="text" autocomplete="off" [value]="row.label" (input)="onExtraLabel(i, $event)" [disabled]="saving()" placeholder="Source (e.g. Tuition)" aria-label="Income source"
-              class="w-2/5 min-w-0 rounded-xl border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/5 px-3 py-2.5 outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 placeholder:font-normal placeholder:text-slate-400 focus:ring-2 focus:ring-secondary-500/20" />
-            <div class="flex-1 min-w-0 flex items-center rounded-xl border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/5 px-3 focus-within:ring-2 focus-within:ring-secondary-500/20">
-              <span class="text-green-600 font-semibold">₹</span>
-              <input type="text" inputmode="numeric" autocomplete="off" [value]="row.amount ?? ''" (input)="onExtraAmount(i, $event)" [disabled]="saving()" placeholder="0" aria-label="Monthly amount"
-                class="flex-1 min-w-0 bg-transparent px-2 py-2.5 outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 placeholder:font-normal placeholder:text-slate-400" />
-            </div>
-            <button type="button" (click)="removeIncomeSource(i)" [disabled]="saving()" aria-label="Remove income source"
-              class="w-9 h-9 shrink-0 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 flex items-center justify-center cursor-pointer">
-              <svg lucideIcon="trash-2" class="w-4 h-4"></svg>
-            </button>
-          </div>
-          @if (error('extra.' + i)) { <p class="mt-1 text-xs text-red-500">{{ error('extra.' + i) }}</p> }
-        </div>
-        }
-
-        <button type="button" (click)="addIncomeSource()" [disabled]="saving() || extraIncome().length >= 5"
-          class="col-span-2 h-10 rounded-xl border-2 border-dashed border-green-300 dark:border-green-400/30 bg-green-50/50 dark:bg-green-500/5 text-green-700 dark:text-green-400 text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer hover:bg-green-50 disabled:opacity-50 disabled:cursor-not-allowed">
-          <svg lucideIcon="plus" class="w-4 h-4"></svg>Add income source
+      @for (row of extraIncome(); track $index; let i = $index) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full" [class.mat-form-field-invalid]="!!error('extra.' + i)">
+        <mat-label>Income Source</mat-label>
+        <div class="field-icon" matPrefix><svg lucideIcon="coins" class="w-5 h-5"></svg></div>
+        <input matInput autocomplete="off" [value]="row.label" (input)="onExtraLabel(i, $event)" [disabled]="saving()" placeholder="e.g. Tuition" />
+        @if (error('extra.' + i)) { <mat-hint class="text-red-600">{{ error('extra.' + i) }}</mat-hint> }
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full" [class.mat-form-field-invalid]="!!error('extra.' + i)">
+        <mat-label>Monthly Amount</mat-label>
+        <div class="field-icon" matPrefix><svg lucideIcon="indian-rupee" class="w-5 h-5"></svg></div>
+        <input matInput type="text" inputmode="numeric" autocomplete="off" [value]="row.amount ?? ''" (input)="onExtraAmount(i, $event)" [disabled]="saving()" placeholder="0" />
+        <button matSuffix type="button" (click)="removeIncomeSource(i)" [disabled]="saving()" aria-label="Remove income source"
+          class="mr-2 w-8 h-8 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 flex items-center justify-center cursor-pointer">
+          <svg lucideIcon="trash-2" class="w-4 h-4"></svg>
         </button>
-      </div>
-    </section>
+      </mat-form-field>
+      }
+    </div>
+    <button type="button" (click)="addIncomeSource()" [disabled]="saving() || extraIncome().length >= 5"
+      class="mt-3 h-9 px-4 rounded-lg border-2 border-dashed border-green-300 dark:border-green-400/30 text-green-700 dark:text-green-400 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-green-50 dark:hover:bg-green-500/5 disabled:opacity-50 disabled:cursor-not-allowed">
+      <svg lucideIcon="plus" class="w-4 h-4"></svg>Add income source
+    </button>
   </div>
 
-  <div class="space-y-4 min-w-0">
-    <!-- ============ Monthly Expense ============ -->
-    <section class="rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 border-l-4 border-l-rose-500 p-4">
-      <div class="flex items-center gap-3 mb-4">
-        <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center shadow">
-          <svg lucideIcon="trending-down" class="w-5 h-5"></svg>
-        </span>
-        <div class="flex-1 min-w-0">
-          <h3 class="font-bold text-slate-800 dark:text-slate-100">Monthly Expense</h3>
-          <p class="text-xs text-slate-500">Regular household spending</p>
-        </div>
-        <div class="shrink-0 text-center rounded-lg border border-rose-200 dark:border-rose-400/20 bg-rose-50 dark:bg-rose-500/10 px-2.5 py-1">
-          <div class="text-[9.5px] font-bold tracking-wider text-rose-600 dark:text-rose-400">TOTAL</div>
-          <div class="text-sm font-bold text-rose-600 dark:text-rose-400">₹ {{ totalExpense() ? inr(totalExpense()) : '—' }}</div>
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-3 [&>*]:min-w-0">
-        @for (f of expenseFields; track f.key) {
-        <div>
-          <label [for]="'exp-' + f.key" class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5 truncate">{{ f.label }}@if (f.required) { <span class="text-red-500"> *</span> }</label>
-          <div class="flex items-center rounded-xl border bg-white/80 dark:bg-white/5 focus-within:ring-2 focus-within:ring-secondary-500/20"
-            [ngClass]="error('expense.' + f.key) ? 'border-red-400' : 'border-slate-200 dark:border-white/10'">
-            <span class="ml-1.5 w-8 h-8 shrink-0 rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-500 flex items-center justify-center"><svg [lucideIcon]="f.icon" class="w-4 h-4"></svg></span>
-            <span class="pl-2.5 text-rose-500 font-semibold">₹</span>
-            <input [id]="'exp-' + f.key" type="text" inputmode="numeric" autocomplete="off" [value]="expense()[f.key] ?? ''" (input)="onExpense($event, f.key)" [disabled]="saving()"
-              placeholder="0" class="flex-1 min-w-0 bg-transparent px-2 py-2.5 outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 placeholder:font-normal placeholder:text-slate-400" />
-          </div>
-          @if (error('expense.' + f.key)) { <p class="mt-1 text-xs text-red-500">{{ error('expense.' + f.key) }}</p> }
-        </div>
+  <!-- ============ C. Monthly Expense ============ -->
+  <div>
+    <div class="flex items-center gap-3">
+      <h3 class="text-base font-bold text-slate-800 dark:text-white">C. Monthly Expense</h3>
+      <span class="text-sm font-bold text-rose-600">Total: ₹ {{ totalExpense() ? inr(totalExpense()) : '—' }}</span>
+    </div>
+    <div class="w-10 h-1 rounded-full bg-primary-500 mt-2 mb-1"></div>
+    <p class="text-xs text-slate-500 dark:text-slate-400 mb-6">Regular household spending, per month.</p>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-x-4 gap-y-6">
+      @for (f of expenseFields; track f.key) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full" [class.mat-form-field-invalid]="!!error('expense.' + f.key)">
+        <mat-label>{{ f.label }}</mat-label>
+        <div class="field-icon" matPrefix><svg [lucideIcon]="f.icon" class="w-5 h-5"></svg></div>
+        <span matTextPrefix class="pr-1 text-slate-500">₹</span>
+        <input matInput type="text" inputmode="numeric" autocomplete="off" [value]="expense()[f.key] ?? ''" (input)="onExpense($event, f.key)" [disabled]="saving()" placeholder="0" />
+        @if (error('expense.' + f.key)) { <mat-hint class="text-red-600">{{ error('expense.' + f.key) }}</mat-hint> }
+      </mat-form-field>
+      }
+    </div>
+  </div>
+
+  <!-- ============ D. Existing Loans ============ -->
+  <div>
+    <div class="flex items-center gap-3">
+      <h3 class="text-base font-bold text-slate-800 dark:text-white">D. Existing Loans</h3>
+    </div>
+    <div class="w-10 h-1 rounded-full bg-primary-500 mt-2 mb-1"></div>
+    <p class="text-xs text-slate-500 dark:text-slate-400 mb-6">Current EMIs with other lenders.</p>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-x-4 gap-y-6">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full" [class.mat-form-field-invalid]="!!error('activeLoans')">
+        <mat-label>Active Loans</mat-label>
+        <div class="field-icon" matPrefix><svg lucideIcon="hash" class="w-5 h-5"></svg></div>
+        <input matInput type="text" inputmode="numeric" autocomplete="off" [value]="activeLoans() ?? ''" (input)="onCount($event, 'activeLoans')" [disabled]="saving()" placeholder="0" />
+        @if (error('activeLoans')) { <mat-hint class="text-red-600">{{ error('activeLoans') }}</mat-hint> }
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full" [class.mat-form-field-invalid]="!!error('existingEmi')">
+        <mat-label>Total EMI</mat-label>
+        <div class="field-icon" matPrefix><svg lucideIcon="coins" class="w-5 h-5"></svg></div>
+        <span matTextPrefix class="pr-1 text-slate-500">₹</span>
+        <input matInput type="text" inputmode="numeric" autocomplete="off" [value]="existingEmi() ?? ''" (input)="onExistingEmi($event)" [disabled]="saving()" placeholder="0" />
+        @if (error('existingEmi')) { <mat-hint class="text-red-600">{{ error('existingEmi') }}</mat-hint> }
+      </mat-form-field>
+    </div>
+    <div class="mt-4">
+      <span class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">Lender(s)@if (activeLoans()) { <span class="text-red-500"> *</span> }</span>
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Lender types">
+        @for (t of lenderTypes(); track t) {
+        <button type="button" (click)="toggleLender(t)" [disabled]="saving() || !activeLoans()" [attr.aria-pressed]="lenders().includes(t)"
+          class="inline-flex items-center gap-1 px-3 h-8 rounded-lg border text-[12.5px] font-semibold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+          [ngClass]="lenders().includes(t) ? 'bg-primary-500 border-primary-500 text-white' : 'bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-primary-300'">
+          @if (lenders().includes(t)) { <svg lucideIcon="check" class="w-3.5 h-3.5"></svg> }{{ t }}
+        </button>
         }
       </div>
-    </section>
-
-    <!-- ============ Existing Loans ============ -->
-    <section class="rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 border-l-4 border-l-orange-500 p-4">
-      <div class="flex items-center gap-3 mb-4">
-        <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-amber-400 to-orange-600 text-white flex items-center justify-center shadow">
-          <svg lucideIcon="landmark" class="w-5 h-5"></svg>
-        </span>
-        <div>
-          <h3 class="font-bold text-slate-800 dark:text-slate-100">Existing Loans</h3>
-          <p class="text-xs text-slate-500">Current EMIs with other lenders</p>
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-3 [&>*]:min-w-0">
-        <div>
-          <label for="activeLoans" class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">Active Loans <span class="text-red-500">*</span></label>
-          <div class="flex items-center rounded-xl border bg-white/80 dark:bg-white/5 focus-within:ring-2 focus-within:ring-secondary-500/20"
-            [ngClass]="error('activeLoans') ? 'border-red-400' : 'border-slate-200 dark:border-white/10'">
-            <span class="ml-1.5 w-8 h-8 shrink-0 rounded-lg bg-orange-50 dark:bg-orange-500/10 text-orange-500 flex items-center justify-center"><svg lucideIcon="hash" class="w-4 h-4"></svg></span>
-            <input id="activeLoans" type="text" inputmode="numeric" autocomplete="off" [value]="activeLoans() ?? ''" (input)="onCount($event, 'activeLoans')" [disabled]="saving()"
-              placeholder="0" class="flex-1 min-w-0 bg-transparent px-2.5 py-2.5 outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 placeholder:font-normal placeholder:text-slate-400" />
-          </div>
-          @if (error('activeLoans')) { <p class="mt-1 text-xs text-red-500">{{ error('activeLoans') }}</p> }
-        </div>
-        <div>
-          <label for="existingEmi" class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">Total EMI <span class="text-red-500">*</span></label>
-          <div class="flex items-center rounded-xl border bg-white/80 dark:bg-white/5 focus-within:ring-2 focus-within:ring-secondary-500/20"
-            [ngClass]="error('existingEmi') ? 'border-red-400' : 'border-slate-200 dark:border-white/10'">
-            <span class="ml-1.5 w-8 h-8 shrink-0 rounded-lg bg-orange-50 dark:bg-orange-500/10 text-orange-500 flex items-center justify-center"><svg lucideIcon="coins" class="w-4 h-4"></svg></span>
-            <span class="pl-2.5 text-orange-500 font-semibold">₹</span>
-            <input id="existingEmi" type="text" inputmode="numeric" autocomplete="off" [value]="existingEmi() ?? ''" (input)="onExistingEmi($event)" [disabled]="saving()"
-              placeholder="0" class="flex-1 min-w-0 bg-transparent px-2 py-2.5 outline-none text-sm font-semibold text-slate-800 dark:text-slate-100 placeholder:font-normal placeholder:text-slate-400" />
-          </div>
-          @if (error('existingEmi')) { <p class="mt-1 text-xs text-red-500">{{ error('existingEmi') }}</p> }
-        </div>
-        <div class="col-span-2">
-          <span class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">Lender(s)@if (activeLoans()) { <span class="text-red-500"> *</span> }</span>
-          <div class="flex flex-wrap gap-2 rounded-xl border p-2 bg-white/80 dark:bg-white/5"
-            [ngClass]="error('lenders') ? 'border-red-400' : 'border-slate-200 dark:border-white/10'" role="group" aria-label="Lender types">
-            @for (t of lenderTypes(); track t) {
-            <button type="button" (click)="toggleLender(t)" [disabled]="saving() || !activeLoans()" [attr.aria-pressed]="lenders().includes(t)"
-              class="inline-flex items-center gap-1 px-3 h-8 rounded-lg border text-[12.5px] font-semibold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-              [ngClass]="lenders().includes(t) ? 'bg-orange-500 border-orange-500 text-white' : 'bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-orange-300'">
-              @if (lenders().includes(t)) { <svg lucideIcon="check" class="w-3.5 h-3.5"></svg> }{{ t }}
-            </button>
-            }
-          </div>
-          @if (error('lenders')) { <p class="mt-1 text-xs text-red-500">{{ error('lenders') }}</p> }
-          @else if (!activeLoans()) { <p class="mt-1 text-[11px] text-slate-400">Enter the number of active loans to pick the lenders.</p> }
-        </div>
-      </div>
-    </section>
+      @if (error('lenders')) { <p class="mt-1 text-xs text-red-600">{{ error('lenders') }}</p> }
+      @else if (!activeLoans()) { <p class="mt-1 text-[11px] text-slate-400">Enter the number of active loans to pick the lenders.</p> }
+    </div>
   </div>
-</div>
 
 <!-- ============ Cash Flow Summary ============ -->
-<section class="mt-4 relative overflow-hidden rounded-xl p-4 text-white shadow-glass bg-linear-to-br from-violet-500 via-indigo-600 to-indigo-800">
+<section class="relative overflow-hidden rounded-xl p-4 text-white shadow-glass bg-linear-to-br from-violet-500 via-indigo-600 to-indigo-800">
   <div class="absolute -right-12 -top-16 w-56 h-56 rounded-full bg-white/10 blur-2xl"></div>
   <div class="relative">
     <div class="flex items-center gap-3 mb-4">
@@ -267,13 +203,16 @@
     </div>
   </div>
 </section>
+</div>
 
-<!-- Sticky footer -->
-<div class="sticky bottom-0 z-10 mt-4 -mx-1 px-4 py-3 rounded-xl border border-slate-200/70 dark:border-white/10 bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-glass dark:shadow flex items-center justify-between gap-3">
-  <button type="button" (click)="previous()" [disabled]="saving()" class="reset-btn lift">
-    <svg lucideIcon="chevron-left" class="w-4 h-4"></svg>Previous
+<!-- Footer -->
+<div class="mt-6 border-t border-slate-200 dark:border-slate-400/10 pt-6 pb-2 flex flex-wrap items-center justify-end gap-3">
+  <button type="button" (click)="previous()" [disabled]="saving()"
+    class="bg-white dark:bg-slate-800 border border-slate-200/50 dark:border-white/10 shadow rounded-lg px-4 py-2.5 flex items-center gap-2 text-sm font-medium hover:shadow-glass text-slate-700 dark:text-slate-300 transition lift cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+    <svg lucideIcon="chevron-left" class="w-5 h-5"></svg>Previous
   </button>
-  <button type="button" (click)="next()" [disabled]="saving()" class="global-btn shine-sweep lift disabled:opacity-50 disabled:pointer-events-none">
-    @if (saving()) { <svg lucideIcon="loader-circle" class="w-4 h-4 animate-spin"></svg>Saving… } @else { Continue<svg lucideIcon="arrow-right" class="w-4 h-4"></svg> }
+  <button type="button" (click)="next()" [disabled]="saving()"
+    class="ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500 hover:shadow-glow transition lift cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
+    @if (saving()) { <svg lucideIcon="loader-circle" class="w-4 h-4 animate-spin"></svg>Saving… } @else { <svg lucideIcon="save" class="w-4 h-4"></svg>Save &amp; Next }
   </button>
 </div>

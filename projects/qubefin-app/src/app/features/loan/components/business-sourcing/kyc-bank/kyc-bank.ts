@@ -1,10 +1,9 @@
 import { NgClass } from '@angular/common';
-import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, output, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AlertService } from 'qubefin-core';
 import { catchError, of } from 'rxjs';
-import { SourcingStepper } from '../sourcing-stepper/sourcing-stepper';
 import {
   BankAccountType,
   BankVerifyMethod,
@@ -13,19 +12,18 @@ import {
   IMemberBankAccount,
   IUpiLinkResponse,
   IVerificationResponse,
-  LOAN_LEAD_STEPS,
 } from '../../../models/business-sourcing';
 import { BusinessSourcingService } from '../../../services/business-sourcing-service';
 import { BusinessSourcingStore } from '../../../stores/business-sourcing-store';
 import { maskAccount } from '../../../utils/business-sourcing-utils';
 
-// Step 4 of the KYC workspace (loan lead step 4 of 7): the disbursal bank account, verified one of two ways:
+// Bank step of the Application details wizard (loan lead step 4 of 7): the disbursal bank account, verified one of two ways:
 //  - Instant (penny drop): the account number and IFSC are typed, ₹1 is credited and the name at the bank is matched.
 //  - UPI link (reverse penny drop): the member pays ₹1 from their bank app (QR / link, 10 minutes) and the account
 //    the money came from is saved. The status is polled every few seconds until it is paid, failed or expired.
 @Component({
   selector: 'qfin-kyc-bank',
-  imports: [NgClass, LucideDynamicIcon, SourcingStepper],
+  imports: [NgClass, LucideDynamicIcon],
   templateUrl: './kyc-bank.html',
 })
 export class KycBank {
@@ -37,8 +35,9 @@ export class KycBank {
   readonly memberId = computed(() => this.store.selectedMemberId());
   readonly member = computed(() => this.store.kycStatus());
 
-  readonly steps = LOAN_LEAD_STEPS;
-  readonly bankStep = LOAN_LEAD_STEPS.indexOf('Bank');
+  // The Application details wizard (step 4, Bank) moves on from here.
+  readonly goBack = output<void>();
+  readonly goNext = output<void>();
 
   // The saved account (GET bank-account), replaced by the account of a successful verify.
   private readonly accountResource = rxResource({
@@ -241,7 +240,7 @@ export class KycBank {
       this.copied.set(true);
       setTimeout(() => this.copied.set(false), 2000);
     } catch {
-      this.alertService.toast('warning', 'Could not copy the link.');
+      this.alertService.warning('Warning', 'Could not copy the link.');
     }
   }
 
@@ -294,19 +293,19 @@ export class KycBank {
     this.verifiedAccount.set(resp.bankAccount);
     this.store.refreshKycStatus();
     if (!resp.nameMatches) {
-      this.alertService.toast('warning', 'Account verified, but the name at the bank does not match.');
+      this.alertService.warning('Warning', 'Account verified, but the name at the bank does not match.');
     } else {
-      this.alertService.toast('success', 'Bank account verified');
+      this.alertService.success('Success', 'Bank account verified');
     }
   }
 
   protected previous() {
-    this.store.goToStep('profile');
+    this.goBack.emit();
   }
 
   protected next() {
     if (!this.account()?.isVerified) return;
-    this.store.goToStep('loan');
+    this.goNext.emit();
   }
 }
 

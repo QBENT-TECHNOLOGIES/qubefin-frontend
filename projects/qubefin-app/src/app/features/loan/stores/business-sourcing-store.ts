@@ -15,7 +15,7 @@ import {
   SourcingMode,
 } from '../models/business-sourcing';
 import { IGroupDetail, IGroupListItem } from '../../global/models/group';
-import { IIncomeExpense, ILoanRequirement } from '../models/loan-lead';
+import { ICicResult, IIncomeExpense, ILoanRequirement } from '../models/loan-lead';
 import { BusinessSourcingService } from '../services/business-sourcing-service';
 import { isKycVerified } from '../utils/business-sourcing-utils';
 
@@ -243,6 +243,9 @@ export class BusinessSourcingStore {
   // Loan Requirement and Income & Expense (mock API): the saved record per member, for the step navigation.
   readonly loanRequirements = signal<Record<string, ILoanRequirement>>({});
   readonly incomeExpenses = signal<Record<string, IIncomeExpense>>({});
+  // Credit check result and the submitted application per member (mock, this session).
+  readonly cicResults = signal<Record<string, ICicResult>>({});
+  readonly submittedApplications = signal<Record<string, string>>({}); // memberId → application no
 
   constructor() {
     // Load the KYC counts of groups that do not have them yet.
@@ -384,6 +387,14 @@ export class BusinessSourcingStore {
     this.incomeExpenses.update((s) => ({ ...s, [value.memberId]: value }));
   }
 
+  saveCicResult(value: ICicResult) {
+    this.cicResults.update((s) => ({ ...s, [value.memberId]: value }));
+  }
+
+  markSubmitted(memberId: string, applicationNo: string) {
+    this.submittedApplications.update((s) => ({ ...s, [memberId]: applicationNo }));
+  }
+
   confirmReview(memberId: string) {
     this.reviewConfirmed.update((s) => ({ ...s, [memberId]: true }));
   }
@@ -435,8 +446,10 @@ export class BusinessSourcingStore {
   openMember(member: ISourcingMember) {
     const kyc = member.kyc;
     let step: KycWorkspaceStep = 'aadhaar';
-    if (this.loanRequirements()[member.id]) step = 'income';
-    else if (kyc?.bankAccount?.isVerified) step = 'loan';
+    if (this.cicResults()[member.id]) step = 'application';
+    else if (this.incomeExpenses()[member.id]) step = 'credit';
+    else if (this.loanRequirements()[member.id]) step = 'income';
+    else if (this.reviewConfirmed()[member.id] || kyc?.bankAccount?.isVerified) step = 'loan';
     else if (isKycVerified(kyc)) step = 'profile';
     else if (kyc?.aadhaar?.verified) step = 'documents';
     this.kycStep.set(step);

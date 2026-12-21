@@ -52,13 +52,11 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start [&>*]:min-w-0">
   <!-- ============ Aadhaar ============ -->
-  <section class="rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 p-4">
+  <section>
     <div class="flex items-center gap-3 mb-3">
-      <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-violet-500 to-indigo-600 text-white flex items-center justify-center shadow">
-        <svg lucideIcon="id-card" class="w-5 h-5"></svg>
-      </span>
       <div class="flex-1 min-w-0">
-        <h3 class="font-bold text-slate-800 dark:text-slate-100 truncate">Aadhaar Details</h3>
+        <h3 class="text-base font-bold text-slate-800 dark:text-white truncate">Aadhaar Details</h3>
+          <div class="w-10 h-1 rounded-full bg-primary-500 mt-1.5 mb-1"></div>
         <p class="text-xs text-slate-500 truncate">{{ aadhaar().fetched ? 'Auto-filled from UIDAI eKYC' : 'From the member record' }}</p>
       </div>
       @if (aadhaar().fetched) {
@@ -79,13 +77,11 @@
   </section>
 
   <!-- ============ Voter ID ============ -->
-  <section class="rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 p-4">
+  <section>
     <div class="flex items-center gap-3 mb-3">
-      <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-orange-400 to-orange-600 text-white flex items-center justify-center shadow">
-        <svg lucideIcon="vote" class="w-5 h-5"></svg>
-      </span>
       <div class="flex-1 min-w-0">
-        <h3 class="font-bold text-slate-800 dark:text-slate-100 truncate">Voter ID Details</h3>
+        <h3 class="text-base font-bold text-slate-800 dark:text-white truncate">Voter ID Details</h3>
+          <div class="w-10 h-1 rounded-full bg-primary-500 mt-1.5 mb-1"></div>
         <p class="text-xs text-slate-500 truncate">Read from the uploaded card</p>
       </div>
       @if (voter().verified) {
@@ -133,11 +129,9 @@
   <div class="contents">
     <section class="self-stretch rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 p-4">
       <div class="flex items-center gap-3 mb-3">
-        <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-teal-400 to-teal-600 text-white flex items-center justify-center shadow">
-          <svg lucideIcon="shield-check" class="w-5 h-5"></svg>
-        </span>
         <div>
-          <h3 class="font-bold text-slate-800 dark:text-slate-100">Cross-check</h3>
+          <h3 class="text-base font-bold text-slate-800 dark:text-white">Cross-check</h3>
+          <div class="w-10 h-1 rounded-full bg-primary-500 mt-1.5 mb-1"></div>
           <p class="text-xs text-slate-500">Aadhaar vs Voter ID</p>
         </div>
       </div>
@@ -158,11 +152,9 @@
 
     <section class="self-stretch rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 p-4">
       <div class="flex items-center gap-3 mb-3">
-        <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-sky-400 to-blue-600 text-white flex items-center justify-center shadow">
-          <svg lucideIcon="smartphone" class="w-5 h-5"></svg>
-        </span>
         <div>
-          <h3 class="font-bold text-slate-800 dark:text-slate-100">Contact Details</h3>
+          <h3 class="text-base font-bold text-slate-800 dark:text-white">Contact Details</h3>
+          <div class="w-10 h-1 rounded-full bg-primary-500 mt-1.5 mb-1"></div>
           <p class="text-xs text-slate-500">Confirm or update with member</p>
         </div>
       </div>
@@ -194,7 +186,7 @@
 </div>
 
 <!-- Sticky footer -->
-<div class="sticky bottom-0 z-10 mt-4 -mx-1 px-4 py-3 rounded-xl border border-slate-200/70 dark:border-white/10 bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-glass dark:shadow flex flex-col md:flex-row md:items-center gap-3">
+<div class="mt-6 border-t border-slate-200 dark:border-slate-400/10 pt-6 pb-2 flex flex-col md:flex-row md:items-center gap-3">
   <label class="flex items-center gap-3 flex-1 cursor-pointer">
     <input type="checkbox" class="sr-only peer" [checked]="confirmed()" (change)="confirmed.set($any($event.target).checked)" />
     <span class="w-5 h-5 shrink-0 rounded-md border-2 flex items-center justify-center peer-focus-visible:ring-2 peer-focus-visible:ring-secondary-400"
@@ -206,11 +198,11 @@
     </span>
   </label>
   <div class="flex items-center gap-3 justify-end">
-    <button type="button" (click)="store.goToStep('documents')" class="reset-btn lift">
+    <button type="button" (click)="store.goToStep('documents')" class="bg-white dark:bg-slate-800 border border-slate-200/50 dark:border-white/10 shadow rounded-lg px-4 py-2.5 flex items-center gap-2 text-sm font-medium hover:shadow-glass text-slate-700 dark:text-slate-300 transition lift cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
       <svg lucideIcon="arrow-left" class="w-4 h-4"></svg>Back
     </button>
-    <button type="button" (click)="continue()" [disabled]="!canContinue()" class="global-btn shine-sweep lift disabled:opacity-50 disabled:pointer-events-none">
-      Continue to bank
+    <button type="button" (click)="continue()" [disabled]="!canContinue()" class="ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500 hover:shadow-glow transition lift cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
+      Save &amp; Next
       <svg lucideIcon="arrow-right" class="w-4 h-4"></svg>
     </button>
   </div>

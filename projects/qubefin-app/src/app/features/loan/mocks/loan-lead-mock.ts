@@ -1,32 +1,6 @@
-import { ILoanCategory, ILoanProduct, ILoanPurpose, IOption } from '../models/loan-lead';
+import { IApplicationExtras, ILoanApplicationRow, IOption } from '../models/loan-lead';
 
-// Mock master data for the Loan Requirement and Income & Expense steps (no API yet).
-
-export const MOCK_LOAN_CATEGORIES: ILoanCategory[] = [
-  { id: 'cat-jlg', name: 'JLG Loan' },
-  { id: 'cat-ind', name: 'Individual Loan' },
-  { id: 'cat-emg', name: 'Emergency Loan' },
-];
-
-export const MOCK_LOAN_PRODUCTS: ILoanProduct[] = [
-  { id: 'prd-jlg-income', categoryId: 'cat-jlg', code: 'JLG-IG', name: 'JLG Income Generation', interestRate: 24, minAmount: 15000, maxAmount: 75000, minTenure: 12, maxTenure: 24, processingFeePercent: 1, insurancePercent: 0.5 },
-  { id: 'prd-jlg-agri', categoryId: 'cat-jlg', code: 'JLG-AG', name: 'JLG Agri Loan', interestRate: 23, minAmount: 20000, maxAmount: 80000, minTenure: 12, maxTenure: 24, processingFeePercent: 1, insurancePercent: 0.5 },
-  { id: 'prd-ind-msme', categoryId: 'cat-ind', code: 'IND-MS', name: 'Micro Enterprise Loan', interestRate: 22, minAmount: 50000, maxAmount: 200000, minTenure: 12, maxTenure: 36, processingFeePercent: 1.5, insurancePercent: 0.75 },
-  { id: 'prd-ind-home', categoryId: 'cat-ind', code: 'IND-HI', name: 'Home Improvement Loan', interestRate: 21, minAmount: 30000, maxAmount: 150000, minTenure: 12, maxTenure: 36, processingFeePercent: 1.5, insurancePercent: 0.75 },
-  { id: 'prd-emg-med', categoryId: 'cat-emg', code: 'EMG-MD', name: 'Medical Emergency Loan', interestRate: 20, minAmount: 5000, maxAmount: 25000, minTenure: 6, maxTenure: 12, processingFeePercent: 0.5, insurancePercent: 0 },
-];
-
-export const MOCK_LOAN_PURPOSES: ILoanPurpose[] = [
-  { id: 'pur-dairy', name: 'Dairy / Animal husbandry', categoryIds: ['cat-jlg', 'cat-ind'] },
-  { id: 'pur-kirana', name: 'Kirana / Small shop', categoryIds: ['cat-jlg', 'cat-ind'] },
-  { id: 'pur-tailoring', name: 'Tailoring', categoryIds: ['cat-jlg', 'cat-ind'] },
-  { id: 'pur-crop', name: 'Crop cultivation', categoryIds: ['cat-jlg'] },
-  { id: 'pur-poultry', name: 'Poultry', categoryIds: ['cat-jlg', 'cat-ind'] },
-  { id: 'pur-repair', name: 'House repair', categoryIds: ['cat-ind'] },
-  { id: 'pur-equipment', name: 'Business equipment', categoryIds: ['cat-ind'] },
-  { id: 'pur-medical', name: 'Medical treatment', categoryIds: ['cat-emg'] },
-  { id: 'pur-education', name: 'Education fees', categoryIds: ['cat-emg'] },
-];
+// Mock master data for the Income & Expense and Application steps (no API yet). Loan category, product, purpose and terms come from the Loan service.
 
 export const MOCK_OCCUPATIONS: IOption[] = [
   { id: 'occ-agri', name: 'Agriculture' },
@@ -39,3 +13,30 @@ export const MOCK_OCCUPATIONS: IOption[] = [
 ];
 
 export const MOCK_LENDER_TYPES = ['MFI', 'Bank', 'SHG', 'NBFC', 'Cooperative', 'Moneylender'];
+
+// Mock extras of the application details (co-applicant, nominee, house visit) and the Loan Applications list.
+export const MOCK_APPLICATION_EXTRAS: IApplicationExtras = {
+  coApplicant: { name: 'Saidul Haque', relation: 'Husband', dateOfBirth: '1984-01-02', occupation: 'Farmer', mobile: '9832055821' },
+  nominee: { name: 'Rakib Haque', relation: 'Son', age: 21, sharePercent: 100, mobile: '7001422390' },
+  houseVisit: {
+    officer: 'Sourav Barman',
+    officerCode: 'WGBCLO214',
+    visitedOn: '2026-12-08T11:42:00',
+    houseType: 'Semi-pucca · Own',
+    residingSince: '12 years',
+    familyMembers: 5,
+    earningMembers: 3,
+    gpsMatch: '12 m from address',
+    neighbourCheck: 'Positive',
+    remarks: 'Well-kept house, 2 milch cows on site. Family supportive; husband confirmed co-applicant role. Recommended for the requested amount.',
+  },
+};
+
+export const MOCK_APPLICATIONS: ILoanApplicationRow[] = [
+  { applicationNo: 'WGLA/26/001238', memberName: 'Rahima Bibi', coApplicant: 'Saidul Haque', groupName: 'Pragati Mahila', groupCode: '97510GA47', amount: 70000, appliedOn: '2026-12-07', status: 'Approved', stage: 5, stageLabel: 'Approval', note: 'Ready to disburse' },
+  { applicationNo: 'WGLA/26/001248', memberName: 'Rina Begum', coApplicant: 'Rafiqul Islam', groupName: 'Abutara K', groupCode: '97510GA40', amount: 50000, appliedOn: '2026-12-10', status: 'Submitted', stage: 1, stageLabel: 'Submit', note: 'Awaiting KYC' },
+  { applicationNo: 'WGLA/26/001240', memberName: 'Minati Das', coApplicant: 'Gopal Das', groupName: 'Maa Tara SHG', groupCode: '97510GA52', amount: 80000, appliedOn: '2026-12-02', status: 'Disbursed', stage: 6, stageLabel: 'Disbursal', note: 'Paid 06 Dec' },
+  { applicationNo: 'WGLA/26/001229', memberName: 'Lakshmi Oraon', coApplicant: 'Mangal Oraon', groupName: 'Sabuj Sathi', groupCode: '97510GA61', amount: 55000, appliedOn: '2026-12-04', status: 'Rejected', stage: 3, stageLabel: 'Credit Bureau', note: 'FOIR above limit' },
+  { applicationNo: 'WGLA/26/001250', memberName: 'Sabita Roy', coApplicant: 'Nirmal Roy', groupName: 'Jagaran Group', groupCode: '97510GA33', amount: 30000, appliedOn: '2026-12-11', status: 'Draft', stage: 0, stageLabel: 'Not submitted yet', note: 'Saved 11:20 AM' },
+  { applicationNo: 'WGLA/26/001226', memberName: 'Anjali Barman', coApplicant: 'Haren Barman', groupName: 'Pragati Mahila', groupCode: '97510GA47', amount: 50000, appliedOn: '2026-12-03', status: 'Cancelled', stage: 2, stageLabel: 'KYC', note: 'Member withdrew' },
+];

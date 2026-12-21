@@ -7,7 +7,7 @@
 
 <div class="overflow-auto scroll-thin">
   <table mat-table [dataSource]="data()" matSort [matSortActive]="sortOn()" [matSortDirection]="sortDirection()" matSortDisableClear
-    (matSortChange)="sortChanged.emit($event)" class="w-full table min-w-[760px] [&_th]:whitespace-nowrap [&_td]:whitespace-nowrap">
+    (matSortChange)="sortChanged.emit($event)" style="min-width: 1040px" class="w-full table [&_th]:whitespace-nowrap [&_td]:whitespace-nowrap">
 
     <ng-container matColumnDef="sl">
       <th mat-header-cell *matHeaderCellDef class="w-12">#</th>
@@ -82,10 +82,9 @@
       </td>
     </ng-container>
 
-    <!-- stickyEnd: the action stays in view when the table scrolls sideways on a narrow screen -->
-    <ng-container matColumnDef="action" stickyEnd>
+    <ng-container matColumnDef="action">
       <th mat-header-cell *matHeaderCellDef class="text-right!">Actions</th>
-      <td mat-cell *matCellDef="let item" class="px-3 py-1.5 bg-white/95 dark:bg-[#15171D]/95">
+      <td mat-cell *matCellDef="let item" class="px-3 py-1.5">
         @let action = showKyc() ? actionOf(item) : { label: 'Open KYC', icon: 'shield-check' };
         <div class="w-full flex justify-end">
           <button type="button" (click)="$event.stopPropagation(); onOpen.emit(item)"

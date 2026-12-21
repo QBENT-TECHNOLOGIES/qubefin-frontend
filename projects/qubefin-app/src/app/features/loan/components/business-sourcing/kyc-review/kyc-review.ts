@@ -79,8 +79,14 @@ export class KycReview {
   // ===========================
   // Voter ID (provider result of this session, else the saved EPIC number)
   // ===========================
+  // Verified in an earlier session: the result is not in the store, so it is read back from the saved verification.
+  private readonly savedVoterResource = rxResource({
+    params: () => (this.memberId() && !this.store.voterResult()[this.memberId()] ? this.memberId() : undefined),
+    stream: ({ params }) => this.service.getVoterVerification(params).pipe(catchError(() => of(null))),
+  });
+
   readonly voter = computed(() => {
-    const resp = this.store.voterResult()[this.memberId()];
+    const resp = this.store.voterResult()[this.memberId()] ?? (this.savedVoterResource.hasValue() ? this.savedVoterResource.value() : null);
     const r = resp?.verification?.result ?? null;
     const relationType = pickResult(r, 'relation_type', 'relationType', 'rln_type');
     const relationName = pickResult(r, 'relation_name', 'relationName', 'father_name', 'fatherName', 'rln_name', 'husband_name');
@@ -174,6 +180,6 @@ export class KycReview {
   protected continue() {
     if (!this.canContinue()) return;
     this.store.confirmReview(this.memberId());
-    this.store.goToStep('bank');
+    this.store.goToStep('loan');
   }
 }

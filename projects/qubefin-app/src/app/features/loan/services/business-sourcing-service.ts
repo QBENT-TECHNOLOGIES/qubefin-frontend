@@ -118,6 +118,11 @@ export class BusinessSourcingService {
     return this.httpClient.post<IAadhaarVerifyResponse>(`${this.basePath}/${memberId}/kyc/aadhaar/verify`, request);
   }
 
+  // The member's last Valid Voter ID verification (null when none), to show the card details again after a reload.
+  getVoterVerification(memberId: string) {
+    return this.httpClient.get<IVoterIdVerifyResponse | null>(`${this.basePath}/${memberId}/kyc/voter-id`);
+  }
+
   verifyVoterId(memberId: string, epicNumber: string) {
     return this.httpClient.post<IVoterIdVerifyResponse>(`${this.basePath}/${memberId}/kyc/voter-id`, { epicNumber });
   }

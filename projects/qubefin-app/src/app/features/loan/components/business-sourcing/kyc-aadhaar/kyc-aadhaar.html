@@ -3,13 +3,11 @@
 <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start [&>*]:min-w-0">
   <!-- ============ LEFT: consent ============ -->
   <div class="space-y-4">
-    <section class="rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 p-4">
+    <section>
       <div class="flex items-center gap-3 mb-3">
-        <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-violet-500 to-indigo-600 text-white flex items-center justify-center shadow">
-          <svg lucideIcon="shield-check" class="w-5 h-5"></svg>
-        </span>
         <div>
-          <h3 class="font-bold text-slate-800 dark:text-slate-100">Aadhaar eKYC Consent</h3>
+          <h3 class="text-base font-bold text-slate-800 dark:text-white">Aadhaar eKYC Consent</h3>
+          <div class="w-10 h-1 rounded-full bg-primary-500 mt-1.5 mb-1"></div>
           <p class="text-xs text-slate-500">Please read this to the member</p>
         </div>
         @if (step() > 0 && consent()) {
@@ -37,7 +35,7 @@
       </label>
     </section>
 
-    <section class="rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 p-4">
+    <section>
       <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
         {{ showResult() ? 'Fetched from UIDAI' : 'Details we will fetch from UIDAI' }}
       </div>
@@ -53,16 +51,14 @@
   </div>
 
   <!-- ============ RIGHT: Aadhaar / OTP / result ============ -->
-  <section class="rounded-xl bg-white/60 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 p-4">
+  <section>
     <!-- the mobile OTP (step 1) is entered in MobileOtpModal, so the form stays here behind it -->
     @switch (showResult() ? 2 : step() === 2 ? 3 : 0) {
     @case (0) {
     <div class="flex items-center gap-3 mb-4">
-      <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-teal-400 to-teal-600 text-white flex items-center justify-center shadow">
-        <svg lucideIcon="smartphone" class="w-5 h-5"></svg>
-      </span>
       <div>
-        <h3 class="font-bold text-slate-800 dark:text-slate-100">Mobile verification</h3>
+        <h3 class="text-base font-bold text-slate-800 dark:text-white">Mobile verification</h3>
+          <div class="w-10 h-1 rounded-full bg-primary-500 mt-1.5 mb-1"></div>
         <p class="text-xs text-slate-500">The member's mobile is verified first, then the Aadhaar eKYC starts</p>
       </div>
     </div>
@@ -91,7 +87,7 @@
         @else if (!mobileValid()) { Enter a valid 10-digit mobile number. }
       </span>
       }
-      <button type="button" (click)="sendMobileOtp()" [disabled]="!canSendMobileOtp()" class="global-btn shine-sweep lift disabled:opacity-50 disabled:pointer-events-none">
+      <button type="button" (click)="sendMobileOtp()" [disabled]="!canSendMobileOtp()" class="ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500 hover:shadow-glow transition lift cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
         <svg [lucideIcon]="sending() ? 'loader-circle' : 'send'" class="w-4 h-4" [class.animate-spin]="sending()"></svg>
         Send OTP
       </button>
@@ -100,11 +96,9 @@
 
     @case (3) {
     <div class="flex items-center gap-3 mb-4">
-      <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-teal-400 to-teal-600 text-white flex items-center justify-center shadow">
-        <svg lucideIcon="id-card" class="w-5 h-5"></svg>
-      </span>
       <div>
-        <h3 class="font-bold text-slate-800 dark:text-slate-100">Aadhaar eKYC</h3>
+        <h3 class="text-base font-bold text-slate-800 dark:text-white">Aadhaar eKYC</h3>
+          <div class="w-10 h-1 rounded-full bg-primary-500 mt-1.5 mb-1"></div>
         <p class="text-xs text-slate-500">Enter the member's 12-digit Aadhaar</p>
       </div>
       <span class="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-green-500/10 text-green-700 dark:text-green-400">
@@ -150,7 +144,7 @@
         @else if (!aadhaarValid()) { Enter a valid 12-digit Aadhaar number. }
       </span>
       }
-      <button type="button" (click)="sendOtp()" [disabled]="!canSendOtp()" class="global-btn shine-sweep lift disabled:opacity-50 disabled:pointer-events-none">
+      <button type="button" (click)="sendOtp()" [disabled]="!canSendOtp()" class="ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500 hover:shadow-glow transition lift cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
         <svg [lucideIcon]="sending() ? 'loader-circle' : 'arrow-right'" class="w-4 h-4" [class.animate-spin]="sending()"></svg>
         Continue
       </button>
@@ -159,11 +153,9 @@
 
     @case (2) {
     <div class="flex items-center gap-3 mb-4">
-      <span class="w-10 h-10 shrink-0 rounded-xl bg-linear-to-br from-green-500 to-green-700 text-white flex items-center justify-center shadow">
-        <svg lucideIcon="badge-check" class="w-5 h-5"></svg>
-      </span>
       <div class="flex-1">
-        <h3 class="font-bold text-slate-800 dark:text-slate-100">Aadhaar verified</h3>
+        <h3 class="text-base font-bold text-slate-800 dark:text-white">Aadhaar verified</h3>
+          <div class="w-10 h-1 rounded-full bg-primary-500 mt-1.5 mb-1"></div>
         <p class="text-xs text-slate-500">Details fetched from UIDAI</p>
       </div>
       @if (isMock()) {
@@ -205,8 +197,8 @@
     }
 
     <div class="flex items-center justify-end gap-3 mt-5 pt-4 border-t border-slate-200/70 dark:border-white/5">
-      <button type="button" (click)="continue()" class="global-btn shine-sweep lift">
-        Continue to additional document
+      <button type="button" (click)="continue()" class="ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500 hover:shadow-glow transition lift cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
+        Save &amp; Next
         <svg lucideIcon="arrow-right" class="w-4 h-4"></svg>
       </button>
     </div>

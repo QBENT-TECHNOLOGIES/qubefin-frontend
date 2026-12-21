@@ -231,7 +231,7 @@ export interface IGroupKycSummaryItem extends IGroupKycSummary {
 export type GroupKycFilter = 'All' | 'HasPending' | 'AllVerified';
 
 // The steps of the KYC workspace (left navigation).
-export type KycWorkspaceStep = 'aadhaar' | 'documents' | 'profile' | 'bank' | 'loan' | 'income';
+export type KycWorkspaceStep = 'aadhaar' | 'documents' | 'profile' | 'loan' | 'income' | 'credit' | 'application';
 
 // ===========================
 // Business Sourcing home: Groups or Individual

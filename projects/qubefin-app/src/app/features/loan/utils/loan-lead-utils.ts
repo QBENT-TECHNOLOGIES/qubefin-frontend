@@ -1,4 +1,4 @@
-import { ILoanEstimate, ILoanProduct } from '../models/loan-lead';
+import { ILoanEstimate, ILoanTerm } from '../models/loan-lead';
 
 const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 
@@ -27,11 +27,15 @@ function addMonths(date: Date, months: number) {
 }
 
 // The figures of the Estimated EMI card. Null until product, amount and tenure are set.
-export function estimateLoan(product: ILoanProduct | undefined, amount: number | null, months: number | null): ILoanEstimate | null {
-  if (!product || !amount || !months || amount <= 0 || months <= 0) return null;
-  const emi = calcEmi(amount, product.interestRate, months);
-  const processingFee = round2((amount * product.processingFeePercent) / 100);
-  const insurance = round2((amount * product.insurancePercent) / 100);
+export function estimateLoan(
+  terms: Pick<ILoanTerm, 'interestRate' | 'processingFeePercent' | 'insuranceCharge'> | undefined,
+  amount: number | null,
+  months: number | null,
+): ILoanEstimate | null {
+  if (!terms || !amount || !months || amount <= 0 || months <= 0) return null;
+  const emi = calcEmi(amount, terms.interestRate, months);
+  const processingFee = round2((amount * terms.processingFeePercent) / 100);
+  const insurance = round2(terms.insuranceCharge);
   const firstEmiDate = addMonths(new Date(), 1);
   return {
     emi,

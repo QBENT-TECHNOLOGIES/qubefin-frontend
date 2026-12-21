@@ -16,6 +16,16 @@ export const LoanRoutes: Routes = [
           icon: 'briefcase',
         },
       },
+      {
+        path: 'applications',
+        loadComponent: () =>
+          import('./pages/loan-applications/loan-applications').then((m) => m.LoanApplicationsPage),
+        data: {
+          title: 'Loan Applications',
+          subTitle: 'Every loan application with its stage and status.',
+          icon: 'file-text',
+        },
+      },
     ],
   },
 ];

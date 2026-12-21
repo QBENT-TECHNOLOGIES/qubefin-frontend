@@ -87,7 +87,7 @@ export class KycDocuments {
         await this.verifyVoter();
       } else {
         await this.saveDocument();
-        this.alertService.toast('success', `${this.selected().label} saved`);
+        this.alertService.success('Success', `${this.selected().label} saved`);
         this.store.refreshKycStatus();
         this.store.goToStep('profile');
       }
@@ -111,14 +111,12 @@ export class KycDocuments {
     }
     // The card images go with the member's documents (the verify call only takes the EPIC number).
     await this.saveDocument().catch(() =>
-      this.alertService.toast('warning', 'Voter ID verified, but the card images could not be uploaded.'),
+      this.alertService.warning('Warning', 'Voter ID verified, but the card images could not be uploaded.'),
     );
     this.store.saveVoterResult(this.memberId(), resp, this.front()?.name ?? null, this.back()?.name ?? null);
     this.store.refreshKycStatus();
-    this.alertService.toast(
-      resp.nameMatches ? 'success' : 'warning',
-      resp.nameMatches ? 'Voter ID verified' : 'Voter ID verified, but the name does not match the member.',
-    );
+    if (resp.nameMatches) this.alertService.success('Success', 'Voter ID verified');
+    else this.alertService.warning('Warning', 'Voter ID verified, but the name does not match the member.');
     this.store.goToStep('profile');
   }
 

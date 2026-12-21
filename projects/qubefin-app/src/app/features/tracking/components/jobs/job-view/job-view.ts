@@ -137,7 +137,7 @@ export class JobView {
         // C3 answers with a message; tasks that could not move (the new assignee already has them) are in it.
         this.service.transfer(j.id, req).subscribe((message) => {
           if (/note:|not moved|skipped/i.test(message)) this.alerts.warning('Transfer done', message);
-          else this.alerts.toast('success', message);
+          else this.alerts.success('Success', message);
           this.afterChange();
         });
       });
@@ -154,7 +154,7 @@ export class JobView {
         // C2 answers with a message; notes ("also pending with …") or skipped tasks are in it. Nothing added → 400 popup.
         this.service.addTasks(j.id, { tasks }).subscribe((message) => {
           if (/note:|skipped/i.test(message)) this.alerts.warning('Tasks added', message);
-          else this.alerts.toast('success', message);
+          else this.alerts.success('Success', message);
           this.afterChange();
         });
       });
@@ -220,7 +220,7 @@ export class JobView {
 
   /** C4–C7 answer with a message ("Task TSK-… cancelled."); show it and reload. A refused action is a 400 popup. */
   private done(message: string) {
-    this.alerts.toast('success', message);
+    this.alerts.success('Success', message);
     this.afterChange();
   }
 

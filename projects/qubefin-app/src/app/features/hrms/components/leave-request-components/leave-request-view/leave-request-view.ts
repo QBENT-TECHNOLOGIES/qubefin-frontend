@@ -57,16 +57,19 @@ export class LeaveRequestView {
   }
 
   onDelete() {
-    if (confirm('Are you sure you want to delete this leave request?')) {
-      this.leaveRequestService.delete(this.leaveRequestId()).subscribe({
-        next: (resp: any) => {
-          this.alertService.success('Success', resp).then(() => {
-            this.leaveRequestStore.refreshList();
-            this.delete.emit();
-          });
-        },
+    this.alertService
+      .confirm('Delete Leave Request', 'Are you sure you want to delete this leave request?', 'Delete')
+      .then((result) => {
+        if (!result.isConfirmed) return;
+        this.leaveRequestService.delete(this.leaveRequestId()).subscribe({
+          next: (resp: any) => {
+            this.alertService.success('Success', resp).then(() => {
+              this.leaveRequestStore.refreshList();
+              this.delete.emit();
+            });
+          },
+        });
       });
-    }
   }
 
   openDocument(url: any, name: any) {

@@ -32,6 +32,9 @@
     <ol class="flex lg:flex-col gap-2 overflow-x-auto lg:overflow-visible scroll-thin pb-1 lg:pb-0">
       @for (step of steps(); track step.key; let last = $last) {
       <li class="relative min-w-[200px] lg:min-w-0">
+        @if (step.no === 1 || step.no === 4) {
+        <span class="block px-1 pb-1 text-[10.5px] font-bold uppercase tracking-wide text-slate-400" [ngClass]="{ 'pt-2': step.no === 4 }">{{ step.no === 1 ? 'Member KYC' : 'Loan application' }}</span>
+        }
         <button type="button" (click)="go(step)" [disabled]="step.state === 'locked'"
           class="w-full text-left flex items-start gap-3 rounded-xl px-3 py-3 border transition"
           [ngClass]="{
@@ -83,9 +86,10 @@
     @case ('aadhaar') { <qfin-kyc-aadhaar /> }
     @case ('documents') { <qfin-kyc-documents /> }
     @case ('profile') { <qfin-kyc-review /> }
-    @case ('bank') { <qfin-kyc-bank /> }
     @case ('loan') { <qfin-loan-requirement /> }
     @case ('income') { <qfin-income-expense /> }
+    @case ('credit') { <qfin-credit-check /> }
+    @case ('application') { <qfin-application-details /> }
     }
     }
   </div>
