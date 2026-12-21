@@ -6,7 +6,7 @@ import { AlertService } from 'qubefin-core';
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
 const MAX_BYTES = 5 * 1024 * 1024;
 
-// One side (front / back) of a KYC document: capture with the camera or upload a file, preview and remove.
+// One side (front / back) of a KYC document: upload a file, preview and remove.
 @Component({
   selector: 'qfin-document-side-upload',
   imports: [NgClass, LucideDynamicIcon],

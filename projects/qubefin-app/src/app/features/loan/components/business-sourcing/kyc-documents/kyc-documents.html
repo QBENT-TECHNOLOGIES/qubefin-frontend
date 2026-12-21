@@ -1,3 +1,8 @@
+@if (allDone()) {
+<div class="rounded-xl border border-green-500/30 bg-green-500/10 p-5 flex items-center gap-3 text-sm text-green-800 dark:text-green-300">
+  <svg lucideIcon="circle-check" class="w-5 h-5 shrink-0"></svg>All the additional documents of this member are already added and verified. Continue to the review.
+</div>
+} @else {
 <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-4 items-start [&>*]:min-w-0">
   <!-- ============ LEFT: the card ============ -->
   <section>
@@ -10,8 +15,8 @@
     </div>
 
     <span class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">Document Type <span class="text-red-500">*</span></span>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/5 [&>*]:min-w-0" role="radiogroup" aria-label="Document type">
-      @for (d of documentTypes; track d.key) {
+    <div class="grid gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/5 [&>*]:min-w-0" [style.grid-template-columns]="'repeat(' + documentTypes().length + ', minmax(0, 1fr))'" role="radiogroup" aria-label="Document type">
+      @for (d of documentTypes(); track d.key) {
       <button type="button" role="radio" [attr.aria-checked]="docKey() === d.key" (click)="selectType(d.key)" [disabled]="saving()"
         class="h-9 px-2 rounded-lg text-[12.5px] font-semibold transition cursor-pointer truncate"
         [ngClass]="docKey() === d.key ? 'bg-white dark:bg-slate-700 text-orange-600 dark:text-orange-300 shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-200'">
@@ -81,24 +86,26 @@
 </div>
 }
 
+}
+
 <!-- Sticky footer -->
 <div class="mt-6 border-t border-slate-200 dark:border-slate-400/10 pt-6 pb-2 flex items-center justify-between gap-3">
   <button type="button" (click)="goBack()" [disabled]="saving()" class="bg-white dark:bg-slate-800 border border-slate-200/50 dark:border-white/10 shadow rounded-lg px-4 py-2.5 flex items-center gap-2 text-sm font-medium hover:shadow-glass text-slate-700 dark:text-slate-300 transition lift cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
     <svg lucideIcon="arrow-left" class="w-4 h-4"></svg>Back
   </button>
   <div class="flex items-center gap-3">
-    @if (!canContinue() && !saving()) {
+    @if (!canContinue() && !saving() && !allDone()) {
     <span class="hidden md:inline text-xs text-slate-400">
       @if (!nameValid()) { Enter the name on the card. } @else if (!numberValid()) { Enter a valid {{ selected().label }} number. } @else if (!front()) { Attach the front side. }
     </span>
     }
     <button type="button" (click)="continue()" [disabled]="saving()" class="ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500 hover:shadow-glow transition lift cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
-      [class.opacity-70]="!canContinue() && !saving()">
+      [class.opacity-70]="!canContinue() && !saving() && !allDone()">
       @if (saving()) {
       <svg lucideIcon="loader-circle" class="w-4 h-4 animate-spin"></svg>
       @if (isVoter()) { Verifying Voter ID… } @else { Saving… }
       } @else {
-      @if (isVoter()) { Verify & continue } @else { Save & continue }
+      @if (allDone()) { Continue } @else if (isVoter()) { Verify & continue } @else { Save & continue }
       <svg lucideIcon="arrow-right" class="w-4 h-4"></svg>
       }
     </button>

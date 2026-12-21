@@ -27,7 +27,6 @@ export class KycDocuments {
   readonly memberId = computed(() => this.store.selectedMemberId());
   readonly member = computed(() => this.store.kycStatus());
 
-  readonly documentTypes = ADDITIONAL_KYC_DOCUMENTS;
   readonly docKey = signal<AdditionalKycDocumentKey>('voter');
   readonly nameOnCard = signal('');
   readonly cardNumber = signal('');
@@ -43,13 +42,46 @@ export class KycDocuments {
   private readonly kycTypesResource = rxResource({ stream: () => this.service.getKycDocumentTypes() });
   readonly kycTypes = computed<KycDocument[]>(() => (this.kycTypesResource.hasValue() ? (this.kycTypesResource.value() ?? []) : []));
 
-  readonly selected = computed(() => this.documentTypes.find((d) => d.key === this.docKey())!);
-  readonly isVoter = computed(() => this.docKey() === 'voter');
+  // Only the documents set up in the KYC master (the Member page's list), e.g. no Passport when it is not there.
+  // A document the member already has and that is verified is not offered again.
+  private readonly savedResource = rxResource({
+    params: () => this.memberId() || undefined,
+    stream: ({ params }) => this.service.getDocuments(params),
+  });
+  private readonly verifiedTypeIds = computed(() => {
+    if (!this.savedResource.hasValue()) return new Set<string>();
+    const resp = this.savedResource.value();
+    const docs: IMemberDocument[] = Array.isArray(resp) ? resp : (resp?.documents ?? []);
+    return new Set(docs.filter((d) => d.isVerify).map((d) => d.kycDocumentId));
+  });
+
+  private readonly masterTypes = computed(() => {
+    if (!this.kycTypes().length) return ADDITIONAL_KYC_DOCUMENTS;
+    return ADDITIONAL_KYC_DOCUMENTS.filter((d) => this.kycTypes().some((t) => d.match.some((m) => t.name.toLowerCase().includes(m))));
+  });
+
+  readonly documentTypes = computed(() =>
+    this.masterTypes().filter((d) => {
+      const type = this.kycTypes().find((t) => d.match.some((m) => t.name.toLowerCase().includes(m)));
+      return !(type && this.verifiedTypeIds().has(type.id));
+    }),
+  );
+  // Every offered document is already added and verified.
+  readonly allDone = computed(() => this.savedResource.hasValue() && this.kycTypes().length > 0 && this.documentTypes().length === 0);
+
+  readonly selected = computed(() => this.documentTypes().find((d) => d.key === this.docKey()) ?? this.documentTypes()[0] ?? ADDITIONAL_KYC_DOCUMENTS[0]);
+  readonly isVoter = computed(() => this.selected()?.key === 'voter');
   readonly numberValid = computed(() => this.selected().pattern.test(this.cardNumber()));
   readonly nameValid = computed(() => this.nameOnCard().trim().length >= 2);
   readonly canContinue = computed(() => this.nameValid() && this.numberValid() && !!this.front() && !this.saving());
 
   constructor() {
+    // The chosen type must be one that is offered.
+    effect(() => {
+      const types = this.documentTypes();
+      if (types.length && !types.some((d) => d.key === untracked(this.docKey))) this.docKey.set(types[0].key);
+    });
+
     // Name on card defaults to the member's name.
     effect(() => {
       const name = this.member()?.fullName;
@@ -77,6 +109,10 @@ export class KycDocuments {
   }
 
   protected async continue() {
+    if (this.allDone()) {
+      this.store.goToStep('profile');
+      return;
+    }
     this.submitted.set(true);
     if (!this.canContinue()) return;
     this.saving.set(true);
@@ -88,6 +124,7 @@ export class KycDocuments {
       } else {
         await this.saveDocument();
         this.alertService.success('Success', `${this.selected().label} saved`);
+        this.savedResource.reload();
         this.store.refreshKycStatus();
         this.store.goToStep('profile');
       }

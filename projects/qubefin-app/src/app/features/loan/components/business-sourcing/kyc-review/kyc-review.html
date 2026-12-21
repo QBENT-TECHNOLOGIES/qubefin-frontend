@@ -27,17 +27,13 @@
         <div class="text-xs text-white/80 truncate">{{ member()?.memberCode || '—' }}@if (member()?.groupName) { · {{ member()?.groupName }} }</div>
       </div>
     </div>
-    <div class="grid grid-cols-3 gap-3 lg:w-[520px] [&>*]:min-w-0">
+    <div class="grid grid-cols-2 gap-3 lg:w-[360px] [&>*]:min-w-0">
       <div class="rounded-xl bg-white/15 border border-white/25 px-3 py-2.5">
-        <div class="text-[11px] text-white/80 flex items-center gap-1"><svg lucideIcon="message-square" class="w-3.5 h-3.5"></svg>Aadhaar OTP</div>
+        <div class="text-[11px] text-white/80 flex items-center gap-1"><svg lucideIcon="shield-check" class="w-3.5 h-3.5"></svg>Aadhaar verification</div>
         <div class="text-sm font-bold flex items-center gap-1 mt-0.5">
           <svg [lucideIcon]="member()?.aadhaar?.verified ? 'circle-check' : 'clock'" class="w-4 h-4"></svg>
-          {{ member()?.aadhaar?.verified ? 'Done' : 'Pending' }}
+          {{ member()?.aadhaar?.verified ? 'Done · OTP' : 'Pending' }}
         </div>
-      </div>
-      <div class="rounded-xl bg-white/10 border border-white/20 px-3 py-2.5 opacity-80" title="Face match is coming soon">
-        <div class="text-[11px] text-white/80 flex items-center gap-1"><svg lucideIcon="scan" class="w-3.5 h-3.5"></svg>Face match</div>
-        <div class="text-sm font-bold mt-0.5">Soon</div>
       </div>
       <div class="rounded-xl bg-white/15 border border-white/25 px-3 py-2.5">
         <div class="text-[11px] text-white/80 flex items-center gap-1"><svg lucideIcon="vote" class="w-3.5 h-3.5"></svg>Voter ID</div>
