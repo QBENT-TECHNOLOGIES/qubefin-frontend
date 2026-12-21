@@ -69,6 +69,15 @@ export const GlobalRoutes: Routes = [
         },
       },
       {
+        path: 'group-transfer',
+        loadComponent: () => import('./pages/group-transfer/group-transfer').then((m) => m.GroupTransfer),
+        data: {
+          title: 'Group Transfer',
+          subTitle: 'Move groups from one Credit Officer to another.',
+          icon: 'arrow-left-right',
+        },
+      },
+      {
         path: 'import',
         loadComponent: () => import('./pages/import/import').then((m) => m.ImportPage),
         data: {
