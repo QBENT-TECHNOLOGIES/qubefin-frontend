@@ -11,6 +11,7 @@ import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { provideLucideIcons } from '@lucide/angular';
 import { APP_ICONS } from './lucide-icons';
 import { HttpErrorInterceptor } from './interceptors/http-error.interceptor';
+import { LoaderInterceptor } from './interceptors/loader.interceptor';
 import { trackingMockInterceptor } from './features/tracking/mocks/tracking-mock.interceptor';
 
 export const appConfig: ApplicationConfig = {

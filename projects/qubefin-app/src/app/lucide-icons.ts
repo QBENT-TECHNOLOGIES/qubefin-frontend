@@ -195,6 +195,7 @@ import {
   LucideVote,
   LucideLoaderCircle,
   LucideSmartphone,
+  LucideMonitor,
   LucideFileBarChart,
   LucideCompass,
   LucideMailCheck,
@@ -459,6 +460,7 @@ export const APP_ICONS = [
   LucideVote,
   LucideLoaderCircle,
   LucideSmartphone,
+  LucideMonitor,
   LucideFileBarChart,
   LucideCompass,
   LucideMailCheck,
@@ -527,6 +529,10 @@ export const APP_ICONS = [
   LucideSearchCheck,
   LucideBookOpen,
   LucideQrCode,
+  LucideFileSpreadsheet,
+  LucideUserPen,
+  LucideCornerUpLeft,
+  LucideToggleLeft,
 ];
 
 export const APP_ICONS_MAP: Record<string, any> = {
@@ -790,5 +796,8 @@ export const APP_ICONS_MAP: Record<string, any> = {
   Repeat: LucideRepeat,
   SearchCheck: LucideSearchCheck,
   BookOpen: LucideBookOpen,
-  QrCode: LucideQrCode,
+    QrCode: LucideQrCode,
+    UserPen: LucideUserPen,
+    CornerUpLeft: LucideCornerUpLeft,
+    ToggleLeft: LucideToggleLeft
 };

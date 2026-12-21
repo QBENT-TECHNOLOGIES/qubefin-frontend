@@ -1,0 +1,247 @@
+<div class="bg-white dark:bg-slate-900 rounded-[18px] overflow-hidden text-[13px] text-slate-900 dark:text-slate-100">
+    <!-- header -->
+    <div class="flex items-center gap-3 px-[22px] py-[18px] border-b border-slate-100 dark:border-slate-800">
+        <div class="flex-1">
+            <h2 class="m-0 text-[17px] font-bold">{{ isEdit ? 'Edit Approval Stage' : 'Add Approval Stage' }}</h2>
+            <div class="text-xs text-slate-500 mt-0.5">Who acts, what they can do, and what they work on.</div>
+        </div>
+        <button type="button" (click)="cancel()" aria-label="Close"
+            class="cursor-pointer w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-700">
+            <svg lucideIcon="x" class="w-4 h-4"></svg>
+        </button>
+    </div>
+
+    @if (loading()) {
+    <div class="px-4 py-16 text-sm text-slate-500 text-center flex items-center justify-center gap-2">
+        <svg lucideIcon="loader" class="w-5 h-5 animate-spin"></svg>
+        Loading...
+    </div>
+    } @else {
+    <div class="px-[22px] py-5 flex flex-col gap-[22px] max-h-[70vh] overflow-y-auto">
+        <!-- 1 Who and when -->
+        <div>
+            <div class="flex items-center gap-2 mb-2.5">
+                <span
+                    class="w-5 h-5 rounded-full bg-[#0f2f3a] dark:bg-primary-500 text-white text-[11px] font-bold flex items-center justify-center">1</span>
+                <span class="text-[13px] font-bold">Who and when</span>
+            </div>
+            <div class="grid gap-4" style="grid-template-columns: 2fr 1fr">
+                <label class="fld">
+                    <span class="l">Post *</span>
+                    <svg lucideIcon="user" class="w-4 h-4 text-slate-500 shrink-0"></svg>
+                    <select [ngModel]="postId()" (ngModelChange)="postId.set($event)"
+                        [style.color]="postId() ? '#0f172a' : '#6b7785'">
+                        <option value="" disabled></option>
+                        @for (post of posts(); track post.id) {
+                        <option [value]="post.id">{{ post.name }}</option>
+                        }
+                    </select>
+                </label>
+                <label class="fld">
+                    <span class="l">Level *</span>
+                    <span class="text-slate-500 font-semibold">#</span>
+                    <input type="number" min="1" autocomplete="off" [ngModel]="sequence()"
+                        (ngModelChange)="onSequenceInput($event)" (wheel)="$event.preventDefault()" />
+                </label>
+                <label class="fld" style="grid-column: 1 / -1">
+                    <span class="l">Status shown to users *</span>
+                    <svg lucideIcon="info" class="w-4 h-4 text-slate-500 shrink-0"></svg>
+                    <input type="text" maxlength="100" autocomplete="off"
+                        [ngModel]="description()" (ngModelChange)="description.set($event)" />
+                </label>
+            </div>
+            <div class="text-[11.5px] text-slate-500 mt-2">Give two stages the same level to make them run in parallel.
+            </div>
+        </div>
+
+        <!-- 2 What this stage can do -->
+        <div>
+            <div class="flex items-center gap-2 mb-2.5">
+                <span
+                    class="w-5 h-5 rounded-full bg-[#0f2f3a] dark:bg-primary-500 text-white text-[11px] font-bold flex items-center justify-center">2</span>
+                <span class="text-[13px] font-bold">What this stage can do</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <label class="flex items-center gap-2.5 px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-[10px]">
+                    <span class="flex-1">
+                        <span class="block text-[13px] font-semibold">Can approve / reject</span>
+                    </span>
+                    <span class="sw"><input type="checkbox" [checked]="isApprovalAccess()"
+                            (change)="isApprovalAccess.set($any($event.target).checked)" /><span></span></span>
+                </label>
+                <label class="flex items-center gap-2.5 px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-[10px]">
+                    <span class="flex-1">
+                        <span class="block text-[13px] font-semibold">Reverse stage</span>
+                    </span>
+                    <span class="sw"><input type="checkbox" [checked]="isReverse()"
+                            (change)="isReverse.set($any($event.target).checked)" /><span></span></span>
+                </label>
+                <label class="flex items-center gap-2.5 px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-[10px]">
+                    <span class="flex-1">
+                        <span class="block text-[13px] font-semibold">Autofill</span>
+                    </span>
+                    <span class="sw"><input type="checkbox" [checked]="isAutofill()"
+                            (change)="isAutofill.set($any($event.target).checked)" /><span></span></span>
+                </label>
+            </div>
+            @if (reverseLevelError()) {
+            <div
+                class="mt-3 px-3 py-2 rounded-lg bg-amber-50 border border-dashed border-amber-400 text-amber-900 text-xs flex gap-2">
+                <svg lucideIcon="info" class="w-4 h-4 shrink-0"></svg>
+                {{ reverseLevelError() }}
+            </div>
+            }
+        </div>
+
+        <!-- 3 What they work on -->
+        <div>
+            <div class="flex items-center gap-2 mb-2.5">
+                <span
+                    class="w-5 h-5 rounded-full bg-[#0f2f3a] dark:bg-primary-500 text-white text-[11px] font-bold flex items-center justify-center">3</span>
+                <span class="text-[13px] font-bold">What they work on</span>
+            </div>
+            <div class="flex gap-1 items-end border-b border-slate-200 dark:border-slate-700 mb-3">
+                <button type="button" (click)="activeTab.set('steps')"
+                    class="cursor-pointer h-9 px-3.5 flex items-center gap-1.5 text-[13px] border-b-2 bg-transparent"
+                    [class]="activeTab() === 'steps' ? 'border-blue-600 font-bold text-blue-700 dark:text-blue-400' : 'border-transparent font-semibold text-slate-600 dark:text-slate-300'">
+                    Steps
+                    <span class="px-[7px] py-px rounded-full text-[11px]"
+                        [class]="activeTab() === 'steps' ? 'bg-[#e8efff] dark:bg-blue-900/40' : 'bg-slate-100 dark:bg-slate-800'">{{ selectedStepCount()
+                        }}</span>
+                </button>
+                <button type="button" (click)="activeTab.set('docs')"
+                    class="cursor-pointer h-9 px-3.5 flex items-center gap-1.5 text-[13px] border-b-2 bg-transparent"
+                    [class]="activeTab() === 'docs' ? 'border-blue-600 font-bold text-blue-700 dark:text-blue-400' : 'border-transparent font-semibold text-slate-600 dark:text-slate-300'">
+                    Documents
+                    <span class="px-[7px] py-px rounded-full text-[11px]"
+                        [class]="activeTab() === 'docs' ? 'bg-[#e8efff] dark:bg-blue-900/40' : 'bg-slate-100 dark:bg-slate-800'">{{ selectedDocCount()
+                        }}</span>
+                </button>
+                <div class="fld ml-auto mb-1" style="height: 32px; width: 220px">
+                    <svg lucideIcon="search" class="w-4 h-4 text-slate-500 shrink-0"></svg>
+                    @if (activeTab() === 'steps') {
+                    <input aria-label="Search steps" placeholder="Search steps" autocomplete="off"
+                        [ngModel]="stepSearch()" (ngModelChange)="stepSearch.set($event)" />
+                    } @else {
+                    <input aria-label="Search documents" placeholder="Search documents" autocomplete="off"
+                        [ngModel]="docSearch()" (ngModelChange)="docSearch.set($event)" />
+                    }
+                </div>
+            </div>
+
+            <div class="h-[230px] overflow-auto scroll-thin">
+                @if (activeTab() === 'steps') {
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th scope="col" style="width: 80%">
+                                <label class="flex items-center gap-2.5">
+                                    <input type="checkbox" class="cb" aria-label="Select all steps"
+                                        [checked]="allStepsSelected()"
+                                        (change)="toggleAllSteps($any($event.target).checked)" />Step
+                                </label>
+                            </th>
+                            <th scope="col" style="width: 20%; text-align: center">Can edit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (step of filteredSteps(); track step.id) {
+                        <tr>
+                            <td>
+                                <label class="flex items-center gap-2.5">
+                                    <input type="checkbox" class="cb" [checked]="step.isSelect"
+                                        (change)="setStep(step.id, { isSelect: $any($event.target).checked, isEditable: $any($event.target).checked })" />{{
+                                    step.stepName }}
+                                </label>
+                            </td>
+                            <td style="text-align: center">
+                                <span class="sw"><input type="checkbox" [attr.aria-label]="step.stepName + ' can edit'"
+                                        [checked]="step.isEditable" [disabled]="!step.isSelect"
+                                        (change)="setStep(step.id, { isEditable: $any($event.target).checked })" /><span></span></span>
+                            </td>
+                        </tr>
+                        } @empty {
+                        <tr>
+                            <td colspan="2" class="text-center italic text-slate-400 py-8">
+                                {{ stepSearch() ? 'No steps match your search.' : 'This product has no application
+                                steps. Add them in the Application Steps tab first.' }}
+                            </td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+                } @else {
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th scope="col" style="width: 60%">
+                                <label class="flex items-center gap-2.5">
+                                    <input type="checkbox" class="cb" aria-label="Select all documents"
+                                        [checked]="allDocsSelected()"
+                                        (change)="toggleAllDocs($any($event.target).checked)" />Document
+                                </label>
+                            </th>
+                            <th scope="col" style="width: 20%; text-align: center">Mandatory</th>
+                            <th scope="col" style="width: 20%; text-align: center">Editable</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (doc of filteredDocuments(); track doc.documentId) {
+                        <tr>
+                            <td>
+                                <label class="flex items-center gap-2.5">
+                                    <input type="checkbox" class="cb" [checked]="doc.isSelect"
+                                        (change)="setDocument(doc.documentId, { isSelect: $any($event.target).checked, isUploadPermission: $any($event.target).checked, isMandatory: $any($event.target).checked })" />{{
+                                    doc.documentName }}
+                                </label>
+                            </td>
+                            <td style="text-align: center">
+                                <span class="sw"><input type="checkbox"
+                                        [attr.aria-label]="doc.documentName + ' mandatory'" [checked]="doc.isMandatory"
+                                        [disabled]="!doc.isSelect"
+                                        (change)="setDocument(doc.documentId, { isMandatory: $any($event.target).checked })" /><span></span></span>
+                            </td>
+                            <td style="text-align: center">
+                                <span class="sw"><input type="checkbox"
+                                        [attr.aria-label]="doc.documentName + ' editable'"
+                                        [checked]="doc.isUploadPermission" [disabled]="!doc.isSelect"
+                                        (change)="setDocument(doc.documentId, { isUploadPermission: $any($event.target).checked })" /><span></span></span>
+                            </td>
+                        </tr>
+                        } @empty {
+                        <tr>
+                            <td colspan="3" class="text-center italic text-slate-400 py-8">
+                                {{ docSearch() ? 'No documents match your search.' : 'No documents are configured.' }}
+                            </td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- footer: Delete on the left; Save then Cancel on the right, as in the Create Loan Category modal -->
+    <div class="flex items-center gap-3 px-[22px] py-3.5 border-t border-slate-100 dark:border-slate-800 bg-[#fafcfd] dark:bg-slate-800/60">
+        @if (isEdit) {
+        <button type="button" (click)="remove()"
+            class="cursor-pointer px-5 py-2.5 flex items-center gap-2 bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 text-sm font-semibold rounded-lg shadow-sm transition-all">
+            <svg lucideIcon="trash-2" class="w-4 h-4"></svg>
+            Delete
+        </button>
+        }
+        <span class="flex-1 text-xs text-slate-500 dark:text-slate-400">{{ selectedStepCount() }} {{ selectedStepCount() === 1 ? 'step' :
+            'steps' }} · {{ selectedDocCount() }} {{ selectedDocCount() === 1 ? 'document' : 'documents' }}</span>
+        <button type="button" (click)="save()" [disabled]="saving()" class="global-btn shine-sweep lift">
+            <svg lucideIcon="save" class="w-4 h-4"></svg>
+            Save
+        </button>
+        <button type="button" (click)="cancel()"
+            class="cursor-pointer px-5 py-2.5 flex items-center gap-2 bg-white border border-slate-300 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-700 text-sm font-semibold rounded-lg shadow-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed">
+            <svg lucideIcon="x" class="w-4 h-4"></svg>
+            Cancel
+        </button>
+    </div>
+    }
+</div>

@@ -1,0 +1,96 @@
+<div class="space-y-7 animate-fade-in">
+    <div>
+        <h3 class="box-content-heading mb-2!">
+            Rules &amp; Eligibility
+        </h3>
+        <div class="green-line"></div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
+            How this loan is repaid and collected, and who can get it. Leave an optional limit empty for no limit.
+        </p>
+    </div>
+
+    @if (rulesResource.isLoading()) {
+    <div class="px-4 py-10 text-sm text-slate-500 text-center flex items-center justify-center gap-2">
+        <svg lucideIcon="loader" class="w-5 h-5 animate-spin"></svg>
+        Loading Rules...
+    </div>
+    } @else {
+    @for (section of sections; track section.no) {
+    <section>
+        <div class="flex items-center gap-2.5 mb-3">
+            <span
+                class="w-6 h-6 rounded-full bg-[#0f2f3a] text-white text-xs font-bold flex items-center justify-center">{{
+                section.no }}</span>
+            <div>
+                <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ section.title }}</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400">{{ section.description }}</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-4">
+            @for (field of section.fields; track field.key) {
+            @if (field.kind === 'select') {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>{{ field.label }}{{ field.required ? '*' : '' }}</mat-label>
+                <div class="w-12 flex justify-center" matPrefix>
+                    <svg [lucideIcon]="field.icon" class="w-5 h-5"></svg>
+                </div>
+                <mat-select [ngModel]="value(field.key)" (ngModelChange)="setSelect($any(field.key), $event)"
+                    [errorStateMatcher]="matcher(field.key)">
+                    @if (field.optional) {
+                    <mat-option [value]="null">Any</mat-option>
+                    }
+                    @for (option of field.options; track option) {
+                    <mat-option [value]="option">{{ option }}</mat-option>
+                    }
+                </mat-select>
+                <mat-error class="cus-error">{{ errors()[field.key] }}</mat-error>
+            </mat-form-field>
+            } @else {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>{{ field.label }}{{ field.required ? '*' : '' }}</mat-label>
+                <div class="w-12 flex justify-center" matPrefix>
+                    <svg [lucideIcon]="field.icon" class="w-5 h-5"></svg>
+                </div>
+                <input matInput type="number" autocomplete="off" [step]="field.step ?? '1'" min="0"
+                    [ngModel]="field.required ? (value(field.key) || null) : value(field.key)"
+                    (ngModelChange)="setNumber(field, $event)" (wheel)="$event.preventDefault()"
+                    [errorStateMatcher]="matcher(field.key)" />
+                <mat-error class="cus-error">{{ errors()[field.key] }}</mat-error>
+            </mat-form-field>
+            }
+            }
+        </div>
+
+        @if (section.toggles.length > 0) {
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-3 mt-4">
+            @for (toggle of section.toggles; track toggle.key) {
+            <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ toggle.label }}</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">{{ toggle.hint }}</div>
+                </div>
+                <mat-slide-toggle [checked]="toggleValue(toggle.key)"
+                    (change)="setToggle(toggle.key, $event.checked)"></mat-slide-toggle>
+            </div>
+            }
+        </div>
+        }
+    </section>
+    }
+    }
+
+    <div
+        class="mt-2 border-t border-slate-200/20 dark:border-white/10 px-3 py-4 bg-slate-400/5 flex items-center justify-end gap-3 flex-wrap">
+        <button type="button" (click)="onBack.emit()"
+            class="cursor-pointer px-4 py-2.5 flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold rounded-lg shadow-sm transition-all">
+            <svg lucideIcon="chevron-left" class="w-4 h-4"></svg>
+            Back
+        </button>
+        <button type="button" (click)="onSubmit()" [disabled]="saving()"
+            class="cursor-pointer ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500 disabled:opacity-60">
+            Save &amp; Next
+            <svg lucideIcon="chevron-right" class="w-5 h-5"></svg>
+        </button>
+    </div>
+</div>

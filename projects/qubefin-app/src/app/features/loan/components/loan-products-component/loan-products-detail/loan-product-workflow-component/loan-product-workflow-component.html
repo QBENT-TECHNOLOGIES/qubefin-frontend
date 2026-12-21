@@ -1,0 +1,160 @@
+<div class="space-y-4 animate-fade-in">
+    <div class="flex items-start gap-3 flex-wrap">
+        <div class="flex-1 min-w-64">
+            <h3 class="box-content-heading mb-2!">Approval Workflow</h3>
+            <div class="green-line"></div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
+                Read top to bottom: each level is one hand-off. Stages in the same level act in parallel. A reverse
+                (send-back) stage is its own stage, shown beneath the forward stage of its level. Use the arrows to move a stage to another level.
+            </p>
+        </div>
+        <button type="button" (click)="addStage()"
+            class="cursor-pointer ripple-btn shadow shine-sweep rounded-lg px-4 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500">
+            <svg lucideIcon="plus" class="w-4 h-4"></svg>
+            Add Stage
+        </button>
+    </div>
+
+    @if (stagesResource.isLoading() && stages().length === 0) {
+    <div class="px-4 py-10 text-sm text-slate-500 text-center flex items-center justify-center gap-2">
+        <svg lucideIcon="loader" class="w-5 h-5 animate-spin"></svg>
+        Loading workflow...
+    </div>
+    } @else {
+    <div [class.opacity-60]="saving()" [class.pointer-events-none]="saving()">
+        @if (levels().length === 0) {
+        <div
+            class="px-4 py-10 text-center text-sm text-slate-400 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
+            No stages yet. Click <b>Add Stage</b> to build the approval workflow.
+        </div>
+        } @else {
+        <ol class="m-0 p-0 list-none">
+
+            @for (level of levels(); track level.sequence; let i = $index) {
+            <li class="relative flex gap-3.5 pb-3 rounded-xl transition-colors">
+                @if (i < levels().length - 1) {
+                <span aria-hidden="true"
+                    class="absolute left-[15px] top-[34px] bottom-0 w-0.5 bg-emerald-100 dark:bg-slate-700"></span>
+                }
+                <span
+                    class="w-8 h-8 rounded-full bg-slate-800 dark:bg-slate-600 text-white text-[13px] font-bold flex items-center justify-center shrink-0 relative">{{
+                    level.sequence }}</span>
+
+                <div class="flex-1 min-w-0 flex flex-col gap-2">
+                    <!-- forward stages -->
+                    <div class="flex flex-wrap gap-2.5">
+                        @for (stage of level.forward; track stage.loanWorkflowId) {
+                        <div
+                            class="flex-[1_1_16rem] max-w-md flex items-center gap-2.5 pl-2 pr-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                            <span class="flex flex-col gap-0.5 shrink-0">
+                                <button type="button" aria-label="Move stage up a level" [disabled]="!canMove(stage, -1)"
+                                    (click)="move(stage, -1)"
+                                    class="w-[26px] h-[22px] p-0 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-default">
+                                    <svg lucideIcon="chevron-up" class="w-3.5 h-3.5"></svg>
+                                </button>
+                                <button type="button" aria-label="Move stage down a level" [disabled]="!canMove(stage, 1)"
+                                    (click)="move(stage, 1)"
+                                    class="w-[26px] h-[22px] p-0 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-default">
+                                    <svg lucideIcon="chevron-down" class="w-3.5 h-3.5"></svg>
+                                </button>
+                            </span>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-[13px] font-bold text-slate-800 dark:text-slate-100 truncate">{{
+                                    stage.postName }}</div>
+                                <div class="text-xs text-slate-600 dark:text-slate-400">{{ stage.workflowStatus }}
+                                </div>
+                                <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                    @if (stage.isApprovalAccess) {
+                                    <span
+                                        class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-semibold">Approve
+                                        / reject</span>
+                                    }
+                                    @if (stage.isAutofill) {
+                                    <span
+                                        class="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 text-[11px] font-semibold">Autofill</span>
+                                    }
+                                    <span
+                                        class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold">{{
+                                        stage.stepCount }} {{ stage.stepCount === 1 ? 'step' : 'steps' }}</span>
+                                    <span
+                                        class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold">{{
+                                        stage.documentCount }} {{ stage.documentCount === 1 ? 'doc' : 'docs'
+                                        }}</span>
+                                </div>
+                            </div>
+                            <button type="button" [attr.aria-label]="'Edit ' + stage.postName" (click)="editStage(stage)"
+                                class="w-[30px] h-[30px] rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer shrink-0 hover:bg-slate-50 dark:hover:bg-slate-800">
+                                <svg lucideIcon="pencil" class="w-4 h-4"></svg>
+                            </button>
+                        </div>
+                        }
+                        @if (level.forward.length > 1) {
+                        <span
+                            class="self-center text-[11px] text-slate-600 bg-slate-100 dark:bg-slate-800 dark:text-slate-300 rounded-md px-2 py-1">{{
+                            level.forward.length }} act in parallel</span>
+                        }
+                    </div>
+
+                    <!-- reverse stages: own rows, always on a forward stage's level -->
+                    @if (level.reverse.length > 0) {
+                    <div class="flex flex-wrap gap-2.5 ml-11 pl-3 border-l-2 border-dashed border-amber-400">
+                        @for (stage of level.reverse; track stage.loanWorkflowId) {
+                        <div
+                            class="flex-[1_1_16rem] max-w-md flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-dashed border-amber-400 bg-amber-50 dark:bg-amber-950/20">
+                            <svg lucideIcon="corner-up-left" class="w-4 h-4 text-amber-700 shrink-0"></svg>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-[13px] font-bold text-amber-950 dark:text-amber-100 truncate">{{
+                                    stage.postName }}</div>
+                                <div class="text-xs text-amber-900/80 dark:text-amber-200/80">{{ stage.workflowStatus
+                                    }}</div>
+                                <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                    <span
+                                        class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-semibold">Reverse
+                                        / correction</span>
+                                    <span
+                                        class="px-2 py-0.5 rounded-full bg-white/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold">{{
+                                        stage.stepCount }} {{ stage.stepCount === 1 ? 'step' : 'steps' }}</span>
+                                    <span
+                                        class="px-2 py-0.5 rounded-full bg-white/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold">{{
+                                        stage.documentCount }} {{ stage.documentCount === 1 ? 'doc' : 'docs'
+                                        }}</span>
+                                </div>
+                            </div>
+                            <button type="button" [attr.aria-label]="'Edit ' + stage.postName" (click)="editStage(stage)"
+                                class="w-[30px] h-[30px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer shrink-0">
+                                <svg lucideIcon="pencil" class="w-4 h-4"></svg>
+                            </button>
+                        </div>
+                        }
+                    </div>
+                    }
+                    @if (level.forward.length === 0) {
+                    <div class="text-xs text-rose-600">
+                        A reverse stage needs a forward stage at its level. Edit its level.
+                    </div>
+                    }
+                </div>
+            </li>
+            }
+        </ol>
+        }
+    </div>
+    }
+
+    <div
+        class="mt-2 border-t border-slate-200/20 dark:border-white/10 px-3 py-4 bg-slate-400/5 flex items-center gap-3 flex-wrap">
+        <span class="flex-1 min-w-48 text-xs text-slate-500 dark:text-slate-400">
+            {{ levels().length }} levels · {{ forwardCount() }} approval stages · {{ reverseCount() }} correction stages
+        </span>
+        <button type="button" (click)="onBack.emit()"
+            class="cursor-pointer px-4 py-2.5 flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold rounded-lg shadow-sm transition-all">
+            <svg lucideIcon="chevron-left" class="w-4 h-4"></svg>
+            Back
+        </button>
+        <button type="button" (click)="finish()"
+            class="cursor-pointer ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500">
+            Finish
+            <svg lucideIcon="check" class="w-5 h-5"></svg>
+        </button>
+    </div>
+</div>

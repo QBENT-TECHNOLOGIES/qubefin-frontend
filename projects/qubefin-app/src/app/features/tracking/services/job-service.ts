@@ -11,6 +11,8 @@ import {
   Job,
   RemarksRequest,
   TransferJobRequest,
+  EwsLookups,
+  TaskEwsResponse,
 } from '../models/job';
 
 /** Writes for jobs and their tasks. Reads live in JobStore. */
@@ -46,5 +48,12 @@ export class JobService {
 
   cancel(jobId: string, req: RemarksRequest) {
     return this.http.put<JobActionMessage>(`${this.basePath}/${jobId}/cancel`, req);
+  }
+  getEwsLookups() {
+    return this.http.get<EwsLookups>(`${ApiPaths.TRACKING}/ews/lookups`);
+  }
+
+  getTaskEws(jobId: string, taskId: string) {
+    return this.http.get<TaskEwsResponse>(`${this.basePath}/${jobId}/tasks/${taskId}/ews`);
   }
 }

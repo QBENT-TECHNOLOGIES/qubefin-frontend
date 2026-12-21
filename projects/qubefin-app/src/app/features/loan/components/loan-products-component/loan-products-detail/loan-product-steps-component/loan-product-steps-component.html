@@ -1,0 +1,114 @@
+<div class="space-y-4 animate-fade-in">
+    <div>
+        <h3 class="box-content-heading mb-2!">
+            Application Steps
+        </h3>
+        <div class="green-line"></div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
+            Add steps from the left. The list on the right is exactly what the field officer goes through, in the
+            fixed order shown.
+        </p>
+    </div>
+
+    @if (stepsResource.isLoading()) {
+    <div class="px-4 py-10 text-sm text-slate-500 text-center flex items-center justify-center gap-2">
+        <svg lucideIcon="loader" class="w-5 h-5 animate-spin"></svg>
+        Loading Steps...
+    </div>
+    } @else {
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        <!-- Available steps -->
+        <div
+            class="rounded-2xl border border-slate-200/80 dark:border-slate-700 overflow-hidden bg-white/60 dark:bg-slate-900/40">
+            <div class="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                <span class="flex-1 text-sm font-bold text-slate-800 dark:text-slate-100">Available steps</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">{{ availableCount() }} not added</span>
+            </div>
+            <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+                <div
+                    class="flex items-center gap-2.5 h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus-within:border-primary-500">
+                    <svg lucideIcon="search" class="w-4 h-4 text-slate-500 shrink-0"></svg>
+                    <input type="text" aria-label="Search available steps" placeholder="Search steps"
+                        autocomplete="off" [ngModel]="search()" (ngModelChange)="onSearch($event)"
+                        class="flex-1 min-w-0 bg-transparent outline-none text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400" />
+                </div>
+            </div>
+            <div class="px-2 pb-3 max-h-[28rem] overflow-y-auto scroll-thin">
+                @for (group of availableGroups(); track group.category) {
+                <div
+                    class="px-2 pt-4 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    {{ group.category }}
+                </div>
+                @for (step of group.steps; track step.id) {
+                <div
+                    class="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                    <span class="flex-1 text-sm font-semibold text-slate-800 dark:text-slate-100">{{ step.stepName
+                        }}</span>
+                    <button type="button" (click)="setSelected(step.id, true)"
+                        class="cursor-pointer h-8 px-3 rounded-lg border border-primary-500 text-primary-700 dark:text-primary-400 text-xs font-semibold flex items-center gap-1 bg-white dark:bg-transparent hover:bg-primary-50 dark:hover:bg-primary-950/40 transition-colors">
+                        <svg lucideIcon="plus" class="w-3.5 h-3.5"></svg>
+                        Add
+                    </button>
+                </div>
+                }
+                } @empty {
+                <div class="px-4 py-8 text-center text-xs italic text-slate-400">
+                    {{ search() ? 'No steps match your search.' : 'All steps are added.' }}
+                </div>
+                }
+            </div>
+        </div>
+
+        <!-- In this application -->
+        <div
+            class="rounded-2xl border-[1.5px] border-primary-500 overflow-hidden bg-white/60 dark:bg-slate-900/40 self-start">
+            <div
+                class="px-4 py-3.5 bg-primary-50/70 dark:bg-primary-950/30 border-b border-primary-100 dark:border-primary-900 flex items-center gap-2">
+                <span class="flex-1 text-sm font-bold text-primary-800 dark:text-primary-300">In this application</span>
+                <span class="px-2.5 py-1 rounded-full bg-primary-500 text-white text-xs font-bold">{{ selectedCount() }}
+                    {{ selectedCount() === 1 ? 'step' : 'steps' }}</span>
+            </div>
+            <ol class="p-4 flex flex-col gap-2">
+                @for (step of selectedSteps(); track step.id; let i = $index) {
+                <li
+                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <span
+                        class="w-6 h-6 rounded-full bg-primary-500 text-white text-xs font-bold flex items-center justify-center shrink-0">{{
+                        i + 1 }}</span>
+                    <span class="flex-1 text-sm font-semibold text-slate-800 dark:text-slate-100">{{ step.stepName
+                        }}</span>
+                    <button type="button" [attr.aria-label]="'Remove ' + step.stepName"
+                        (click)="setSelected(step.id, false)"
+                        class="cursor-pointer w-7 h-7 rounded-lg border border-rose-100 dark:border-rose-900/50 text-rose-600 flex items-center justify-center hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors">
+                        <svg lucideIcon="x" class="w-4 h-4"></svg>
+                    </button>
+                </li>
+                } @empty {
+                <li class="px-2 py-6 text-center text-xs italic text-slate-400">No steps added yet.</li>
+                }
+            </ol>
+            <div
+                class="mx-4 mb-4 px-3 py-2.5 rounded-xl bg-violet-50 dark:bg-violet-950/30 text-violet-900 dark:text-violet-200 text-xs flex gap-2">
+                <svg lucideIcon="info" class="w-4 h-4 text-violet-600 shrink-0"></svg>
+                Which role works on each step is set in the next tab, Approval Workflow.
+            </div>
+        </div>
+    </div>
+    }
+
+    <div
+        class="mt-2 border-t border-slate-200/20 dark:border-white/10 px-3 py-4 bg-slate-400/5 flex items-center gap-3 flex-wrap">
+        <span class="flex-1 min-w-48 text-xs text-slate-500 dark:text-slate-400">{{ selectedCount() }} of {{ steps().length }} steps in
+            the application</span>
+        <button type="button" (click)="onBack.emit()"
+            class="cursor-pointer px-4 py-2.5 flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold rounded-lg shadow-sm transition-all">
+            <svg lucideIcon="chevron-left" class="w-4 h-4"></svg>
+            Back
+        </button>
+        <button type="button" (click)="onSubmit()"
+            class="cursor-pointer ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500">
+            Save &amp; Next
+            <svg lucideIcon="chevron-right" class="w-5 h-5"></svg>
+        </button>
+    </div>
+</div>
