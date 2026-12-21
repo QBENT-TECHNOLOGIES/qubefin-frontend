@@ -6,16 +6,13 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AlertService, EMPTY_UUID } from 'qubefin-core';
-import { AccountHead, SaveAccountHeadRequest } from '../../../models/account-head';
+import {
+  AccountHead,
+  AccountHeadFormModel,
+  SaveAccountHeadModalData,
+  SaveAccountHeadRequest,
+} from '../../../models/account-head';
 import { AccountHeadService } from '../../../services/account-head-service';
-
-export interface SaveAccountHeadModalData {
-  head?: AccountHead | null;
-}
-
-interface AccountHeadFormModel {
-  name: string;
-}
 
 @Component({
   selector: 'qfin-save-account-head-modal',
@@ -42,6 +39,7 @@ export class SaveAccountHeadModal {
 
   protected readonly headModel = signal<AccountHeadFormModel>({
     name: this.data?.head?.name ?? '',
+    isSystemDefined: this.data?.head?.isSystemDefined ?? false,
   });
 
   protected readonly headSchema = schema<AccountHeadFormModel>((path) => {
@@ -58,6 +56,13 @@ export class SaveAccountHeadModal {
 
   protected readonly headForm = form(this.headModel, this.headSchema);
 
+  toggleSystemDefined() {
+    this.headModel.update((state) => ({
+      ...state,
+      isSystemDefined: !state.isSystemDefined,
+    }));
+  }
+
   close(saved = false) {
     this.dialogRef.close(saved);
   }
@@ -73,6 +78,7 @@ export class SaveAccountHeadModal {
     const payload: SaveAccountHeadRequest = {
       id: this.isEditMode() ? (this.data?.head?.id ?? null) : null,
       name: formVal.name.trim(),
+      isSystemDefined: formVal.isSystemDefined,
     };
 
     this.isSaving.set(true);

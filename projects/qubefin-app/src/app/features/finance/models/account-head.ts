@@ -12,8 +12,6 @@ export interface AccountGroup {
   code: string;
   accHeadId: string;
   accHeadName: string | null;
-  parentId: string | null;
-  parentName: string | null;
   isSystemDefined: boolean;
 }
 
@@ -32,15 +30,35 @@ export interface AccountGroupSearchRequest {
 export interface SaveAccountHeadRequest {
   id: string | null;
   name: string;
+  isSystemDefined: boolean;
 }
 
 export interface CreateAccountGroupRequest {
   name: string;
   code: string;
   accHeadId: string;
-  parentId: string | null;
+  isSystemDefined: boolean;
 }
 
 export interface UpdateAccountGroupRequest extends CreateAccountGroupRequest {
   id: string;
+}
+export interface SaveAccountHeadModalData {
+  head?: AccountHead | null;
+}
+
+export interface AccountHeadFormModel {
+  name: string;
+  isSystemDefined: boolean;
+}
+export interface SaveAccountGroupModalData {
+  group?: AccountGroup | null;
+  head: AccountHead;
+}
+
+export interface AccountGroupFormModel {
+  accHeadId: string;
+  code: string;
+  name: string;
+  isSystemDefined: boolean;
 }

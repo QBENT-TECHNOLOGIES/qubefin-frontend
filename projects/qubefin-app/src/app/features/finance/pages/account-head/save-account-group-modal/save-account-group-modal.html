@@ -58,6 +58,33 @@
                 {{ groupForm.name().errors()[0]?.message }}
             </mat-error>
         </mat-form-field>
+
+        <div (click)="toggleSystemDefined()"
+            class="flex items-center justify-between gap-4 p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40 cursor-pointer select-none">
+            <div class="flex items-center gap-3">
+                <div
+                    class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                    <svg lucideIcon="lock" class="w-5 h-5"></svg>
+                </div>
+                <div>
+                    <div class="text-sm font-semibold text-slate-800 dark:text-slate-100">System defined</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">
+                        Mark this account group as a built-in system record
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" role="switch" [attr.aria-checked]="groupModel().isSystemDefined"
+                (click)="$event.stopPropagation(); toggleSystemDefined()"
+                class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer"
+                [class.bg-emerald-500]="groupModel().isSystemDefined"
+                [class.bg-slate-300]="!groupModel().isSystemDefined"
+                [class.dark:bg-slate-600]="!groupModel().isSystemDefined">
+                <span class="inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform"
+                    [class.translate-x-5]="groupModel().isSystemDefined"
+                    [class.translate-x-0.5]="!groupModel().isSystemDefined"></span>
+            </button>
+        </div>
     </div>
 
     <div

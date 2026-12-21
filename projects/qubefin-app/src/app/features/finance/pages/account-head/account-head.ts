@@ -17,7 +17,7 @@ export class AccountHead {
   readonly store = inject(AccountHeadStore);
   private readonly dialog = inject(MatDialog);
 
-  readonly displayedColumns: string[] = ['sl', 'code', 'name', 'system', 'actions'];
+  readonly displayedColumns: string[] = ['sl', 'code', 'name', 'actions'];
 
   trackByGroup(_index: number, item: AccountGroup): string {
     return item.id;

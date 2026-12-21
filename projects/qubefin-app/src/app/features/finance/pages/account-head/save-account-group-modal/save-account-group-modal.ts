@@ -15,19 +15,13 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AlertService, EMPTY_UUID } from 'qubefin-core';
-import { AccountGroup, AccountHead } from '../../../models/account-head';
+import {
+  AccountGroup,
+  AccountGroupFormModel,
+  AccountHead,
+  SaveAccountGroupModalData,
+} from '../../../models/account-head';
 import { AccountHeadService } from '../../../services/account-head-service';
-
-export interface SaveAccountGroupModalData {
-  group?: AccountGroup | null;
-  head: AccountHead;
-}
-
-interface AccountGroupFormModel {
-  accHeadId: string;
-  code: string;
-  name: string;
-}
 
 @Component({
   selector: 'qfin-save-account-group-modal',
@@ -57,6 +51,7 @@ export class SaveAccountGroupModal {
     accHeadId: this.data.group?.accHeadId ?? this.data.head.id,
     code: this.data.group?.code ?? '',
     name: this.data.group?.name ?? '',
+    isSystemDefined: this.data.group?.isSystemDefined ?? false,
   });
 
   protected readonly groupSchema = schema<AccountGroupFormModel>((path) => {
@@ -86,6 +81,13 @@ export class SaveAccountGroupModal {
 
   protected readonly groupForm = form(this.groupModel, this.groupSchema);
 
+  toggleSystemDefined() {
+    this.groupModel.update((state) => ({
+      ...state,
+      isSystemDefined: !state.isSystemDefined,
+    }));
+  }
+
   close(saved = false) {
     this.dialogRef.close(saved);
   }
@@ -100,12 +102,11 @@ export class SaveAccountGroupModal {
     const formVal = this.groupForm().value();
     const group = this.data.group;
 
-    // ParentId nullable, tai create e null. Edit e existing value jemon ache temon thake (overwrite hobe na)
     const base = {
       name: formVal.name.trim(),
       code: formVal.code.trim(),
       accHeadId: this.data.head.id,
-      parentId: group?.parentId ?? null,
+      isSystemDefined: formVal.isSystemDefined,
     };
 
     const request$ =
