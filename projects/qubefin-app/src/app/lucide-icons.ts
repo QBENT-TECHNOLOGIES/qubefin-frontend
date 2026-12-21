@@ -245,6 +245,7 @@ import {
   LucideCornerUpLeft,
   LucideToggleLeft,
   LucideFolderTree,
+  LucideScrollText,
 } from '@lucide/angular';
 
 export const APP_ICONS = [
@@ -499,6 +500,7 @@ export const APP_ICONS = [
   LucideCornerUpLeft,
   LucideToggleLeft,
   LucideFolderTree,
+  LucideScrollText,
 ];
 
 export const APP_ICONS_MAP: Record<string, any> = {
@@ -744,4 +746,5 @@ export const APP_ICONS_MAP: Record<string, any> = {
   CornerUpLeft: LucideCornerUpLeft,
   ToggleLeft: LucideToggleLeft,
   FolderTree: LucideFolderTree,
+  ScrollText: LucideScrollText,
 };

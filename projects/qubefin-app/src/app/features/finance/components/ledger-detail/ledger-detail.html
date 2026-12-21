@@ -1,0 +1,146 @@
+<div class="p-4 space-y-5 animate-fade-in">
+    <div>
+        <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200 pb-1">
+            Ledger Details
+        </h3>
+        <div class="w-10 h-1 rounded-full bg-primary-500 mt-1"></div>
+    </div>
+
+    @if (ledgerResource.isLoading()) {
+    <div class="px-4 py-12 text-sm text-slate-500 text-center flex items-center justify-center gap-2">
+        <svg lucideIcon="loader" class="w-5 h-5 animate-spin"></svg>
+        Loading Account Ledger...
+    </div>
+    } @else {
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-5">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="md:col-span-2 w-full">
+            <mat-label>Ledger Name / Description</mat-label>
+            <div class="w-12 flex justify-center" matPrefix>
+                <svg lucideIcon="file-text" class="w-5 h-5"></svg>
+            </div>
+            <input matInput autocomplete="off" placeholder="Enter Ledger Name" [formField]="ledgerForm.description" />
+            <mat-error class="cus-error">
+                {{ ledgerForm.description().errors()[0]?.message }}
+            </mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Alias</mat-label>
+            <div class="w-12 flex justify-center" matPrefix>
+                <svg lucideIcon="tag" class="w-5 h-5"></svg>
+            </div>
+            <input matInput autocomplete="off" placeholder="Enter Short Alias" [formField]="ledgerForm.alias" />
+            <mat-error class="cus-error">
+                {{ ledgerForm.alias().errors()[0]?.message }}
+            </mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Account Group</mat-label>
+            <div class="w-12 flex justify-center" matPrefix>
+                <svg lucideIcon="layers" class="w-5 h-5"></svg>
+            </div>
+            <mat-select placeholder="Select Account Group" [formField]="ledgerForm.accGroupId">
+                @for (group of accountGroups(); track group.id) {
+                <mat-option [value]="group.id">{{ group.name }} ({{ group.code }})</mat-option>
+                }
+            </mat-select>
+            <mat-error class="cus-error">
+                {{ ledgerForm.accGroupId().errors()[0]?.message }}
+            </mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Ledger Code</mat-label>
+            <div class="w-12 flex justify-center" matPrefix>
+                <svg lucideIcon="hash" class="w-5 h-5"></svg>
+            </div>
+            <input matInput autocomplete="off" placeholder="Enter Ledger Code" [formField]="ledgerForm.code" />
+            <mat-error class="cus-error">
+                {{ ledgerForm.code().errors()[0]?.message }}
+            </mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Opening Balance</mat-label>
+            <div class="w-12 flex justify-center" matPrefix>
+                <svg lucideIcon="indian-rupee" class="w-5 h-5"></svg>
+            </div>
+            <input matInput type="number" step="0.01" autocomplete="off" placeholder="0.00"
+                (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                (wheel)="onNumberWheel($event)" [formField]="ledgerForm.openingBalance" />
+            <mat-error class="cus-error">
+                {{ ledgerForm.openingBalance().errors()[0]?.message }}
+            </mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Opening Date</mat-label>
+            <div class="w-12 flex justify-center" matPrefix>
+                <svg lucideIcon="calendar-check" class="w-5 h-5"></svg>
+            </div>
+            <input matInput [matDatepicker]="openingDatePicker" readonly placeholder="Select Date"
+                (keydown)="preventDateKeyInput($event)" (paste)="preventDateKeyInput($event)"
+                [formField]="ledgerForm.openingDate" />
+            @if (ledgerModel().openingDate) {
+            <button type="button" matIconSuffix (click)="clearOpeningDate()"
+                class="p-1 mr-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                <svg lucideIcon="x" class="w-4 h-4 text-slate-400"></svg>
+            </button>
+            }
+            <mat-datepicker-toggle matIconSuffix [for]="openingDatePicker"></mat-datepicker-toggle>
+            <mat-datepicker #openingDatePicker></mat-datepicker>
+            <mat-error class="cus-error">
+                {{ ledgerForm.openingDate().errors()[0]?.message }}
+            </mat-error>
+        </mat-form-field>
+
+        <div (click)="toggleSystemDefined()"
+            class="flex items-center justify-between gap-3 px-3.5 py-2.5 min-h-[56px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40 cursor-pointer select-none">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div
+                    class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <svg lucideIcon="lock" class="w-4 h-4"></svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
+                        System Defined
+                    </div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        Mark as system ledger
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" role="switch" [attr.aria-checked]="ledgerModel().isSystemDefined"
+                (click)="$event.stopPropagation(); toggleSystemDefined()"
+                class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer"
+                [class.bg-emerald-500]="ledgerModel().isSystemDefined"
+                [class.bg-slate-300]="!ledgerModel().isSystemDefined"
+                [class.dark:bg-slate-600]="!ledgerModel().isSystemDefined">
+                <span class="inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform"
+                    [class.translate-x-5]="ledgerModel().isSystemDefined"
+                    [class.translate-x-0.5]="!ledgerModel().isSystemDefined"></span>
+            </button>
+        </div>
+    </div>
+
+    <div
+        class="mt-2 border-t border-slate-200/20 dark:border-white/10 px-3 py-4 bg-slate-400/5 flex flex-wrap justify-end gap-2.5">
+        <button type="button" (click)="onCancel.emit()" class="reset-btn lift">
+            <svg lucideIcon="x" class="w-4 h-4"></svg>
+            Cancel
+        </button>
+
+        <button type="button" (click)="onSubmit()" [disabled]="isSaving()"
+            class="global-btn shine-sweep lift disabled:opacity-60">
+            @if (isSaving()) {
+            <svg lucideIcon="loader" class="w-4 h-4 animate-spin"></svg>
+            } @else {
+            <svg lucideIcon="save" class="w-4 h-4"></svg>
+            }
+            {{ isEditMode() ? 'Update Ledger' : 'Save Ledger' }}
+        </button>
+    </div>
+    }
+</div>

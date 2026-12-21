@@ -12,6 +12,18 @@ export const FinanceRoutes: Routes = [
           icon: 'layers',
         },
       },
+      {
+        path: 'account-ledgers',
+        loadComponent: () =>
+          import('./pages/account-ledger-component/account-ledger-component').then(
+            (m) => m.AccountLedgerComponent,
+          ),
+        data: {
+          title: 'Account Ledgers',
+          subTitle: 'Manage account ledgers and opening balances',
+          icon: 'file-text',
+        },
+      },
     ],
   },
 ];
