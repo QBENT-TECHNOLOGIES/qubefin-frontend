@@ -360,6 +360,71 @@ export interface ILoanProductRules {
   groupMembershipRequired: boolean;
   creditBureauCheck: boolean;
   maxBureauReportValidityInDays: number;
+  maxExistingOverdueAmount: number | null;
+  writtenOffCheck: boolean;
+  kycVerificationRequired: boolean;
+  duplicateCustomerCheck: boolean;
+  residenceVerificationRequired: boolean;
+  groupRecognitionTestRequired: boolean;
+  negativeLocationCheck: boolean;
+  bankAccountVerificationRequired: boolean;
+}
+
+export type AssessmentRequirement = 'R' | 'O' | 'N';
+
+export interface IAssessmentParameter {
+  code: string;
+  name: string;
+  requirement: AssessmentRequirement;
+}
+
+export interface IScoreBand {
+  label: string;
+  minValue: number | null;
+  maxValue: number | null;
+  points: number;
+}
+
+export interface IScoreParameter {
+  code: string;
+  name: string;
+  inputType: 'Number' | 'Option';
+  bands: IScoreBand[];
+}
+
+export interface IScoreGroup {
+  groupNo: number;
+  title: string;
+  parameters: IScoreParameter[];
+}
+
+export interface ICeilingBand {
+  riskGrade: string;
+  description: string;
+  minScore: number | null;
+  maxScore: number;
+  minEquifaxScore: number | null;
+  maxEquifaxScore: number | null;
+  recommendation: string;
+  incomePercent: number | null;
+  maxLoanCeiling: number | null;
+}
+
+export interface ILoanCreditAssessmentResponse {
+  loanProductId: string;
+  loanProductName: string;
+  isDefault: boolean;
+  assessmentParameters: IAssessmentParameter[];
+  scoreGroups: IScoreGroup[];
+  maxOutstandingLimit: number | null;
+  ceilingBands: ICeilingBand[];
+}
+
+export interface ILoanCreditAssessmentRequest {
+  assessmentParameters: IAssessmentParameter[];
+  scoreParameters: (IScoreParameter & { groupNo: number })[];
+  maxOutstandingLimit: number | null;
+  ceilingBands: ICeilingBand[];
 }
 
 /** Full names of the one-letter tenure unit codes (D, M, Y). */
@@ -369,7 +434,7 @@ const TENURE_UNIT_NAMES: Record<string, [string, string]> = {
   [TenureUnit.Years]: ['Year', 'Years'],
 };
 
-/** "13–16 Days", "1 Month", "4 Months": the unit code written out in full. */
+/** "13, 16 Days", "1 Month", "4 Months": the unit code written out in full. */
 export function formatTenureRange(
   min?: number | null,
   max?: number | null,
@@ -380,7 +445,7 @@ export function formatTenureRange(
   const lastValue = max ?? min;
   const label = names ? (lastValue === 1 && min === max ? names[0] : names[1]) : (unit ?? '');
   if (min === max) return `${min} ${label}`;
-  return `${min ?? '-'}–${max ?? '-'} ${label}`;
+  return `${min ?? '-'}, ${max ?? '-'} ${label}`;
 }
 
 /** "16% Flat", "12% Reducing Balance": the calculation method code written out in full. */
