@@ -454,3 +454,119 @@ export function formatInterestRate(rate?: number | null, method?: string | null)
   const name = method ? (CALCULATION_METHOD_LABELS[method] ?? method) : '';
   return name ? `${rate}% ${name}` : `${rate}%`;
 }
+
+export interface BranchTreeNode {
+  key: string;
+  name: string;
+  level: 'state' | 'district' | 'unit';
+  typeName?: string;
+  children: BranchTreeNode[];
+  unitIds: string[];
+}
+
+export interface ILedgerField {
+  key: LoanLedgerKey;
+  label: string;
+  required?: boolean;
+}
+
+export interface ILedgerSection {
+  no: number;
+  title: string;
+  description: string;
+  fields: ILedgerField[];
+}
+
+export type NumberKey =
+  | 'moratoriumPeriodInMonth'
+  | 'minApplicantAge'
+  | 'maxApplicantAge'
+  | 'minCoApplicantAge'
+  | 'maxCoApplicantAge'
+  | 'minResidencePeriodInMonth'
+  | 'minBusinessExperienceInMonth'
+  | 'maxDistanceFromBranch'
+  | 'maxHouseholdIncome'
+  | 'maxFoirPercent'
+  | 'maxHouseholdIndebtedness'
+  | 'maxNumberOfLenders'
+  | 'maxBureauReportValidityInDays'
+  | 'maxExistingOverdueAmount';
+
+export type ToggleKey =
+  | 'topupAllowed'
+  | 'partialCollectionAllowed'
+  | 'advanceCollectionAllowed'
+  | 'prepaymentCollectionAllowed'
+  | 'nomineeRequired'
+  | 'groupMembershipRequired'
+  | 'creditBureauCheck'
+  | 'writtenOffCheck'
+  | 'kycVerificationRequired'
+  | 'duplicateCustomerCheck'
+  | 'residenceVerificationRequired'
+  | 'groupRecognitionTestRequired'
+  | 'negativeLocationCheck'
+  | 'bankAccountVerificationRequired';
+
+export type SelectKey = 'methodology' | 'residenceType';
+
+export interface IRuleField {
+  kind: 'number' | 'select';
+  key: NumberKey | SelectKey;
+  label: string;
+  icon: string;
+  required?: boolean;
+  /** Optional fields keep an empty value as "no limit". */
+  optional?: boolean;
+  options?: string[];
+  step?: string;
+}
+
+export interface IToggleField {
+  key: ToggleKey;
+  label: string;
+  hint: string;
+}
+
+export interface IRuleSection {
+  no: number;
+  title: string;
+  description: string;
+  fields: IRuleField[];
+  toggles: IToggleField[];
+}
+
+export interface IStepGroup {
+  category: string;
+  steps: IApplicationStep[];
+}
+
+export interface ILoanWorkflowStageModalData {
+  productId: string;
+  /** The stage being edited, or null for a new stage. */
+  stage: ILoanWorkflowStage | null;
+  /** Level suggested for a new stage. */
+  nextLevel: number;
+  /** Levels that already have a forward stage (a reverse stage must pick one of them). */
+  forwardLevels: number[];
+}
+
+export interface ParameterFormModel {
+  parameters: ILoanSettingParameter[];
+}
+
+export interface ITenureVersion {
+  p: ILoanSettingParameter;
+  index: number;
+}
+
+export interface ITenureGroup {
+  key: string;
+  versions: ITenureVersion[];
+}
+
+export interface ILoanProductSearchModel {
+  searchText: string;
+  loanTypeId: string;
+}

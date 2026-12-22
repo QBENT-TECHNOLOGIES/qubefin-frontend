@@ -5,14 +5,9 @@ import { FormsModule } from '@angular/forms';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AlertService, EMPTY_UUID } from 'qubefin-core';
 import { catchError, of, tap } from 'rxjs';
-import { IApplicationStep } from '../../../../models/loan-products';
+import { IApplicationStep, IStepGroup } from '../../../../models/loan-products';
 import { LoanProductService } from '../../../../services/loan-product-service';
 import { LoanProductStore } from '../../../../stores/loan-product-store';
-
-interface IStepGroup {
-  category: string;
-  steps: IApplicationStep[];
-}
 
 @Component({
   selector: 'qfin-loan-product-steps-component',

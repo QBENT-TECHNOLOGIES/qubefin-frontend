@@ -30,7 +30,7 @@
                     <span class="l">Post *</span>
                     <svg lucideIcon="user" class="w-4 h-4 text-slate-500 shrink-0"></svg>
                     <select [ngModel]="postId()" (ngModelChange)="postId.set($event)"
-                        [style.color]="postId() ? '#0f172a' : '#6b7785'">
+                        [class.is-empty]="!postId()">
                         <option value="" disabled></option>
                         @for (post of posts(); track post.id) {
                         <option [value]="post.id">{{ post.name }}</option>

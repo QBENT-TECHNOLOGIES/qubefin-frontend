@@ -10,68 +10,15 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AlertService, EMPTY_UUID } from 'qubefin-core';
 import { catchError, of, tap } from 'rxjs';
-import { ILoanProductRules } from '../../../../models/loan-products';
+import {
+  ILoanProductRules,
+  IRuleField,
+  IRuleSection,
+  NumberKey,
+  SelectKey,
+  ToggleKey,
+} from '../../../../models/loan-products';
 import { LoanProductService } from '../../../../services/loan-product-service';
-
-type NumberKey =
-  | 'moratoriumPeriodInMonth'
-  | 'minApplicantAge'
-  | 'maxApplicantAge'
-  | 'minCoApplicantAge'
-  | 'maxCoApplicantAge'
-  | 'minResidencePeriodInMonth'
-  | 'minBusinessExperienceInMonth'
-  | 'maxDistanceFromBranch'
-  | 'maxHouseholdIncome'
-  | 'maxFoirPercent'
-  | 'maxHouseholdIndebtedness'
-  | 'maxNumberOfLenders'
-  | 'maxBureauReportValidityInDays'
-  | 'maxExistingOverdueAmount';
-
-type ToggleKey =
-  | 'topupAllowed'
-  | 'partialCollectionAllowed'
-  | 'advanceCollectionAllowed'
-  | 'prepaymentCollectionAllowed'
-  | 'nomineeRequired'
-  | 'groupMembershipRequired'
-  | 'creditBureauCheck'
-  | 'writtenOffCheck'
-  | 'kycVerificationRequired'
-  | 'duplicateCustomerCheck'
-  | 'residenceVerificationRequired'
-  | 'groupRecognitionTestRequired'
-  | 'negativeLocationCheck'
-  | 'bankAccountVerificationRequired';
-
-type SelectKey = 'methodology' | 'residenceType';
-
-interface IRuleField {
-  kind: 'number' | 'select';
-  key: NumberKey | SelectKey;
-  label: string;
-  icon: string;
-  required?: boolean;
-  /** Optional fields keep an empty value as "no limit". */
-  optional?: boolean;
-  options?: string[];
-  step?: string;
-}
-
-interface IToggleField {
-  key: ToggleKey;
-  label: string;
-  hint: string;
-}
-
-interface IRuleSection {
-  no: number;
-  title: string;
-  description: string;
-  fields: IRuleField[];
-  toggles: IToggleField[];
-}
 
 const METHODOLOGIES = ['JLG', 'SHG', 'Individual'];
 const RESIDENCE_TYPES = ['Own', 'Rental', 'Vested'];

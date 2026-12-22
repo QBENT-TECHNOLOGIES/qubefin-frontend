@@ -15,13 +15,8 @@ import { LoanCategoryModal } from '../../components/loan-products-component/loan
 import { LoanProductsDetail } from '../../components/loan-products-component/loan-products-detail/loan-products-detail';
 import { LoanProductsList } from '../../components/loan-products-component/loan-products-list/loan-products-list';
 import { LoanProductsView } from '../../components/loan-products-component/loan-products-view/loan-products-view';
-import { ILoanProduct } from '../../models/loan-products';
+import { ILoanProduct, ILoanProductSearchModel } from '../../models/loan-products';
 import { LoanProductStore } from '../../stores/loan-product-store';
-
-export interface ILoanProductSearchModel {
-  searchText: string;
-  loanTypeId: string;
-}
 
 @Component({
   selector: 'qfin-loan-products',

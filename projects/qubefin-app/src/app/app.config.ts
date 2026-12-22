@@ -7,6 +7,7 @@ import { environment } from '../environments/environment';
 import { AuthInterceptor, ENV_CONFIG } from 'qubefin-core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
+import { OVERLAY_DEFAULT_CONFIG } from '@angular/cdk/overlay';
 
 import { provideLucideIcons } from '@lucide/angular';
 import { APP_ICONS } from './lucide-icons';
@@ -24,6 +25,7 @@ export const appConfig: ApplicationConfig = {
       useValue: { appearance: 'fill' },
     },
     provideRouter(routes),
+    { provide: OVERLAY_DEFAULT_CONFIG, useValue: { usePopover: false } },
     {
       provide: ENV_CONFIG,
       useValue: environment,

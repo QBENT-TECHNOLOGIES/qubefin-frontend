@@ -1,8 +1,9 @@
 import { CommonModule, DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import {
   applyEach,
+  disabled,
   form,
   FormField,
   max,
@@ -24,31 +25,48 @@ import {
   CALCULATION_METHOD_OPTIONS,
   ILoanSettingParameter,
   INTEREST_ACCRUAL_FREQUENCY_OPTIONS,
+  ITenureGroup,
   LoanSettingParameter,
+  ParameterFormModel,
   TENURE_UNIT_OPTIONS,
 } from '../../../../models/loan-products';
 import { LoanProductService } from '../../../../services/loan-product-service';
 import { LoanProductStore } from '../../../../stores/loan-product-store';
 
-interface ParameterFormModel {
-  parameters: ILoanSettingParameter[];
-}
-
 const TEMP_ID_PREFIX = 'temp-';
 
-function isDuplicateTenure(all: ILoanSettingParameter[], unit: unknown, tenure: unknown): boolean {
-  if (!unit || tenure === null || tenure === undefined || String(tenure).trim() === '') {
-    return false;
+function dayStart(value: Date | string | null | undefined): Date | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
+
+function addDays(date: Date, days: number): Date {
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  return result;
+}
+
+function seriesKey(p: ILoanSettingParameter): string | null {
+  const tenure = Number(p.tenure);
+  if (!p.tenureUnit || p.tenure === null || p.tenure === undefined || Number.isNaN(tenure) || tenure <= 0) {
+    return null;
   }
-  const count = all.filter(
-    (p) =>
-      p.tenureUnit === unit &&
-      p.tenure !== null &&
-      p.tenure !== undefined &&
-      String(p.tenure).trim() !== '' &&
-      Number(p.tenure) === Number(tenure),
-  ).length;
-  return count > 1;
+  return `${p.tenureUnit}|${tenure}`;
+}
+
+function todayStart(): Date {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
+
+function earliest(a: Date | null, b: Date | null): Date | null {
+  if (!a) return b;
+  if (!b) return a;
+  return a <= b ? a : b;
 }
 
 @Component({
@@ -65,14 +83,7 @@ function isDuplicateTenure(all: ILoanSettingParameter[], unit: unknown, tenure: 
   ],
   providers: [provideNativeDateAdapter(), DatePipe],
   templateUrl: './parameters-component.html',
-  styles: `
-    /* Denser form fields inside an open parameter row. */
-    .compact-fields {
-      --mat-form-field-container-height: 44px;
-      --mat-form-field-container-vertical-padding: 10px;
-      --mat-form-field-outlined-label-text-size: 13px;
-    }
-  `,
+  styleUrl: './parameters-component.css',
 })
 export class ParametersComponent {
   productId = input<string>(EMPTY_UUID);
@@ -93,6 +104,10 @@ export class ParametersComponent {
   readonly accrualFrequencyOptions = INTEREST_ACCRUAL_FREQUENCY_OPTIONS;
 
   private tempIdCounter = 0;
+  private readonly savedById = new Map<string, ILoanSettingParameter>();
+  private readonly endedOn = new Map<string, Date>();
+  private readonly reopenIds = new Set<string>();
+  protected readonly versionRowIds = signal<ReadonlySet<string>>(new Set());
 
   protected readonly parameterModel = signal<ParameterFormModel>({
     parameters: [],
@@ -103,23 +118,17 @@ export class ParametersComponent {
 
     applyEach(path.parameters, (paramPath) => {
       required(paramPath.tenureUnit, { message: 'Select unit' });
-      validate(paramPath.tenureUnit, ({ value, valueOf }) => {
-        if (isDuplicateTenure(valueOf(path.parameters), value(), valueOf(paramPath.tenure))) {
-          return { kind: 'duplicateTenureUnit', message: 'Duplicate unit & tenure' };
-        }
-        return null;
-      });
+      disabled(paramPath.tenureUnit, ({ valueOf }) => this.isTenureLocked(valueOf(paramPath.id)));
+      validate(paramPath.tenureUnit, ({ valueOf }) => this.tenureExistsError(valueOf(path.parameters), valueOf(paramPath)));
 
       required(paramPath.tenure, { message: 'Required' });
+      disabled(paramPath.tenure, ({ valueOf }) => this.isTenureLocked(valueOf(paramPath.id)));
       validate(paramPath.tenure, ({ value, valueOf }) => {
         const v = value();
         if (v !== null && v !== undefined && Number(v) <= 0) {
           return { kind: 'minTenure', message: 'Must be > 0' };
         }
-        if (isDuplicateTenure(valueOf(path.parameters), valueOf(paramPath.tenureUnit), v)) {
-          return { kind: 'duplicateTenure', message: 'Duplicate unit & tenure' };
-        }
-        return null;
+        return this.tenureExistsError(valueOf(path.parameters), valueOf(paramPath));
       });
 
       required(paramPath.minLoanAmount, { message: 'Required' });
@@ -207,23 +216,7 @@ export class ParametersComponent {
       required(paramPath.interestAccrualFrequency, { message: 'Select frequency' });
 
       required(paramPath.effectedFrom, { message: 'Select date' });
-      validate(paramPath.effectedTo, ({ value, valueOf }) => {
-        const to = value();
-        const from = valueOf(paramPath.effectedFrom);
-        if (to && from) {
-          const toDate = new Date(to);
-          const fromDate = new Date(from);
-          toDate.setHours(0, 0, 0, 0);
-          fromDate.setHours(0, 0, 0, 0);
-          if (toDate < fromDate) {
-            return {
-              kind: 'effectedTo',
-              message: 'Must be >= From',
-            };
-          }
-        }
-        return null;
-      });
+      validate(paramPath.effectedFrom, ({ valueOf }) => this.startDateError(valueOf(path.parameters), valueOf(paramPath)));
 
       min(paramPath.processingFeePercent, 0, { message: 'Min 0%' });
       max(paramPath.processingFeePercent, 100, { message: 'Max 100%' });
@@ -250,10 +243,119 @@ export class ParametersComponent {
         model.id = this.createTempId();
         model.loanProductId = this.productId();
 
+        model.effectedFrom = todayStart();
+
         this.parameterModel.set({ parameters: [model] });
-        this.expandedIds.set(new Set([model.id]));
+        this.editingId.set(model.id);
       }
     });
+
+    effect(() => {
+      const list = this.parameterModel().parameters;
+      untracked(() => this.recalculateEffectedTo(list));
+    });
+  }
+
+  private plain(p: ILoanSettingParameter): ILoanSettingParameter {
+    return Object.fromEntries(Object.entries(p)) as unknown as ILoanSettingParameter;
+  }
+
+  private isSavedId(id: string): boolean {
+    return !!id && !id.startsWith(TEMP_ID_PREFIX) && id !== EMPTY_UUID;
+  }
+
+  private isSaved(p: ILoanSettingParameter): boolean {
+    return this.isSavedId(p.id);
+  }
+
+  private isTenureLocked(id: string): boolean {
+    return this.isSavedId(id) || this.versionRowIds().has(id);
+  }
+
+  private isNewTenureRow(id: string): boolean {
+    return !this.isSavedId(id) && !this.versionRowIds().has(id);
+  }
+
+  private seriesOf(p: ILoanSettingParameter): string | null {
+    return this.isNewTenureRow(p.id) ? null : seriesKey(p);
+  }
+
+  private formatDate(date: Date | null): string {
+    return date ? (this.datePipe.transform(date, 'dd-MM-yyyy') ?? '') : '';
+  }
+
+  private tenureExistsError(all: ILoanSettingParameter[], current: ILoanSettingParameter) {
+    const key = seriesKey(current);
+    if (!key || !this.isNewTenureRow(current.id)) return null;
+    return all.some((p) => p !== current && seriesKey(p) === key)
+      ? { kind: 'tenureExists', message: 'Tenure already exists' }
+      : null;
+  }
+
+  private startDateError(all: ILoanSettingParameter[], current: ILoanSettingParameter) {
+    const from = dayStart(current.effectedFrom);
+    if (!from) return null;
+
+    const savedFrom = dayStart(this.savedById.get(current.id)?.effectedFrom);
+    if (savedFrom && savedFrom <= todayStart()) return null;
+    if (from < todayStart()) return { kind: 'pastDate', message: 'Must be today or later' };
+
+    const key = this.seriesOf(current);
+    if (!key) return null;
+
+    const others = all
+      .filter((p) => p !== current && this.seriesOf(p) === key)
+      .map((p) => dayStart(p.effectedFrom))
+      .filter((d): d is Date => !!d);
+
+    if (others.some((d) => d.getTime() === from.getTime())) {
+      return { kind: 'duplicateVersion', message: 'Another version starts on this date' };
+    }
+
+    const latest = others.reduce<Date | null>((m, d) => (!m || d > m ? d : m), null);
+    if (this.versionRowIds().has(current.id)) {
+      return latest && from < latest ? { kind: 'afterLatest', message: `Must be after ${this.formatDate(latest)}` } : null;
+    }
+
+    if (savedFrom) {
+      const before = others.filter((d) => d < savedFrom).reduce<Date | null>((m, d) => (!m || d > m ? d : m), null);
+      const after = others.filter((d) => d > savedFrom).reduce<Date | null>((m, d) => (!m || d < m ? d : m), null);
+      if (before && from < before) return { kind: 'afterPrevious', message: `Must be after ${this.formatDate(before)}` };
+      if (after && from > after) return { kind: 'beforeNext', message: `Must be before ${this.formatDate(after)}` };
+    }
+    return null;
+  }
+
+  private recalculateEffectedTo(list: ILoanSettingParameter[]) {
+    const series = new Map<string, ILoanSettingParameter[]>();
+    list.forEach((p) => {
+      const key = this.seriesOf(p);
+      if (key) series.set(key, [...(series.get(key) ?? []), p]);
+    });
+
+    let changed = false;
+    list.forEach((p) => {
+      const key = this.seriesOf(p);
+      const versions = key
+        ? (series.get(key) ?? []).slice().sort(
+            (a, b) => (dayStart(a.effectedFrom)?.getTime() ?? 0) - (dayStart(b.effectedFrom)?.getTime() ?? 0),
+          )
+        : [p];
+      const next = versions[versions.indexOf(p) + 1];
+      const nextFrom = dayStart(next?.effectedFrom);
+
+      const kept = this.reopenIds.has(p.id) ? null : dayStart(this.savedById.get(p.id)?.effectedTo);
+      const target = earliest(nextFrom ? addDays(nextFrom, -1) : kept, this.endedOn.get(p.id) ?? null);
+
+      if ((dayStart(p.effectedTo)?.getTime() ?? null) !== (target?.getTime() ?? null)) {
+        p.effectedTo = target;
+        changed = true;
+      }
+    });
+
+    if (changed) {
+      this.parameterModel.set({ parameters: [...list] });
+    }
   }
 
   private createTempId(): string {
@@ -263,12 +365,29 @@ export class ParametersComponent {
     return `${TEMP_ID_PREFIX}${Date.now()}-${++this.tempIdCounter}`;
   }
 
-  /** Parameters whose editor is open (by id). */
-  protected readonly expandedIds = signal<ReadonlySet<string>>(new Set());
-  /** Parameters whose fees and charges are open (by id). */
+  protected readonly openCards = signal<ReadonlySet<string>>(new Set());
+  protected readonly editingId = signal<string | null>(null);
+  protected readonly viewId = signal<string | null>(null);
   protected readonly chargesOpenIds = signal<ReadonlySet<string>>(new Set());
-  /** Turns on the "needs attention" markers after the first save attempt. */
   protected readonly showErrors = signal(false);
+  protected readonly today = todayStart();
+
+  protected readonly groups = computed<ITenureGroup[]>(() => {
+    const groups = new Map<string, ITenureGroup>();
+    this.parameterModel().parameters.forEach((p, index) => {
+      const key = this.seriesOf(p) ?? `new-${p.id}`;
+      const group = groups.get(key) ?? { key, versions: [] };
+      group.versions.push({ p, index });
+      groups.set(key, group);
+    });
+
+    return [...groups.values()].map((g) => ({
+      ...g,
+      versions: g.versions
+        .slice()
+        .sort((a, b) => (dayStart(b.p.effectedFrom)?.getTime() ?? 0) - (dayStart(a.p.effectedFrom)?.getTime() ?? 0)),
+    }));
+  });
 
   protected readonly chargeFields: { key: string; label: string; icon: string }[] = [
     { key: 'processingFeePercent', label: 'Processing Fee (%)', icon: 'percent' },
@@ -284,12 +403,12 @@ export class ParametersComponent {
     { key: 'foreclosureCharge', label: 'Foreclosure Charge', icon: 'indian-rupee' },
   ];
 
-  protected isExpanded(id: string): boolean {
-    return this.expandedIds().has(id);
+  protected isCardOpen(group: ITenureGroup): boolean {
+    return this.openCards().has(group.key) || group.versions.some((v) => v.p.id === this.editingId());
   }
 
-  protected toggle(id: string) {
-    this.expandedIds.update((s) => this.withToggled(s, id));
+  protected toggleCard(key: string) {
+    this.openCards.update((s) => this.withToggled(s, key));
   }
 
   protected isChargesOpen(id: string): boolean {
@@ -300,12 +419,16 @@ export class ParametersComponent {
     this.chargesOpenIds.update((s) => this.withToggled(s, id));
   }
 
+  protected toggleView(id: string) {
+    this.viewId.update((current) => (current === id ? null : id));
+  }
+
   protected expandAll() {
-    this.expandedIds.set(new Set(this.parameterModel().parameters.map((p) => p.id)));
+    this.openCards.set(new Set(this.groups().map((g) => g.key)));
   }
 
   protected collapseAll() {
-    this.expandedIds.set(new Set());
+    this.openCards.set(new Set());
   }
 
   private withToggled(set: ReadonlySet<string>, id: string): ReadonlySet<string> {
@@ -316,9 +439,112 @@ export class ParametersComponent {
     return next;
   }
 
-  /** True when this parameter has at least one invalid field. */
   protected hasErrors(index: number): boolean {
     return !this.parameterForm.parameters[index]().valid();
+  }
+
+  protected groupHasErrors(group: ITenureGroup): boolean {
+    return this.showErrors() && group.versions.some((v) => this.hasErrors(v.index));
+  }
+
+  protected current(group: ITenureGroup): ILoanSettingParameter {
+    const oldestFirst = group.versions.map((v) => v.p).reverse();
+    return (
+      oldestFirst.find((p) => this.status(p).label === 'Active') ??
+      oldestFirst.find((p) => this.status(p).label === 'Upcoming') ??
+      oldestFirst[oldestFirst.length - 1]
+    );
+  }
+
+  protected groupStatus(group: ITenureGroup): { label: string; cls: string } {
+    const labels = group.versions.map((v) => this.status(v.p).label);
+    const label = labels.includes('Active') ? 'Active' : labels.includes('Upcoming') ? 'Upcoming' : 'Ended';
+    return this.status(group.versions.find((v) => this.status(v.p).label === label)!.p);
+  }
+
+  protected isNewTenureGroup(group: ITenureGroup): boolean {
+    return group.versions.every((v) => this.isNewTenureRow(v.p.id));
+  }
+
+  protected canAddVersion(group: ITenureGroup): boolean {
+    return !group.key.startsWith('new-') && !this.isNewTenureGroup(group) && this.groupStatus(group).label !== 'Ended';
+  }
+
+  protected canEdit(p: ILoanSettingParameter): boolean {
+    return !this.isSaved(p) || this.status(p).label === 'Upcoming';
+  }
+
+  protected isVersionRow(p: ILoanSettingParameter): boolean {
+    return this.versionRowIds().has(p.id);
+  }
+
+  protected editorTitle(p: ILoanSettingParameter): string {
+    if (this.isVersionRow(p)) return 'Add new version';
+    return this.isSaved(p) ? 'Edit upcoming version' : 'New tenure option';
+  }
+
+  protected editorAction(p: ILoanSettingParameter): string {
+    if (this.isVersionRow(p)) return 'Add version';
+    return this.isSaved(p) ? 'Update version' : 'Add tenure';
+  }
+
+  protected endNote(p: ILoanSettingParameter): string {
+    const key = this.seriesOf(p);
+    const from = dayStart(p.effectedFrom);
+    if (!key || !from) return '';
+
+    const previous = this.parameterModel()
+      .parameters.filter((x) => x !== p && this.seriesOf(x) === key)
+      .map((x) => dayStart(x.effectedFrom))
+      .filter((d): d is Date => !!d && d < from)
+      .reduce<Date | null>((m, d) => (!m || d > m ? d : m), null);
+
+    return previous
+      ? `The version starting ${this.formatDate(previous)} will end on ${this.formatDate(addDays(from, -1))} (set automatically).`
+      : '';
+  }
+
+  protected startHint(p: ILoanSettingParameter): string {
+    if (!this.isVersionRow(p)) return '';
+    const key = this.seriesOf(p);
+    const latest = this.parameterModel()
+      .parameters.filter((x) => x !== p && this.seriesOf(x) === key)
+      .map((x) => dayStart(x.effectedFrom))
+      .filter((d): d is Date => !!d)
+      .reduce<Date | null>((m, d) => (!m || d > m ? d : m), null);
+    return latest ? `After ${this.formatDate(latest)}` : '';
+  }
+
+  protected detailItems(p: ILoanSettingParameter): { label: string; value: string }[] {
+    const method = CALCULATION_METHOD_OPTIONS.find((o) => o.value === p.calculationMethod)?.label ?? '-';
+    const accrual = INTEREST_ACCRUAL_FREQUENCY_OPTIONS.find((o) => o.value === p.interestAccrualFrequency)?.label ?? '-';
+    return [
+      { label: 'Tenure', value: this.tenureText(p) },
+      { label: 'Period', value: this.periodText(p) },
+      { label: 'Min loan amount', value: this.money(p.minLoanAmount) },
+      { label: 'Max loan amount', value: this.money(p.maxLoanAmount) },
+      { label: 'Min interest rate', value: this.percent(p.minInterestRate) },
+      { label: 'Max interest rate', value: this.percent(p.maxInterestRate) },
+      { label: 'Default interest rate', value: this.percent(p.defaultInterestRate) },
+      { label: 'Calculation method', value: method },
+      { label: 'Interest accrual', value: accrual },
+    ];
+  }
+
+  protected chargeItems(p: ILoanSettingParameter): { label: string; value: string }[] {
+    const values = p as unknown as Record<string, unknown>;
+    return this.chargeFields.map((f) => ({
+      label: f.label,
+      value: f.icon === 'percent' ? this.percent(values[f.key]) : this.money(values[f.key]),
+    }));
+  }
+
+  private money(value: unknown): string {
+    return this.has(value) ? `₹${Number(value).toLocaleString('en-IN')}` : '-';
+  }
+
+  private percent(value: unknown): string {
+    return this.has(value) ? `${value}%` : '-';
   }
 
   protected chargeCount(param: ILoanSettingParameter): number {
@@ -344,7 +570,7 @@ export class ParametersComponent {
   }
 
   protected tenureText(p: ILoanSettingParameter): string {
-    if (!this.has(p.tenure)) return 'New parameter';
+    if (!this.has(p.tenure)) return 'New tenure';
     const unit = this.tenureUnitOptions.find((u) => u.value === p.tenureUnit)?.label ?? '';
     return `${p.tenure} ${unit}`;
   }
@@ -418,59 +644,157 @@ export class ParametersComponent {
     }
   }
 
-  addParameter() {
+  addTenure() {
     const model = new LoanSettingParameter();
     model.id = this.createTempId();
     model.loanProductId = this.productId();
+    model.effectedFrom = todayStart();
 
-    this.parameterModel.update((state) => ({
-      parameters: [...state.parameters, model],
-    }));
-    this.expandedIds.update((s) => new Set(s).add(model.id));
+    this.parameterModel.update((state) => ({ parameters: [...state.parameters, model] }));
+    this.editingId.set(model.id);
+    this.viewId.set(null);
   }
 
-  makeCopy(index: number) {
-    const source = this.parameterModel().parameters[index];
-    if (!source) return;
-
-    const plainSource = Object.fromEntries(
-      Object.entries(source),
-    ) as unknown as ILoanSettingParameter;
-
-    const copied = new LoanSettingParameter({
-      ...plainSource,
+  duplicateTenure(group: ITenureGroup) {
+    const source = this.current(group);
+    const copy = new LoanSettingParameter({
+      ...this.plain(source),
       id: this.createTempId(),
       loanProductId: this.productId(),
-      effectedFrom: source.effectedFrom ? new Date(source.effectedFrom) : null,
-      effectedTo: source.effectedTo ? new Date(source.effectedTo) : null,
+      tenure: null,
+      effectedFrom: todayStart(),
+      effectedTo: null,
     });
 
-    this.parameterModel.update((state) => {
-      const updated = [...state.parameters];
-      updated.splice(index + 1, 0, copied);
-      return { parameters: updated };
-    });
-    this.expandedIds.update((s) => new Set(s).add(copied.id));
+    this.insertAfter(group, copy);
+    this.editingId.set(copy.id);
+    this.viewId.set(null);
   }
 
-  removeParameter(index: number) {
-    const list = this.parameterModel().parameters;
-    if (list.length <= 1) {
-      this.alertService.warning(null, 'At least one parameter section is required.');
+  addVersion(group: ITenureGroup) {
+    const latest = group.versions[0].p;
+    const latestFrom = dayStart(latest.effectedFrom) ?? todayStart();
+    const from = addDays(latestFrom > todayStart() ? latestFrom : todayStart(), 1);
+
+    const version = new LoanSettingParameter({
+      ...this.plain(latest),
+      id: this.createTempId(),
+      loanProductId: this.productId(),
+      effectedFrom: from,
+      effectedTo: null,
+    });
+
+    this.versionRowIds.update((s) => new Set(s).add(version.id));
+    this.insertAfter(group, version);
+    this.openCards.update((s) => new Set(s).add(group.key));
+    this.editingId.set(version.id);
+    this.viewId.set(null);
+  }
+
+  private insertAfter(group: ITenureGroup, row: ILoanSettingParameter) {
+    const last = Math.max(...group.versions.map((v) => v.index));
+    this.parameterModel.update((state) => {
+      const updated = [...state.parameters];
+      updated.splice(last + 1, 0, row);
+      return { parameters: updated };
+    });
+  }
+
+  editVersion(p: ILoanSettingParameter) {
+    this.editingId.set(p.id);
+    this.viewId.set(null);
+  }
+
+  commitEditor(index: number) {
+    const node = this.parameterForm.parameters[index]();
+    node.markAsTouched();
+    if (!node.valid()) {
+      this.alertService.warning(null, 'Please correct the highlighted fields.');
+      return;
+    }
+    this.editingId.set(null);
+  }
+
+  cancelEditor(p: ILoanSettingParameter) {
+    const saved = this.savedById.get(p.id);
+    if (saved) {
+      Object.assign(p, this.plain(saved), {
+        effectedFrom: dayStart(saved.effectedFrom),
+        effectedTo: dayStart(saved.effectedTo),
+      });
+      this.parameterModel.update((state) => ({ parameters: [...state.parameters] }));
+    } else {
+      this.dropRow(p);
+    }
+    this.editingId.set(null);
+  }
+
+  removeVersion(p: ILoanSettingParameter) {
+    const text = `The version starting ${this.formatDate(dayStart(p.effectedFrom))} will be removed.`;
+    this.alertService.confirm('Remove Version?', text, 'Remove', 'Cancel').then((result) => {
+      if (result.isConfirmed) {
+        this.dropRow(p);
+      }
+    });
+  }
+
+  endTenure(group: ITenureGroup) {
+    const others = this.groups().filter((g) => g.key !== group.key && this.groupStatus(g).label !== 'Ended');
+    if (others.length === 0) {
+      this.alertService.warning(null, 'At least one active or upcoming tenure is required.');
       return;
     }
 
-    const target = list[index];
-    this.alertService
-      .confirm('Delete Parameter?', `${this.tenureText(target)} will be removed from this product.`, 'Delete', 'Cancel')
-      .then((result) => {
-        if (!result.isConfirmed) {
-          return;
-        }
-        this.parameterModel.update((state) => ({
-          parameters: state.parameters.filter((p) => p.id !== target.id),
-        }));
-      });
+    const started = group.versions.filter((v) => this.isSaved(v.p) && (dayStart(v.p.effectedFrom) ?? todayStart()) <= todayStart());
+    const latestStarted = started[0]?.p ?? null;
+    const yesterday = addDays(todayStart(), -1);
+    const title = this.tenureText(this.current(group));
+
+    const text = latestStarted
+      ? `${title} will end on ${this.formatDate(yesterday)} and stay in the list as Ended. Upcoming versions are removed.`
+      : `${title} will be removed from this product.`;
+
+    this.alertService.confirm('Delete Tenure?', text, 'Delete', 'Cancel').then((result) => {
+      if (!result.isConfirmed) {
+        return;
+      }
+
+      const removedIds = new Set(group.versions.filter((v) => !started.includes(v)).map((v) => v.p.id));
+      if (latestStarted) {
+        this.endedOn.set(latestStarted.id, yesterday);
+      }
+      this.versionRowIds.update((s) => new Set([...s].filter((id) => !removedIds.has(id))));
+      this.parameterModel.update((state) => ({ parameters: state.parameters.filter((p) => !removedIds.has(p.id)) }));
+      if (removedIds.has(this.editingId() ?? '')) {
+        this.editingId.set(null);
+      }
+    });
+  }
+
+  private dropRow(p: ILoanSettingParameter) {
+    if (this.isSaved(p)) {
+      this.reopenPrevious(p);
+    }
+    this.versionRowIds.update((s) => new Set([...s].filter((id) => id !== p.id)));
+    this.parameterModel.update((state) => ({ parameters: state.parameters.filter((x) => x.id !== p.id) }));
+    if (this.editingId() === p.id) {
+      this.editingId.set(null);
+    }
+  }
+
+  private reopenPrevious(removed: ILoanSettingParameter) {
+    const key = this.seriesOf(removed);
+    const removedFrom = dayStart(this.savedById.get(removed.id)?.effectedFrom);
+    if (!key || !removedFrom) return;
+
+    const previous = this.parameterModel()
+      .parameters.filter((x) => x !== removed && this.seriesOf(x) === key && (dayStart(x.effectedFrom) ?? todayStart()) < removedFrom)
+      .sort((a, b) => (dayStart(b.effectedFrom)?.getTime() ?? 0) - (dayStart(a.effectedFrom)?.getTime() ?? 0))[0];
+
+    const closedOn = dayStart(this.savedById.get(previous?.id ?? '')?.effectedTo);
+    if (previous && closedOn && closedOn.getTime() === addDays(removedFrom, -1).getTime()) {
+      this.reopenIds.add(previous.id);
+    }
   }
 
   private toNum(val: any): number | null {
@@ -485,12 +809,7 @@ export class ParametersComponent {
 
     if (!this.parameterForm().valid()) {
       const invalid = this.parameterModel().parameters.filter((_, i) => this.hasErrors(i));
-      this.expandedIds.update((s) => {
-        const next = new Set(s);
-        invalid.forEach((p) => next.add(p.id));
-        return next;
-      });
-      // Fees and charges only open when a charge field is the problem.
+      this.editingId.set(invalid[0]?.id ?? null);
       this.chargesOpenIds.update((s) => {
         const next = new Set(s);
         this.parameterModel().parameters.forEach((p, i) => {
@@ -502,13 +821,10 @@ export class ParametersComponent {
       });
       this.alertService.warning(
         null,
-        `Please correct the highlighted fields in ${invalid.length === 1 ? 'parameter' : 'parameters'} ${this.parameterModel()
-          .parameters.map((p, i) => (invalid.includes(p) ? i + 1 : 0))
-          .filter(Boolean)
-          .join(', ')}.`,
+        `Please correct the highlighted fields in ${invalid.length} ${invalid.length === 1 ? 'row' : 'rows'}.`,
       );
       if (invalid.length > 0) {
-        setTimeout(() => document.getElementById('param-' + invalid[0].id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 400);
+        setTimeout(() => document.getElementById('row-' + invalid[0].id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 400);
       }
       return;
     }
@@ -572,8 +888,18 @@ export class ParametersComponent {
                 }),
             );
 
+            this.savedById.clear();
+            this.endedOn.clear();
+            list
+              .filter((p: ILoanSettingParameter) => this.isSaved(p))
+              .forEach((p: ILoanSettingParameter) => this.savedById.set(p.id, new LoanSettingParameter({ ...this.plain(p) })));
+
+            this.reopenIds.clear();
+            this.versionRowIds.set(new Set());
+            this.editingId.set(null);
+            this.viewId.set(null);
             this.parameterModel.set({ parameters: list });
-            this.expandedIds.set(new Set(list.length ? [list[0].id] : []));
+            this.openCards.set(new Set(list.length ? [seriesKey(list[0]) ?? `new-${list[0].id}`] : []));
           }),
         );
       } else {

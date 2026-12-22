@@ -20,6 +20,7 @@ import { catchError, of, tap } from 'rxjs';
 import { OrganizationUnitLocation } from '../../../../../global/models/organization-unit';
 import { OrganizationUnitService } from '../../../../../global/services/organization-unit-service';
 import {
+  BranchTreeNode,
   HOLIDAY_ADJUSTMENT_OPTIONS,
   ILoanProductBasicInfo,
   ILoanType,
@@ -28,15 +29,6 @@ import {
 } from '../../../../models/loan-products';
 import { LoanProductService } from '../../../../services/loan-product-service';
 import { LoanProductStore } from '../../../../stores/loan-product-store';
-
-export interface BranchTreeNode {
-  key: string;
-  name: string;
-  level: 'state' | 'district' | 'unit';
-  typeName?: string;
-  children: BranchTreeNode[];
-  unitIds: string[];
-}
 
 const NO_DISTRICT_KEY = 'state:none';
 

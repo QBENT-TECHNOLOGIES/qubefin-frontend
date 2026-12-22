@@ -6,7 +6,8 @@
             </h3>
             <div class="green-line"></div>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
-                One row for each tenure option. Open a row to edit it; the row shows a summary while it is closed.
+                One card for each tenure. Active versions are locked: add a new version to change rates. The end date of
+                a version is set automatically.
             </p>
         </div>
         <div class="flex items-center gap-2">
@@ -20,243 +21,138 @@
                 <svg lucideIcon="chevrons-down-up" class="w-4 h-4"></svg>
                 Collapse all
             </button>
-            <button type="button" (click)="addParameter()"
+            <button type="button" (click)="addTenure()"
                 class="cursor-pointer ripple-btn shadow shine-sweep rounded-lg h-9 px-4 flex items-center gap-1.5 text-xs font-semibold text-white bg-gradient-to-r to-primary-500 from-secondary-500">
                 <svg lucideIcon="plus" class="w-4 h-4"></svg>
-                Add Parameter
+                Add Tenure
             </button>
         </div>
     </div>
 
     <div class="flex flex-col gap-2.5">
-        @for (param of parameterModel().parameters; track param.id; let i = $index) {
-        <section [id]="'param-' + param.id" class="rounded-xl border overflow-hidden bg-white/70 dark:bg-slate-900/40"
-            [class]="showErrors() && hasErrors(i) ? 'border-rose-300' : 'border-slate-200 dark:border-slate-700'">
+        @for (group of groups(); track group.key; let gi = $index) {
+        <section [id]="'tenure-' + group.key" class="rounded-xl border overflow-hidden bg-white/70 dark:bg-slate-900/40"
+            [class]="groupHasErrors(group) ? 'border-rose-300' : 'border-slate-200 dark:border-slate-700'">
 
-            <!-- Summary row -->
             <div class="flex items-center gap-3 px-3 py-2.5 cursor-pointer select-none hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
-                role="button" tabindex="0" [attr.aria-expanded]="isExpanded(param.id)"
-                (click)="toggle(param.id)" (keydown.enter)="toggle(param.id)" (keydown.space)="toggle(param.id); $event.preventDefault()">
+                role="button" tabindex="0" [attr.aria-expanded]="isCardOpen(group)" (click)="toggleCard(group.key)"
+                (keydown.enter)="toggleCard(group.key)" (keydown.space)="toggleCard(group.key); $event.preventDefault()">
                 <span
                     class="w-6 h-6 rounded-full bg-primary-500 text-white text-xs font-bold flex items-center justify-center shrink-0">{{
-                    i + 1 }}</span>
+                    gi + 1 }}</span>
 
                 <div class="flex-1 min-w-0 flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ tenureText(param) }}</span>
+                    <span class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ tenureText(current(group)) }}</span>
                     <span class="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1">
-                        <svg lucideIcon="indian-rupee" class="w-3.5 h-3.5 text-slate-400"></svg>{{ amountText(param) }}
+                        <svg lucideIcon="indian-rupee" class="w-3.5 h-3.5 text-slate-400"></svg>{{ amountText(current(group)) }}
                     </span>
                     <span class="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1">
-                        <svg lucideIcon="percent" class="w-3.5 h-3.5 text-slate-400"></svg>{{ rateText(param) }}
+                        <svg lucideIcon="percent" class="w-3.5 h-3.5 text-slate-400"></svg>{{ rateText(current(group)) }}
                     </span>
                     <span class="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1">
-                        <svg lucideIcon="calendar-range" class="w-3.5 h-3.5 text-slate-400"></svg>{{ periodText(param) }}
+                        <svg lucideIcon="history" class="w-3.5 h-3.5 text-slate-400"></svg>{{ group.versions.length }} {{
+                        group.versions.length === 1 ? 'version' : 'versions' }}
                     </span>
                 </div>
 
-                @if (showErrors() && hasErrors(i)) {
+                @if (groupHasErrors(group)) {
                 <span
                     class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-semibold flex items-center gap-1 shrink-0">
                     <svg lucideIcon="info" class="w-3 h-3"></svg>Needs attention
                 </span>
                 }
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0" [class]="status(param).cls">{{
-                    status(param).label }}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0" [class]="groupStatus(group).cls">{{
+                    groupStatus(group).label }}</span>
 
-                <button type="button" matTooltip="Duplicate" aria-label="Duplicate parameter"
-                    (click)="$event.stopPropagation(); makeCopy(i)"
-                    class="cursor-pointer w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-primary-50 hover:text-primary-600 shrink-0">
+                @if (canAddVersion(group)) {
+                <button type="button" matTooltip="Add new version" aria-label="Add new version"
+                    (click)="$event.stopPropagation(); addVersion(group)"
+                    class="cursor-pointer w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-primary-50 hover:text-primary-600 dark:hover:bg-slate-700 shrink-0">
+                    <svg lucideIcon="calendar-plus" class="w-4 h-4"></svg>
+                </button>
+                }
+                <button type="button" matTooltip="Duplicate tenure" aria-label="Duplicate tenure"
+                    (click)="$event.stopPropagation(); duplicateTenure(group)"
+                    class="cursor-pointer w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-primary-50 hover:text-primary-600 dark:hover:bg-slate-700 shrink-0">
                     <svg lucideIcon="files" class="w-4 h-4"></svg>
                 </button>
-                <button type="button" matTooltip="Delete" aria-label="Delete parameter"
-                    (click)="$event.stopPropagation(); removeParameter(i)"
-                    class="cursor-pointer w-8 h-8 rounded-lg flex items-center justify-center text-rose-500 hover:bg-rose-50 hover:text-rose-700 shrink-0">
+                @if (groupStatus(group).label !== 'Ended') {
+                <button type="button" matTooltip="Delete tenure" aria-label="Delete tenure"
+                    (click)="$event.stopPropagation(); endTenure(group)"
+                    class="cursor-pointer w-8 h-8 rounded-lg flex items-center justify-center text-rose-500 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-500/10 shrink-0">
                     <svg lucideIcon="trash-2" class="w-4 h-4"></svg>
                 </button>
+                }
                 <svg lucideIcon="chevron-down" class="w-4 h-4 text-slate-400 shrink-0 transition-transform"
-                    [class.rotate-180]="isExpanded(param.id)"></svg>
+                    [class.rotate-180]="isCardOpen(group)"></svg>
             </div>
 
-            <!-- Editor -->
-            @if (isExpanded(param.id)) {
-            <div class="compact-fields border-t border-slate-100 dark:border-slate-800 px-3 pt-3 pb-3 space-y-3">
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-3">
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                        <mat-label>Tenure Unit</mat-label>
-                        <div class="w-10 flex justify-center" matPrefix>
-                            <svg lucideIcon="calendar-range" class="w-4 h-4"></svg>
+            @if (isCardOpen(group)) {
+            <div class="border-t border-slate-100 dark:border-slate-800">
+                @for (v of group.versions; track v.p.id) {
+                <div [id]="'row-' + v.p.id" class="border-b border-slate-100 dark:border-slate-800 last:border-b-0">
+                    <div class="flex items-center gap-3 px-3 py-2">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 w-[74px] text-center"
+                            [class]="status(v.p).cls">{{ status(v.p).label }}</span>
+
+                        <div class="flex-1 min-w-0 flex flex-wrap items-center gap-x-4 gap-y-1">
+                            <span class="text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-1">
+                                <svg lucideIcon="calendar-range" class="w-3.5 h-3.5 text-slate-400"></svg>{{ periodText(v.p) }}
+                            </span>
+                            <span class="text-xs text-slate-600 dark:text-slate-300">{{ amountText(v.p) }}</span>
+                            <span class="text-xs text-slate-600 dark:text-slate-300">{{ rateText(v.p) }}</span>
                         </div>
-                        <mat-select [formField]="parameterForm.parameters[i].tenureUnit">
-                            @for (unit of tenureUnitOptions; track unit.value) {
-                            <mat-option [value]="unit.value">{{ unit.label }}</mat-option>
-                            }
-                        </mat-select>
-                        <mat-error class="cus-error">{{ parameterForm.parameters[i].tenureUnit().errors()[0]?.message
-                            }}</mat-error>
-                    </mat-form-field>
 
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                        <mat-label>Tenure</mat-label>
-                        <div class="w-10 flex justify-center" matPrefix>
-                            <svg lucideIcon="hash" class="w-4 h-4"></svg>
-                        </div>
-                        <input matInput type="number" autocomplete="off"
-                            (keydown)="preventInvalidNumberKeys($event, false)"
-                            (paste)="preventInvalidPaste($event, false)" (wheel)="onNumberWheel($event)"
-                            [formField]="parameterForm.parameters[i].tenure">
-                        <mat-error class="cus-error">{{ parameterForm.parameters[i].tenure().errors()[0]?.message
-                            }}</mat-error>
-                    </mat-form-field>
-
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                        <mat-label>Min Loan Amount</mat-label>
-                        <div class="w-10 flex justify-center" matPrefix>
-                            <svg lucideIcon="indian-rupee" class="w-4 h-4"></svg>
-                        </div>
-                        <input matInput type="number" autocomplete="off" (keydown)="preventInvalidNumberKeys($event)"
-                            (paste)="preventInvalidPaste($event)" (wheel)="onNumberWheel($event)"
-                            [formField]="parameterForm.parameters[i].minLoanAmount">
-                        <mat-error class="cus-error">{{ parameterForm.parameters[i].minLoanAmount().errors()[0]?.message
-                            }}</mat-error>
-                    </mat-form-field>
-
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                        <mat-label>Max Loan Amount</mat-label>
-                        <div class="w-10 flex justify-center" matPrefix>
-                            <svg lucideIcon="indian-rupee" class="w-4 h-4"></svg>
-                        </div>
-                        <input matInput type="number" autocomplete="off" (keydown)="preventInvalidNumberKeys($event)"
-                            (paste)="preventInvalidPaste($event)" (wheel)="onNumberWheel($event)"
-                            [formField]="parameterForm.parameters[i].maxLoanAmount">
-                        <mat-error class="cus-error">{{ parameterForm.parameters[i].maxLoanAmount().errors()[0]?.message
-                            }}</mat-error>
-                    </mat-form-field>
-
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                        <mat-label>Min Interest Rate</mat-label>
-                        <div class="w-10 flex justify-center" matPrefix>
-                            <svg lucideIcon="percent" class="w-4 h-4"></svg>
-                        </div>
-                        <input matInput type="number" step="0.01" autocomplete="off"
-                            (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
-                            (wheel)="onNumberWheel($event)" [formField]="parameterForm.parameters[i].minInterestRate">
-                        <mat-error class="cus-error">{{ parameterForm.parameters[i].minInterestRate().errors()[0]?.message
-                            }}</mat-error>
-                    </mat-form-field>
-
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                        <mat-label>Max Interest Rate</mat-label>
-                        <div class="w-10 flex justify-center" matPrefix>
-                            <svg lucideIcon="percent" class="w-4 h-4"></svg>
-                        </div>
-                        <input matInput type="number" step="0.01" autocomplete="off"
-                            (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
-                            (wheel)="onNumberWheel($event)" [formField]="parameterForm.parameters[i].maxInterestRate">
-                        <mat-error class="cus-error">{{ parameterForm.parameters[i].maxInterestRate().errors()[0]?.message
-                            }}</mat-error>
-                    </mat-form-field>
-
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                        <mat-label>Default Interest Rate</mat-label>
-                        <div class="w-10 flex justify-center" matPrefix>
-                            <svg lucideIcon="percent" class="w-4 h-4"></svg>
-                        </div>
-                        <input matInput type="number" step="0.01" autocomplete="off"
-                            (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
-                            (wheel)="onNumberWheel($event)"
-                            [formField]="parameterForm.parameters[i].defaultInterestRate">
-                        <mat-error class="cus-error">{{
-                            parameterForm.parameters[i].defaultInterestRate().errors()[0]?.message }}</mat-error>
-                    </mat-form-field>
-
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                        <mat-label>Calculation Method</mat-label>
-                        <div class="w-10 flex justify-center" matPrefix>
-                            <svg lucideIcon="layers" class="w-4 h-4"></svg>
-                        </div>
-                        <mat-select [formField]="parameterForm.parameters[i].calculationMethod">
-                            @for (method of calculationMethodOptions; track method.value) {
-                            <mat-option [value]="method.value">{{ method.label }}</mat-option>
-                            }
-                        </mat-select>
-                        <mat-error class="cus-error">{{
-                            parameterForm.parameters[i].calculationMethod().errors()[0]?.message }}</mat-error>
-                    </mat-form-field>
-
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                        <mat-label>Interest Accrual</mat-label>
-                        <div class="w-10 flex justify-center" matPrefix>
-                            <svg lucideIcon="calendar-clock" class="w-4 h-4"></svg>
-                        </div>
-                        <mat-select [formField]="parameterForm.parameters[i].interestAccrualFrequency">
-                            @for (freq of accrualFrequencyOptions; track freq.value) {
-                            <mat-option [value]="freq.value">{{ freq.label }}</mat-option>
-                            }
-                        </mat-select>
-                        <mat-error class="cus-error">{{
-                            parameterForm.parameters[i].interestAccrualFrequency().errors()[0]?.message }}</mat-error>
-                    </mat-form-field>
-
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                        <mat-label>Effected From</mat-label>
-                        <div class="w-10 flex justify-center" matPrefix>
-                            <svg lucideIcon="calendar-check" class="w-4 h-4"></svg>
-                        </div>
-                        <input matInput [matDatepicker]="fromPicker" readonly (keydown)="preventDateKeyInput($event)"
-                            (paste)="preventDateKeyInput($event)" [formField]="parameterForm.parameters[i].effectedFrom">
-                        <mat-datepicker-toggle matIconSuffix [for]="fromPicker"></mat-datepicker-toggle>
-                        <mat-datepicker #fromPicker></mat-datepicker>
-                        <mat-error class="cus-error">{{ parameterForm.parameters[i].effectedFrom().errors()[0]?.message
-                            }}</mat-error>
-                    </mat-form-field>
-
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                        <mat-label>Effected To</mat-label>
-                        <div class="w-10 flex justify-center" matPrefix>
-                            <svg lucideIcon="calendar-check" class="w-4 h-4"></svg>
-                        </div>
-                        <input matInput [matDatepicker]="toPicker" readonly placeholder="Ongoing if blank"
-                            (keydown)="preventDateKeyInput($event)" (paste)="preventDateKeyInput($event)"
-                            [formField]="parameterForm.parameters[i].effectedTo">
-                        <mat-datepicker-toggle matIconSuffix [for]="toPicker"></mat-datepicker-toggle>
-                        <mat-datepicker #toPicker></mat-datepicker>
-                        <mat-error class="cus-error">{{ parameterForm.parameters[i].effectedTo().errors()[0]?.message
-                            }}</mat-error>
-                    </mat-form-field>
-                </div>
-
-                <!-- Charges -->
-                <div>
-                    <button type="button" (click)="toggleCharges(param.id)"
-                        class="cursor-pointer flex items-center gap-1.5 text-xs font-semibold text-primary-600 dark:text-primary-400 py-1"
-                        [attr.aria-expanded]="isChargesOpen(param.id)">
-                        <svg lucideIcon="chevron-right" class="w-4 h-4 transition-transform"
-                            [class.rotate-90]="isChargesOpen(param.id)"></svg>
-                        Fees, GST &amp; Other Charges (optional)
-                        @if (chargeCount(param) > 0) {
-                        <span class="px-1.5 py-px rounded-full bg-primary-100 text-primary-700 text-[10px]">{{
-                            chargeCount(param) }} set</span>
-                        }
-                    </button>
-
-                    @if (isChargesOpen(param.id)) {
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-3 mt-2">
-                        @for (field of chargeFields; track field.key) {
-                        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                            <mat-label>{{ field.label }}</mat-label>
-                            <div class="w-10 flex justify-center" matPrefix>
-                                <svg [lucideIcon]="field.icon" class="w-4 h-4"></svg>
-                            </div>
-                            <input matInput type="number" step="0.01" autocomplete="off" placeholder="0.00"
-                                (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
-                                (wheel)="onNumberWheel($event)" [formField]="$any(parameterForm.parameters[i])[field.key]">
-                            <mat-error class="cus-error">{{
-                                $any(parameterForm.parameters[i])[field.key]().errors()[0]?.message }}</mat-error>
-                        </mat-form-field>
+                        @if (canEdit(v.p)) {
+                        <button type="button" matTooltip="Edit" aria-label="Edit version" (click)="editVersion(v.p)"
+                            class="cursor-pointer w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-primary-50 hover:text-primary-600 dark:hover:bg-slate-700 shrink-0">
+                            <svg lucideIcon="pencil" class="w-4 h-4"></svg>
+                        </button>
+                        <button type="button" matTooltip="Remove version" aria-label="Remove version"
+                            (click)="removeVersion(v.p)"
+                            class="cursor-pointer w-8 h-8 rounded-lg flex items-center justify-center text-rose-500 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-500/10 shrink-0">
+                            <svg lucideIcon="trash-2" class="w-4 h-4"></svg>
+                        </button>
+                        } @else {
+                        <button type="button"
+                            [matTooltip]="status(v.p).label === 'Active' ? 'Locked. Add a new version to change rates.' : 'History'"
+                            aria-label="View details" (click)="toggleView(v.p.id)"
+                            class="cursor-pointer h-8 px-2 rounded-lg flex items-center gap-1.5 text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 shrink-0">
+                            <svg lucideIcon="lock" class="w-3.5 h-3.5"></svg>
+                            <svg lucideIcon="eye" class="w-3.5 h-3.5"></svg>
+                        </button>
                         }
                     </div>
+
+                    @if (viewId() === v.p.id) {
+                    <div class="px-3 pb-3 pt-2 space-y-3 bg-slate-50/60 dark:bg-slate-800/30">
+                        <div class="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2">
+                            @for (item of detailItems(v.p); track item.label) {
+                            <div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ item.label }}</div>
+                                <div class="text-xs font-semibold text-slate-800 dark:text-slate-100">{{ item.value }}</div>
+                            </div>
+                            }
+                        </div>
+                        <div>
+                            <div class="text-[11px] font-semibold text-primary-600 dark:text-primary-400 mb-1.5">Fees, GST &amp; Other Charges</div>
+                            <div class="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2">
+                                @for (item of chargeItems(v.p); track item.label) {
+                                <div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ item.label }}</div>
+                                    <div class="text-xs font-semibold text-slate-800 dark:text-slate-100">{{ item.value }}</div>
+                                </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    }
+
+                    @if (editingId() === v.p.id) {
+                    <ng-container *ngTemplateOutlet="editor; context: { i: v.index, param: v.p }"></ng-container>
                     }
                 </div>
+                }
             </div>
             }
         </section>
@@ -265,8 +161,8 @@
 
     <div
         class="mt-2 border-t border-slate-200/20 dark:border-white/10 px-3 py-4 bg-slate-400/5 flex items-center gap-3 flex-wrap">
-        <span class="flex-1 min-w-48 text-xs text-slate-500 dark:text-slate-400">{{ parameterModel().parameters.length
-            }} {{ parameterModel().parameters.length === 1 ? 'parameter' : 'parameters' }}</span>
+        <span class="flex-1 min-w-48 text-xs text-slate-500 dark:text-slate-400">{{ groups().length }} {{
+            groups().length === 1 ? 'tenure' : 'tenures' }}. Changes are saved when you press Save &amp; Next.</span>
         <button type="button" (click)="onBack.emit()"
             class="cursor-pointer px-4 py-2.5 flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold rounded-lg shadow-sm transition-all">
             <svg lucideIcon="chevron-left" class="w-4 h-4"></svg>
@@ -279,3 +175,183 @@
         </button>
     </div>
 </div>
+
+<ng-template #editor let-i="i" let-param="param">
+    <div class="compact-fields px-3 pt-3 pb-3 space-y-3 bg-slate-50/60 dark:bg-slate-800/30 border-t border-slate-100 dark:border-slate-800">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ editorTitle(param) }}</span>
+            @if (endNote(param)) {
+            <span
+                class="text-[11px] px-2 py-1 rounded-md bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 flex items-center gap-1.5">
+                <svg lucideIcon="info" class="w-3.5 h-3.5"></svg>{{ endNote(param) }}
+            </span>
+            }
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-3">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Tenure Unit</mat-label>
+                <div class="w-10 flex justify-center" matPrefix>
+                    <svg lucideIcon="calendar-range" class="w-4 h-4"></svg>
+                </div>
+                <mat-select [formField]="parameterForm.parameters[i].tenureUnit">
+                    @for (unit of tenureUnitOptions; track unit.value) {
+                    <mat-option [value]="unit.value">{{ unit.label }}</mat-option>
+                    }
+                </mat-select>
+                <mat-error class="cus-error">{{ parameterForm.parameters[i].tenureUnit().errors()[0]?.message }}</mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Tenure</mat-label>
+                <div class="w-10 flex justify-center" matPrefix>
+                    <svg lucideIcon="hash" class="w-4 h-4"></svg>
+                </div>
+                <input matInput type="number" autocomplete="off" (keydown)="preventInvalidNumberKeys($event, false)"
+                    (paste)="preventInvalidPaste($event, false)" (wheel)="onNumberWheel($event)"
+                    [formField]="parameterForm.parameters[i].tenure">
+                <mat-error class="cus-error">{{ parameterForm.parameters[i].tenure().errors()[0]?.message }}</mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Min Loan Amount</mat-label>
+                <div class="w-10 flex justify-center" matPrefix>
+                    <svg lucideIcon="indian-rupee" class="w-4 h-4"></svg>
+                </div>
+                <input matInput type="number" autocomplete="off" (keydown)="preventInvalidNumberKeys($event)"
+                    (paste)="preventInvalidPaste($event)" (wheel)="onNumberWheel($event)"
+                    [formField]="parameterForm.parameters[i].minLoanAmount">
+                <mat-error class="cus-error">{{ parameterForm.parameters[i].minLoanAmount().errors()[0]?.message }}</mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Max Loan Amount</mat-label>
+                <div class="w-10 flex justify-center" matPrefix>
+                    <svg lucideIcon="indian-rupee" class="w-4 h-4"></svg>
+                </div>
+                <input matInput type="number" autocomplete="off" (keydown)="preventInvalidNumberKeys($event)"
+                    (paste)="preventInvalidPaste($event)" (wheel)="onNumberWheel($event)"
+                    [formField]="parameterForm.parameters[i].maxLoanAmount">
+                <mat-error class="cus-error">{{ parameterForm.parameters[i].maxLoanAmount().errors()[0]?.message }}</mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Min Interest Rate</mat-label>
+                <div class="w-10 flex justify-center" matPrefix>
+                    <svg lucideIcon="percent" class="w-4 h-4"></svg>
+                </div>
+                <input matInput type="number" step="0.01" autocomplete="off" (keydown)="preventInvalidNumberKeys($event)"
+                    (paste)="preventInvalidPaste($event)" (wheel)="onNumberWheel($event)"
+                    [formField]="parameterForm.parameters[i].minInterestRate">
+                <mat-error class="cus-error">{{ parameterForm.parameters[i].minInterestRate().errors()[0]?.message }}</mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Max Interest Rate</mat-label>
+                <div class="w-10 flex justify-center" matPrefix>
+                    <svg lucideIcon="percent" class="w-4 h-4"></svg>
+                </div>
+                <input matInput type="number" step="0.01" autocomplete="off" (keydown)="preventInvalidNumberKeys($event)"
+                    (paste)="preventInvalidPaste($event)" (wheel)="onNumberWheel($event)"
+                    [formField]="parameterForm.parameters[i].maxInterestRate">
+                <mat-error class="cus-error">{{ parameterForm.parameters[i].maxInterestRate().errors()[0]?.message }}</mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Default Interest Rate</mat-label>
+                <div class="w-10 flex justify-center" matPrefix>
+                    <svg lucideIcon="percent" class="w-4 h-4"></svg>
+                </div>
+                <input matInput type="number" step="0.01" autocomplete="off" (keydown)="preventInvalidNumberKeys($event)"
+                    (paste)="preventInvalidPaste($event)" (wheel)="onNumberWheel($event)"
+                    [formField]="parameterForm.parameters[i].defaultInterestRate">
+                <mat-error class="cus-error">{{ parameterForm.parameters[i].defaultInterestRate().errors()[0]?.message }}</mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Calculation Method</mat-label>
+                <div class="w-10 flex justify-center" matPrefix>
+                    <svg lucideIcon="layers" class="w-4 h-4"></svg>
+                </div>
+                <mat-select [formField]="parameterForm.parameters[i].calculationMethod">
+                    @for (method of calculationMethodOptions; track method.value) {
+                    <mat-option [value]="method.value">{{ method.label }}</mat-option>
+                    }
+                </mat-select>
+                <mat-error class="cus-error">{{ parameterForm.parameters[i].calculationMethod().errors()[0]?.message }}</mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Interest Accrual</mat-label>
+                <div class="w-10 flex justify-center" matPrefix>
+                    <svg lucideIcon="calendar-clock" class="w-4 h-4"></svg>
+                </div>
+                <mat-select [formField]="parameterForm.parameters[i].interestAccrualFrequency">
+                    @for (freq of accrualFrequencyOptions; track freq.value) {
+                    <mat-option [value]="freq.value">{{ freq.label }}</mat-option>
+                    }
+                </mat-select>
+                <mat-error class="cus-error">{{ parameterForm.parameters[i].interestAccrualFrequency().errors()[0]?.message }}</mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Effective From</mat-label>
+                <div class="w-10 flex justify-center" matPrefix>
+                    <svg lucideIcon="calendar-check" class="w-4 h-4"></svg>
+                </div>
+                <input matInput [matDatepicker]="fromPicker" [min]="today" readonly
+                    (keydown)="preventDateKeyInput($event)" (paste)="preventDateKeyInput($event)"
+                    [formField]="parameterForm.parameters[i].effectedFrom">
+                <mat-datepicker-toggle matIconSuffix [for]="fromPicker"></mat-datepicker-toggle>
+                <mat-datepicker #fromPicker></mat-datepicker>
+                @if (startHint(param)) {
+                <mat-hint class="text-[11px]">{{ startHint(param) }}</mat-hint>
+                }
+                <mat-error class="cus-error">{{ parameterForm.parameters[i].effectedFrom().errors()[0]?.message }}</mat-error>
+            </mat-form-field>
+        </div>
+
+        <div>
+            <button type="button" (click)="toggleCharges(param.id)"
+                class="cursor-pointer flex items-center gap-1.5 text-xs font-semibold text-primary-600 dark:text-primary-400 py-1"
+                [attr.aria-expanded]="isChargesOpen(param.id)">
+                <svg lucideIcon="chevron-right" class="w-4 h-4 transition-transform"
+                    [class.rotate-90]="isChargesOpen(param.id)"></svg>
+                Fees, GST &amp; Other Charges (optional)
+                @if (chargeCount(param) > 0) {
+                <span class="px-1.5 py-px rounded-full bg-primary-100 text-primary-700 text-[10px]">{{ chargeCount(param) }}
+                    set</span>
+                }
+            </button>
+
+            @if (isChargesOpen(param.id)) {
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-3 mt-2">
+                @for (field of chargeFields; track field.key) {
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>{{ field.label }}</mat-label>
+                    <div class="w-10 flex justify-center" matPrefix>
+                        <svg [lucideIcon]="field.icon" class="w-4 h-4"></svg>
+                    </div>
+                    <input matInput type="number" step="0.01" autocomplete="off" placeholder="0.00"
+                        (keydown)="preventInvalidNumberKeys($event)" (paste)="preventInvalidPaste($event)"
+                        (wheel)="onNumberWheel($event)" [formField]="$any(parameterForm.parameters[i])[field.key]">
+                    <mat-error class="cus-error">{{ $any(parameterForm.parameters[i])[field.key]().errors()[0]?.message }}</mat-error>
+                </mat-form-field>
+                }
+            </div>
+            }
+        </div>
+
+        <div class="flex items-center gap-3 pt-1">
+            <button type="button" (click)="commitEditor(i)" class="global-btn shine-sweep lift">
+                <svg lucideIcon="check" class="w-4 h-4"></svg>
+                {{ editorAction(param) }}
+            </button>
+            <button type="button" (click)="cancelEditor(param)"
+                class="cursor-pointer px-5 py-2.5 flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-700 dark:text-slate-200 text-sm font-semibold rounded-lg shadow-sm transition-all">
+                <svg lucideIcon="x" class="w-4 h-4"></svg>
+                Cancel
+            </button>
+        </div>
+    </div>
+</ng-template>

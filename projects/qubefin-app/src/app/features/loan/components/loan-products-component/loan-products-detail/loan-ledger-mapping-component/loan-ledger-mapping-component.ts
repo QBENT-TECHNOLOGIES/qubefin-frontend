@@ -6,21 +6,13 @@ import { AlertService, EMPTY_UUID } from 'qubefin-core';
 import { catchError, of, tap } from 'rxjs';
 import { LedgerPicker } from '../../../../../finance/components/ledger-picker/ledger-picker';
 import { ILedgerSelection } from '../../../../../finance/models/ledger';
-import { ILoanLedgerMapping, LoanLedgerKey } from '../../../../models/loan-products';
+import {
+  ILedgerField,
+  ILedgerSection,
+  ILoanLedgerMapping,
+  LoanLedgerKey,
+} from '../../../../models/loan-products';
 import { LoanProductService } from '../../../../services/loan-product-service';
-
-interface ILedgerField {
-  key: LoanLedgerKey;
-  label: string;
-  required?: boolean;
-}
-
-interface ILedgerSection {
-  no: number;
-  title: string;
-  description: string;
-  fields: ILedgerField[];
-}
 
 const EMPTY_SELECTION: ILedgerSelection = { ledgerId: null, ledgerName: null };
 
