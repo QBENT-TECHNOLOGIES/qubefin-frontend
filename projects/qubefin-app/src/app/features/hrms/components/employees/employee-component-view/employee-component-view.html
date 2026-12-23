@@ -2,7 +2,6 @@
 <div class="view-container">
     <div class="flex-1">
         <div class="unit-box">
-            <!-- View Header -->
             <div class="unit-box-header">
                 <div class="box-group">
                     <div>
@@ -10,7 +9,6 @@
                     </div>
                     <div>
                         <div class="box-title-group">
-                            <!-- Safely maps fields inside the personalInfo structure -->
                             <h1 class="box-title">
                                 {{ details?.salutation }}
                                 {{ details?.firstName }}
@@ -37,7 +35,6 @@
                     </h4>
                     <div class="green-line"></div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <!-- Date of Birth -->
                         <div class="gen-info">
                             <div class="gen-icon">
                                 <svg lucideIcon="calendar-check" class="w-5 h-5 text-primary-700"></svg>
@@ -50,7 +47,6 @@
                             </div>
                         </div>
 
-                        <!-- Gender -->
                         <div class="gen-info">
                             <div class="gen-icon">
                                 <svg lucideIcon="user" class="w-5 h-5 text-primary-700"></svg>
@@ -58,13 +54,11 @@
                             <div>
                                 <label class="gen-label">Gender</label>
                                 <p class="gen-title">
-                                    {{ details?.gender === 'M' ? 'Male' : details?.gender === 'F' ? 'Female' : 'Others'
-                                    }}
+                                    {{ details?.gender || 'Not Specified' }}
                                 </p>
                             </div>
                         </div>
 
-                        <!-- Marital Status -->
                         <div class="gen-info">
                             <div class="gen-icon">
                                 <svg lucideIcon="heart" class="w-5 h-5 text-primary-700"></svg>
@@ -77,7 +71,6 @@
                             </div>
                         </div>
 
-                        <!-- Blood Group -->
                         <div class="gen-info">
                             <div class="gen-icon">
                                 <svg lucideIcon="droplet" class="w-5 h-5 text-primary-700"></svg>
@@ -98,7 +91,6 @@
                     </h4>
                     <div class="blue-line"></div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <!-- Father's Name -->
                         <div class="gen-info">
                             <div class="gen-icon">
                                 <svg lucideIcon="mars" class="w-5 h-5 text-primary-700"></svg>
@@ -111,7 +103,6 @@
                             </div>
                         </div>
 
-                        <!-- Mother's Name -->
                         <div class="gen-info">
                             <div class="gen-icon">
                                 <svg lucideIcon="venus" class="w-5 h-5 text-primary-700"></svg>
@@ -124,7 +115,6 @@
                             </div>
                         </div>
 
-                        <!-- Nationality -->
                         <div class="gen-info">
                             <div class="gen-icon">
                                 <svg lucideIcon="flag" class="w-5 h-5 text-primary-700"></svg>
@@ -137,7 +127,6 @@
                             </div>
                         </div>
 
-                        <!-- Religion -->
                         <div class="gen-info">
                             <div class="gen-icon">
                                 <svg lucideIcon="chess-bishop" class="w-5 h-5 text-primary-700"></svg>
@@ -161,7 +150,6 @@
                 </div>
 
                 <div class="flex gap-4">
-                    <!-- Photo (small square) -->
                     <div
                         class="w-32 h-32 shrink-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 flex items-center justify-center overflow-hidden">
                         @if (photoUrl()) {
@@ -172,7 +160,6 @@
                         }
                     </div>
 
-                    <!-- Signature (wide box) -->
                     <div
                         class="relative flex-1 h-32 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 flex items-center justify-center overflow-hidden">
                         @if (signatureUrl()) {
@@ -213,23 +200,23 @@
                                 <p class="gen-title">Generate Appointment Letter</p>
                             </div>
                         </div>
-                            <button type="button" matTooltip="Download Appointment Letter"
+                        <button type="button" matTooltip="Download Appointment Letter"
+                            class="global-btn ripple-btn shine-sweep lift whitespace-nowrap shrink-0"
+                            (click)="onViewDocument()">
+                            <svg lucideIcon="download" class="w-4 h-4"></svg>
+                            Download
+                        </button>
+                        @if(!this.employeeStore.hasJoiningApproved())
+                        {
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" matTooltip="Add Joining Info"
                                 class="global-btn ripple-btn shine-sweep lift whitespace-nowrap shrink-0"
-                                (click)="onViewDocument()">
-                                <svg lucideIcon="download" class="w-4 h-4"></svg>
-                                Download
+                                (click)="openJoiningModal()">
+                                <svg lucideIcon="plus" class="w-4 h-4"></svg>
+                                Add Joining Info
                             </button>
-                            @if(!this.employeeStore.hasJoiningApproved()) 
-                            {
-                                <div class="flex items-center gap-2 shrink-0">
-                                    <button type="button" matTooltip="Add Joining Info"
-                                        class="global-btn ripple-btn shine-sweep lift whitespace-nowrap shrink-0"
-                                        (click)="openJoiningModal()">
-                                        <svg lucideIcon="plus" class="w-4 h-4"></svg>
-                                        Add Joining Info
-                                    </button>
-                                </div>
-                            }
+                        </div>
+                        }
                     </div>
                 </div>
             </div>

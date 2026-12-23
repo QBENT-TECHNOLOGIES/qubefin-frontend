@@ -25,7 +25,6 @@ import { LoanProductStore } from '../../../stores/loan-product-store';
     LucideDynamicIcon,
   ],
   templateUrl: './loan-category-modal.html',
-  styles: ``,
 })
 export class LoanCategoryModal {
   readonly dialogRef = inject(MatDialogRef<LoanCategoryModal>);

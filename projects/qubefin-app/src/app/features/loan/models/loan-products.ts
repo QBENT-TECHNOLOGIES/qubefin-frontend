@@ -360,6 +360,71 @@ export interface ILoanProductRules {
   groupMembershipRequired: boolean;
   creditBureauCheck: boolean;
   maxBureauReportValidityInDays: number;
+  maxExistingOverdueAmount: number | null;
+  writtenOffCheck: boolean;
+  kycVerificationRequired: boolean;
+  duplicateCustomerCheck: boolean;
+  residenceVerificationRequired: boolean;
+  groupRecognitionTestRequired: boolean;
+  negativeLocationCheck: boolean;
+  bankAccountVerificationRequired: boolean;
+}
+
+export type AssessmentRequirement = 'R' | 'O' | 'N';
+
+export interface IAssessmentParameter {
+  code: string;
+  name: string;
+  requirement: AssessmentRequirement;
+}
+
+export interface IScoreBand {
+  label: string;
+  minValue: number | null;
+  maxValue: number | null;
+  points: number;
+}
+
+export interface IScoreParameter {
+  code: string;
+  name: string;
+  inputType: 'Number' | 'Option';
+  bands: IScoreBand[];
+}
+
+export interface IScoreGroup {
+  groupNo: number;
+  title: string;
+  parameters: IScoreParameter[];
+}
+
+export interface ICeilingBand {
+  riskGrade: string;
+  description: string;
+  minScore: number | null;
+  maxScore: number;
+  minEquifaxScore: number | null;
+  maxEquifaxScore: number | null;
+  recommendation: string;
+  incomePercent: number | null;
+  maxLoanCeiling: number | null;
+}
+
+export interface ILoanCreditAssessmentResponse {
+  loanProductId: string;
+  loanProductName: string;
+  isDefault: boolean;
+  assessmentParameters: IAssessmentParameter[];
+  scoreGroups: IScoreGroup[];
+  maxOutstandingLimit: number | null;
+  ceilingBands: ICeilingBand[];
+}
+
+export interface ILoanCreditAssessmentRequest {
+  assessmentParameters: IAssessmentParameter[];
+  scoreParameters: (IScoreParameter & { groupNo: number })[];
+  maxOutstandingLimit: number | null;
+  ceilingBands: ICeilingBand[];
 }
 
 /** Full names of the one-letter tenure unit codes (D, M, Y). */
@@ -369,7 +434,7 @@ const TENURE_UNIT_NAMES: Record<string, [string, string]> = {
   [TenureUnit.Years]: ['Year', 'Years'],
 };
 
-/** "13–16 Days", "1 Month", "4 Months": the unit code written out in full. */
+/** "13, 16 Days", "1 Month", "4 Months": the unit code written out in full. */
 export function formatTenureRange(
   min?: number | null,
   max?: number | null,
@@ -380,7 +445,7 @@ export function formatTenureRange(
   const lastValue = max ?? min;
   const label = names ? (lastValue === 1 && min === max ? names[0] : names[1]) : (unit ?? '');
   if (min === max) return `${min} ${label}`;
-  return `${min ?? '-'}–${max ?? '-'} ${label}`;
+  return `${min ?? '-'}, ${max ?? '-'} ${label}`;
 }
 
 /** "16% Flat", "12% Reducing Balance": the calculation method code written out in full. */
@@ -388,4 +453,120 @@ export function formatInterestRate(rate?: number | null, method?: string | null)
   if (rate == null) return '-';
   const name = method ? (CALCULATION_METHOD_LABELS[method] ?? method) : '';
   return name ? `${rate}% ${name}` : `${rate}%`;
+}
+
+export interface BranchTreeNode {
+  key: string;
+  name: string;
+  level: 'state' | 'district' | 'unit';
+  typeName?: string;
+  children: BranchTreeNode[];
+  unitIds: string[];
+}
+
+export interface ILedgerField {
+  key: LoanLedgerKey;
+  label: string;
+  required?: boolean;
+}
+
+export interface ILedgerSection {
+  no: number;
+  title: string;
+  description: string;
+  fields: ILedgerField[];
+}
+
+export type NumberKey =
+  | 'moratoriumPeriodInMonth'
+  | 'minApplicantAge'
+  | 'maxApplicantAge'
+  | 'minCoApplicantAge'
+  | 'maxCoApplicantAge'
+  | 'minResidencePeriodInMonth'
+  | 'minBusinessExperienceInMonth'
+  | 'maxDistanceFromBranch'
+  | 'maxHouseholdIncome'
+  | 'maxFoirPercent'
+  | 'maxHouseholdIndebtedness'
+  | 'maxNumberOfLenders'
+  | 'maxBureauReportValidityInDays'
+  | 'maxExistingOverdueAmount';
+
+export type ToggleKey =
+  | 'topupAllowed'
+  | 'partialCollectionAllowed'
+  | 'advanceCollectionAllowed'
+  | 'prepaymentCollectionAllowed'
+  | 'nomineeRequired'
+  | 'groupMembershipRequired'
+  | 'creditBureauCheck'
+  | 'writtenOffCheck'
+  | 'kycVerificationRequired'
+  | 'duplicateCustomerCheck'
+  | 'residenceVerificationRequired'
+  | 'groupRecognitionTestRequired'
+  | 'negativeLocationCheck'
+  | 'bankAccountVerificationRequired';
+
+export type SelectKey = 'methodology' | 'residenceType';
+
+export interface IRuleField {
+  kind: 'number' | 'select';
+  key: NumberKey | SelectKey;
+  label: string;
+  icon: string;
+  required?: boolean;
+  /** Optional fields keep an empty value as "no limit". */
+  optional?: boolean;
+  options?: string[];
+  step?: string;
+}
+
+export interface IToggleField {
+  key: ToggleKey;
+  label: string;
+  hint: string;
+}
+
+export interface IRuleSection {
+  no: number;
+  title: string;
+  description: string;
+  fields: IRuleField[];
+  toggles: IToggleField[];
+}
+
+export interface IStepGroup {
+  category: string;
+  steps: IApplicationStep[];
+}
+
+export interface ILoanWorkflowStageModalData {
+  productId: string;
+  /** The stage being edited, or null for a new stage. */
+  stage: ILoanWorkflowStage | null;
+  /** Level suggested for a new stage. */
+  nextLevel: number;
+  /** Levels that already have a forward stage (a reverse stage must pick one of them). */
+  forwardLevels: number[];
+}
+
+export interface ParameterFormModel {
+  parameters: ILoanSettingParameter[];
+}
+
+export interface ITenureVersion {
+  p: ILoanSettingParameter;
+  index: number;
+}
+
+export interface ITenureGroup {
+  key: string;
+  versions: ITenureVersion[];
+}
+
+export interface ILoanProductSearchModel {
+  searchText: string;
+  loanTypeId: string;
 }

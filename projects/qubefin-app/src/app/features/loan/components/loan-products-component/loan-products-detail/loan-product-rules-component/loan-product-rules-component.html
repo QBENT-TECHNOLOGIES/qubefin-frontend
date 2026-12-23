@@ -19,7 +19,7 @@
     <section>
         <div class="flex items-center gap-2.5 mb-3">
             <span
-                class="w-6 h-6 rounded-full bg-[#0f2f3a] text-white text-xs font-bold flex items-center justify-center">{{
+                class="w-6 h-6 rounded-full bg-[#0f2f3a] dark:bg-primary-500 text-white text-xs font-bold flex items-center justify-center">{{
                 section.no }}</span>
             <div>
                 <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ section.title }}</h4>
@@ -27,6 +27,7 @@
             </div>
         </div>
 
+        @if (section.fields.length > 0) {
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-4">
             @for (field of section.fields; track field.key) {
             @if (field.kind === 'select') {
@@ -61,9 +62,11 @@
             }
             }
         </div>
+        }
 
         @if (section.toggles.length > 0) {
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-3 mt-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-3"
+            [class.mt-4]="section.fields.length > 0">
             @for (toggle of section.toggles; track toggle.key) {
             <div class="flex items-center justify-between gap-3">
                 <div class="min-w-0">

@@ -5,12 +5,13 @@ import { MatDialog } from '@angular/material/dialog';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AlertService, EMPTY_UUID } from 'qubefin-core';
 import { catchError, of, tap } from 'rxjs';
-import { ILoanWorkflowLevel, ILoanWorkflowStage } from '../../../../models/loan-products';
-import { LoanProductService } from '../../../../services/loan-product-service';
 import {
+  ILoanWorkflowLevel,
+  ILoanWorkflowStage,
   ILoanWorkflowStageModalData,
-  LoanWorkflowStageModal,
-} from '../loan-workflow-stage-modal/loan-workflow-stage-modal';
+} from '../../../../models/loan-products';
+import { LoanProductService } from '../../../../services/loan-product-service';
+import { LoanWorkflowStageModal } from '../loan-workflow-stage-modal/loan-workflow-stage-modal';
 
 @Component({
   selector: 'qfin-loan-product-workflow-component',

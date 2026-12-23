@@ -39,26 +39,35 @@
         </mat-step>
 
         <mat-step>
-            <ng-template matStepLabel>Ledger Mapping</ng-template>
+            <ng-template matStepLabel>Credit Assessment</ng-template>
             @if (activeStepIndex() === 3) {
+            <qfin-loan-credit-assessment-component [productId]="productId()"
+                (onCreditUpdate)="handleCreditUpdate()" (onBack)="onStepChange(2)">
+            </qfin-loan-credit-assessment-component>
+            }
+        </mat-step>
+
+        <mat-step>
+            <ng-template matStepLabel>Ledger Mapping</ng-template>
+            @if (activeStepIndex() === 4) {
             <qfin-loan-ledger-mapping-component [productId]="productId()" (onLedgerUpdate)="handleLedgerUpdate()"
-                (onBack)="onStepChange(2)">
+                (onBack)="onStepChange(3)">
             </qfin-loan-ledger-mapping-component>
             }
         </mat-step>
 
         <mat-step>
             <ng-template matStepLabel>Application Steps</ng-template>
-            @if (activeStepIndex() === 4) {
-            <qfin-loan-product-steps-component [productId]="productId()" (onStepsUpdate)="handleStepsUpdate()" (onBack)="onStepChange(3)">
+            @if (activeStepIndex() === 5) {
+            <qfin-loan-product-steps-component [productId]="productId()" (onStepsUpdate)="handleStepsUpdate()" (onBack)="onStepChange(4)">
             </qfin-loan-product-steps-component>
             }
         </mat-step>
 
         <mat-step>
             <ng-template matStepLabel>Approval Workflow</ng-template>
-            @if (activeStepIndex() === 5) {
-            <qfin-loan-product-workflow-component [productId]="productId()" (onBack)="onStepChange(4)"
+            @if (activeStepIndex() === 6) {
+            <qfin-loan-product-workflow-component [productId]="productId()" (onBack)="onStepChange(5)"
                 (onFinish)="handleWorkflowFinish()">
             </qfin-loan-product-workflow-component>
             }

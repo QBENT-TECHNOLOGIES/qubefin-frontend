@@ -109,8 +109,7 @@ export class EmployeeComponentView {
     });
   }
   private readonly filesResource = rxResource({
-    // employeeDetail() params e rakhle edit korar por refreshDetail() holeo files abar load hobe
-    params: () => ({ id: this.employeeId(), detail: this.employeeDetail() }),
+    params: () => ({ id: this.employeeId() }),
     stream: ({ params }) => {
       if (!params.id || params.id === EMPTY_UUID) {
         return of(null);

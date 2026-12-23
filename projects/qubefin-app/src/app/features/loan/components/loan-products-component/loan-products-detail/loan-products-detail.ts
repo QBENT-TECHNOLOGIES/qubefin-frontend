@@ -16,6 +16,7 @@ import { LoanProductStore } from '../../../stores/loan-product-store';
 import { BasicDetailsComponent } from './basic-details-component/basic-details-component';
 import { ParametersComponent } from './parameters-component/parameters-component';
 import { LoanLedgerMappingComponent } from './loan-ledger-mapping-component/loan-ledger-mapping-component';
+import { LoanCreditAssessmentComponent } from './loan-credit-assessment-component/loan-credit-assessment-component';
 import { LoanProductRulesComponent } from './loan-product-rules-component/loan-product-rules-component';
 import { LoanProductStepsComponent } from './loan-product-steps-component/loan-product-steps-component';
 import { LoanProductWorkflowComponent } from './loan-product-workflow-component/loan-product-workflow-component';
@@ -29,6 +30,7 @@ import { LoanProductWorkflowComponent } from './loan-product-workflow-component/
     ParametersComponent,
     LoanLedgerMappingComponent,
     LoanProductRulesComponent,
+    LoanCreditAssessmentComponent,
     LoanProductStepsComponent,
     LoanProductWorkflowComponent,
   ],
@@ -91,11 +93,14 @@ export class LoanProductsDetail {
   handleRulesUpdate() {
     this.onStepChange(3);
   }
-  handleLedgerUpdate() {
+  handleCreditUpdate() {
     this.onStepChange(4);
   }
-  handleStepsUpdate() {
+  handleLedgerUpdate() {
     this.onStepChange(5);
+  }
+  handleStepsUpdate() {
+    this.onStepChange(6);
   }
   handleWorkflowFinish() {
     this.onCancel.emit();

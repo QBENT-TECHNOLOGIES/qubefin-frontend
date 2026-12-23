@@ -10,60 +10,15 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AlertService, EMPTY_UUID } from 'qubefin-core';
 import { catchError, of, tap } from 'rxjs';
-import { ILoanProductRules } from '../../../../models/loan-products';
+import {
+  ILoanProductRules,
+  IRuleField,
+  IRuleSection,
+  NumberKey,
+  SelectKey,
+  ToggleKey,
+} from '../../../../models/loan-products';
 import { LoanProductService } from '../../../../services/loan-product-service';
-
-type NumberKey =
-  | 'moratoriumPeriodInMonth'
-  | 'minApplicantAge'
-  | 'maxApplicantAge'
-  | 'minCoApplicantAge'
-  | 'maxCoApplicantAge'
-  | 'minResidencePeriodInMonth'
-  | 'minBusinessExperienceInMonth'
-  | 'maxDistanceFromBranch'
-  | 'maxHouseholdIncome'
-  | 'maxFoirPercent'
-  | 'maxHouseholdIndebtedness'
-  | 'maxNumberOfLenders'
-  | 'maxBureauReportValidityInDays';
-
-type ToggleKey =
-  | 'topupAllowed'
-  | 'partialCollectionAllowed'
-  | 'advanceCollectionAllowed'
-  | 'prepaymentCollectionAllowed'
-  | 'nomineeRequired'
-  | 'groupMembershipRequired'
-  | 'creditBureauCheck';
-
-type SelectKey = 'methodology' | 'residenceType';
-
-interface IRuleField {
-  kind: 'number' | 'select';
-  key: NumberKey | SelectKey;
-  label: string;
-  icon: string;
-  required?: boolean;
-  /** Optional fields keep an empty value as "no limit". */
-  optional?: boolean;
-  options?: string[];
-  step?: string;
-}
-
-interface IToggleField {
-  key: ToggleKey;
-  label: string;
-  hint: string;
-}
-
-interface IRuleSection {
-  no: number;
-  title: string;
-  description: string;
-  fields: IRuleField[];
-  toggles: IToggleField[];
-}
 
 const METHODOLOGIES = ['JLG', 'SHG', 'Individual'];
 const RESIDENCE_TYPES = ['Own', 'Rental', 'Vested'];
@@ -93,6 +48,14 @@ const emptyRules = (productId: string): ILoanProductRules => ({
   groupMembershipRequired: false,
   creditBureauCheck: false,
   maxBureauReportValidityInDays: 0,
+  maxExistingOverdueAmount: null,
+  writtenOffCheck: false,
+  kycVerificationRequired: false,
+  duplicateCustomerCheck: false,
+  residenceVerificationRequired: false,
+  groupRecognitionTestRequired: false,
+  negativeLocationCheck: false,
+  bankAccountVerificationRequired: false,
 });
 
 @Component({
@@ -158,12 +121,28 @@ export class LoanProductRulesComponent {
         { kind: 'number', key: 'maxFoirPercent', label: 'Max FOIR (%)', icon: 'percent', optional: true, step: '0.01' },
         { kind: 'number', key: 'maxHouseholdIndebtedness', label: 'Max Household Indebtedness', icon: 'indian-rupee', optional: true },
         { kind: 'number', key: 'maxNumberOfLenders', label: 'Max Number of Lenders', icon: 'landmark', optional: true },
+        { kind: 'number', key: 'maxExistingOverdueAmount', label: 'Max Existing Overdue', icon: 'indian-rupee', optional: true },
         { kind: 'number', key: 'maxBureauReportValidityInDays', label: 'Bureau Report Validity (days)', icon: 'calendar-clock' },
       ],
       toggles: [
         { key: 'nomineeRequired', label: 'Nominee required', hint: 'A nominee must be added' },
         { key: 'groupMembershipRequired', label: 'Group membership required', hint: 'Applicant must belong to a group' },
         { key: 'creditBureauCheck', label: 'Credit bureau check', hint: 'Pull a bureau report before approval' },
+      ],
+    },
+    {
+      no: 4,
+      title: 'Verification & Risk Checks',
+      description: 'Checks run on every application. A failed check stops, holds or refers the case.',
+      fields: [],
+      toggles: [
+        { key: 'kycVerificationRequired', label: 'KYC verification', hint: 'KYC must be completed, else Hold' },
+        { key: 'residenceVerificationRequired', label: 'Residence verification', hint: 'Must be completed, else Hold' },
+        { key: 'bankAccountVerificationRequired', label: 'Bank account verification', hint: 'Must be completed, else Hold' },
+        { key: 'groupRecognitionTestRequired', label: 'Group recognition test', hint: 'Must pass for JLG / SHG, else Hold' },
+        { key: 'writtenOffCheck', label: 'Block written-off loans', hint: 'A written-off loan is a Hard Stop' },
+        { key: 'duplicateCustomerCheck', label: 'Block duplicate customer', hint: 'A duplicate customer is a Hard Stop' },
+        { key: 'negativeLocationCheck', label: 'Block negative location', hint: 'A negative location is a Hard Stop' },
       ],
     },
   ];
@@ -195,6 +174,7 @@ export class LoanProductRulesComponent {
       'maxHouseholdIncome',
       'maxHouseholdIndebtedness',
       'maxNumberOfLenders',
+      'maxExistingOverdueAmount',
     ] as const) {
       const v = r[key];
       if (v !== null && v < 0) e[key] = 'Cannot be negative';

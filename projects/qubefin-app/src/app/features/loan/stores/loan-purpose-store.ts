@@ -73,11 +73,6 @@ export class LoanPurposeStore {
 
   readonly selectedPurpose = signal<LoanPurpose | null>(null);
   readonly selectedPurposeId = computed(() => this.selectedPurpose()?.id ?? null);
-  readonly selectedPurposeIndex = computed(() => {
-    const selectedId = this.selectedPurposeId();
-    if (!selectedId) return -1;
-    return this.purposes().findIndex((p) => p.id === selectedId);
-  });
 
   readonly subPurposeSearchInput = signal<string>('');
   readonly subPurposeSearch = signal<string | null>(null);
@@ -229,6 +224,22 @@ export class LoanPurposeStore {
     this.summaryResource.reload();
     this.dropdownPurposesResource.reload();
     this.reloadPurposes();
+  }
+
+  showNewestPurpose() {
+    this.purposeSearchInput.set('');
+    this.purposeSearch.set(null);
+    this.purposeStatus.set('all');
+    this.selectedPurpose.set(null);
+    this.summaryResource.reload();
+    this.dropdownPurposesResource.reload();
+
+    const { skip, take } = this.purposePaging();
+    if (skip !== 0 || take !== this.initialTake) {
+      this.purposePaging.set({ skip: 0, take: this.initialTake });
+    } else {
+      this.purposesResource.reload();
+    }
   }
 
   refreshSubPurposes() {

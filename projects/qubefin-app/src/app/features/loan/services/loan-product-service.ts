@@ -9,6 +9,8 @@ import {
   ILoanWorkflowStage,
   IApplicationStep,
   ILoanLedgerMapping,
+  ILoanCreditAssessmentRequest,
+  ILoanCreditAssessmentResponse,
   ILoanProductRules,
   IPost,
   ILoanProductView,
@@ -52,6 +54,17 @@ export class LoanProductService {
 
   saveRules(id: string, payload: ILoanProductRules) {
     return this.httpClient.put(`loan-api/loan-products/${id}/rules`, payload);
+  }
+
+  // ---- Credit assessment of a product ----
+  getCreditAssessment(id: string, defaults = false) {
+    return this.httpClient.get<ILoanCreditAssessmentResponse>(`loan-api/loan-products/${id}/credit-assessment`, {
+      params: defaults ? { defaults: true } : {},
+    });
+  }
+
+  saveCreditAssessment(id: string, payload: ILoanCreditAssessmentRequest) {
+    return this.httpClient.put(`loan-api/loan-products/${id}/credit-assessment`, payload);
   }
 
   // ---- Ledger mapping of a product ----
