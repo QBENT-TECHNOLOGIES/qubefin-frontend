@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { computed, inject, Injectable } from '@angular/core';
 import { ApiPaths, AuthStore } from 'qubefin-core';
+import { skipLoader } from '../../../interceptors/loader.interceptor';
 import { NotificationItem } from '../../../models/notification';
 
 @Injectable({
@@ -9,8 +10,14 @@ import { NotificationItem } from '../../../models/notification';
 export class NotificationStore {
   private readonly basePath = `${ApiPaths.GLOBAL}/notifications`;
 
-  readonly notificationsResource = httpResource<NotificationItem[]>(() => this.basePath);
-  readonly notificationCountResource = httpResource<number>(() => `${this.basePath}/count`);
+  readonly notificationsResource = httpResource<NotificationItem[]>(() => ({
+    url: this.basePath,
+    context: skipLoader(),
+  }));
+  readonly notificationCountResource = httpResource<number>(() => ({
+    url: `${this.basePath}/count`,
+    context: skipLoader(),
+  }));
   readonly count = computed(() => this.notificationCountResource.value() ?? 0);
   readonly notifications = computed(() => {
     if (this.notificationsResource.error()) return [];

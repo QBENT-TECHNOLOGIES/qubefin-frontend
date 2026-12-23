@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { computed, inject, Injectable } from '@angular/core';
 import { ApiPaths, AuthStore } from 'qubefin-core';
+import { skipLoader } from '../../../interceptors/loader.interceptor';
 import { EmployeeProfileResponse } from '../../../models/employee-profile-response';
 
 @Injectable({
@@ -12,7 +13,9 @@ export class LoggedInUserInfoStore {
   private readonly basePath = `${ApiPaths.APP}/users`;
 
   readonly loggedInUserInfoResource = httpResource<EmployeeProfileResponse>(() =>
-    this.authStore.isAuthenticated() ? `${this.basePath}/login-info` : undefined,
+    this.authStore.isAuthenticated()
+      ? { url: `${this.basePath}/login-info`, context: skipLoader() }
+      : undefined,
   );
 
   readonly loggedInUserInfo = computed(() => this.loggedInUserInfoResource.value());
