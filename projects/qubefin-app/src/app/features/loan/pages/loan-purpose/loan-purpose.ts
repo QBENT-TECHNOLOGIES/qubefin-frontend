@@ -4,6 +4,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LucideDynamicIcon } from '@lucide/angular';
+import { AlertService } from 'qubefin-core';
 import {
   LoanPurpose as ILoanPurpose,
   LoanSubPurpose,
@@ -30,6 +31,7 @@ export class LoanPurpose {
   readonly store = inject(LoanPurposeStore);
   private readonly dialog = inject(MatDialog);
   private readonly loanPurposeService = inject(LoanPurposeService);
+  private readonly alertService = inject(AlertService);
 
   readonly displayedColumns: string[] = ['sl', 'description', 'status', 'lastModified', 'actions'];
 
@@ -81,7 +83,7 @@ export class LoanPurpose {
 
     ref.afterClosed().subscribe((saved) => {
       if (saved) {
-        this.store.refreshAll();
+        this.store.showNewestPurpose();
       }
     });
   }
@@ -143,17 +145,35 @@ export class LoanPurpose {
   toggleSubPurposeStatus(item: LoanSubPurpose) {
     if (this.togglingSubPurposeId() === item.id) return;
 
+    const action = item.isActive ? 'Deactivate' : 'Activate';
+    const text = item.isActive
+      ? `"${item.description}" can no longer be picked on new loan applications.`
+      : `"${item.description}" can be picked on loan applications again.`;
+
+    this.alertService.confirm(`${action} Sub Purpose?`, text, action, 'Cancel').then((result) => {
+      if (result.isConfirmed) {
+        this.saveSubPurposeStatus(item);
+      }
+    });
+  }
+
+  private saveSubPurposeStatus(item: LoanSubPurpose) {
+    const isActive = !item.isActive;
     this.togglingSubPurposeId.set(item.id);
     this.loanPurposeService
       .saveSubPurpose({
         id: item.id,
         purposeId: item.purposeId,
         description: item.description,
-        isActive: !item.isActive,
+        isActive,
       })
       .subscribe({
         next: () => {
           this.togglingSubPurposeId.set(null);
+          this.alertService.toast(
+            'success',
+            `Sub purpose ${isActive ? 'activated' : 'deactivated'}`,
+          );
           this.store.refreshSubPurposes();
         },
         error: () => {

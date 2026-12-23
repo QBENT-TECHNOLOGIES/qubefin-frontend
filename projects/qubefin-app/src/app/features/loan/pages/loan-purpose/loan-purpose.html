@@ -101,7 +101,13 @@
                         class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></svg>
                     <input type="text" [value]="store.purposeSearchInput()" (input)="onPurposeSearchInput($event)"
                         placeholder="Search purposes"
-                        class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-primary-500 transition" />
+                        class="w-full pl-9 pr-9 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-primary-500 transition" />
+                    @if (store.purposeSearchInput()) {
+                    <button type="button" (click)="store.setPurposeSearch('')" aria-label="Clear purpose search"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-700 cursor-pointer">
+                        <svg lucideIcon="x" class="w-3.5 h-3.5"></svg>
+                    </button>
+                    }
                 </div>
             </div>
 
@@ -114,8 +120,10 @@
                 </div>
                 } @else {
                 @for (purpose of store.purposes(); track purpose.id; let i = $index) {
-                <div (click)="store.selectPurpose(purpose)"
-                    class="flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl border transition cursor-pointer"
+                <div (click)="store.selectPurpose(purpose)" (keydown.enter)="store.selectPurpose(purpose)"
+                    (keydown.space)="$event.preventDefault(); store.selectPurpose(purpose)" role="button" tabindex="0"
+                    [attr.aria-pressed]="store.selectedPurpose()?.id === purpose.id"
+                    class="flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl border transition cursor-pointer focus-visible:outline-2 focus-visible:outline-primary-500"
                     [class.border-emerald-500]="store.selectedPurpose()?.id === purpose.id"
                     [class.bg-emerald-50/60]="store.selectedPurpose()?.id === purpose.id"
                     [class.dark:bg-emerald-950/30]="store.selectedPurpose()?.id === purpose.id"
@@ -186,10 +194,6 @@
                             <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100 truncate">
                                 {{ selected.description }}
                             </h2>
-                            <span
-                                class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
-                                # ID {{ store.selectedPurposeIndex() + 1 }}
-                            </span>
                             @if (selected.isActive) {
                             <span
                                 class="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
@@ -260,7 +264,13 @@
                             class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></svg>
                         <input type="text" [value]="store.subPurposeSearchInput()"
                             (input)="onSubPurposeSearchInput($event)" placeholder="Search sub purposes"
-                            class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-primary-500 transition" />
+                            class="w-full pl-9 pr-9 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-primary-500 transition" />
+                        @if (store.subPurposeSearchInput()) {
+                        <button type="button" (click)="store.setSubPurposeSearch('')" aria-label="Clear sub purpose search"
+                            class="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-700 cursor-pointer">
+                            <svg lucideIcon="x" class="w-3.5 h-3.5"></svg>
+                        </button>
+                        }
                     </div>
 
                     <button type="button" (click)="openAddSubPurposeModal()"
