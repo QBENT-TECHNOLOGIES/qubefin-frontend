@@ -1,0 +1,197 @@
+<div class="space-y-5 animate-fade-in">
+    <div>
+        <h3 class="box-content-heading mb-2!">
+            Credit Assessment
+        </h3>
+        <div class="green-line"></div>
+        <div class="mt-2 flex items-center justify-between gap-3 flex-wrap">
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                What is captured for a member, how it is scored, and how much the score allows them to borrow.
+            </p>
+            <span class="text-[11px] text-amber-700 dark:text-amber-300">
+                @if (isDefault()) {
+                Policy values, not saved yet ·
+                }
+                <button type="button" (click)="resetToPolicy()"
+                    class="cursor-pointer font-semibold underline underline-offset-2">Reset to policy values</button>
+            </span>
+        </div>
+    </div>
+
+    @if (assessmentResource.isLoading()) {
+    <div class="px-4 py-10 text-sm text-slate-500 text-center flex items-center justify-center gap-2">
+        <svg lucideIcon="loader" class="w-5 h-5 animate-spin"></svg>
+        Loading Credit Assessment...
+    </div>
+    } @else {
+    <div class="flex items-center gap-1 border-b border-slate-200 dark:border-slate-700">
+        @for (tab of [
+            { key: 'inputs', label: 'Assessment parameters', hint: countRequired() + ' required' },
+            { key: 'score', label: 'Risk score', hint: parameterCount() + ' parameters · ' + totalMax() + ' pts' },
+            { key: 'ceiling', label: 'Loan ceiling', hint: '5 grades' }
+        ]; track tab.key) {
+        <button type="button" (click)="view.set($any(tab.key))"
+            class="cursor-pointer px-4 py-2 -mb-px border-b-2 text-left transition-colors"
+            [class]="view() === tab.key
+                ? 'border-primary-500 text-slate-900 dark:text-white'
+                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'">
+            <span class="block text-sm font-semibold">{{ tab.label }}</span>
+            <span class="block text-[11px] text-slate-500 dark:text-slate-400">{{ tab.hint }}</span>
+        </button>
+        }
+    </div>
+
+    @if (view() === 'inputs') {
+    <div class="overflow-x-auto">
+        <table class="w-full text-[13px]">
+            <thead>
+                <tr class="text-[11px] text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                    <th class="py-1.5 text-left font-medium">Parameter</th>
+                    @for (option of requirements; track option.value) {
+                    <th class="py-1.5 w-28 text-center font-medium">{{ option.label }}</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @for (item of inputs(); track item.code) {
+                <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-1.5 text-slate-800 dark:text-slate-100">{{ item.name }}</td>
+                    @for (option of requirements; track option.value) {
+                    <td class="py-1.5 text-center">
+                        <input type="radio" [name]="'req-' + item.code" [checked]="item.requirement === option.value"
+                            (change)="setRequirement(item.code, option.value)"
+                            [attr.aria-label]="item.name + ': ' + option.label"
+                            class="cursor-pointer w-4 h-4 accent-primary-500 align-middle" />
+                    </td>
+                    }
+                </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    }
+
+    @if (view() === 'score') {
+    <div class="overflow-x-auto">
+        <table class="w-full min-w-[820px] table-fixed text-[13px]">
+            <colgroup>
+                <col class="w-[24%]">
+                @for (slot of slots; track slot) {
+                <col class="w-[14%]">
+                }
+                <col class="w-[6%]">
+            </colgroup>
+            <thead>
+                <tr class="text-[11px] text-slate-500 dark:text-slate-400 border-b border-slate-300 dark:border-slate-600">
+                    <th class="py-1.5 px-2 text-left font-medium">Parameter</th>
+                    @for (slot of slots; track slot) {
+                    <th class="py-1.5 px-1 text-left font-medium">Answer {{ slot + 1 }} · points</th>
+                    }
+                    <th class="py-1.5 px-2 text-right font-medium">Max</th>
+                </tr>
+            </thead>
+            @for (group of groups(); track group.groupNo) {
+            <tbody>
+                <tr>
+                    <td colspan="7"
+                        class="px-2 py-1.5 bg-slate-100 dark:bg-slate-800/70 border-l-4 border-primary-500 font-semibold text-slate-800 dark:text-slate-100">
+                        {{ group.groupNo }}. {{ group.title }}
+                        <span class="ml-2 text-[11px] font-normal text-slate-500 dark:text-slate-400">max {{ groupMax(group) }} points</span>
+                    </td>
+                </tr>
+                @for (param of group.parameters; track param.code) {
+                <tr class="border-b border-slate-100 dark:border-slate-800 align-top">
+                    <td class="px-2 py-1.5 text-slate-800 dark:text-slate-100">{{ param.name }}</td>
+                    @for (slot of slots; track slot) {
+                    <td class="px-1 py-1.5">
+                        @if (param.bands[slot]; as band) {
+                        <div class="text-[11px] leading-4 truncate mb-0.5 text-slate-600 dark:text-slate-300"
+                            [title]="band.label">{{ band.label }}</div>
+                        <input type="number" min="0" step="1" [ngModel]="band.points"
+                            (ngModelChange)="setPoints(group.groupNo, param.code, slot, $event)"
+                            (wheel)="$event.preventDefault()"
+                            [attr.aria-label]="param.name + ': points for ' + band.label"
+                            class="w-14 h-7 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm text-center font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500" />
+                        }
+                    </td>
+                    }
+                    <td class="px-2 py-1.5 text-right">
+                        <span class="inline-block rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:text-slate-200">{{ maxPoints(param) }}</span>
+                    </td>
+                </tr>
+                }
+            </tbody>
+            }
+            <tfoot>
+                <tr class="border-t border-slate-300 dark:border-slate-600">
+                    <td colspan="6" class="px-2 py-2 text-xs text-slate-500 dark:text-slate-400">
+                        Credit worthiness score (CWS) is the total of the points chosen for the member.
+                    </td>
+                    <td class="px-2 py-2 text-right text-sm font-bold text-slate-800 dark:text-slate-100" colspan="1">{{ totalMax() }}</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    }
+
+    @if (view() === 'ceiling') {
+    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+        @for (c of ceilings(); track c.riskGrade) {
+        <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-3 flex flex-col gap-2">
+            <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-lg flex items-center justify-center text-base font-bold" [class]="gradeStyle(c.riskGrade)">{{ c.riskGrade }}</span>
+                <div class="min-w-0">
+                    <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">{{ c.description }}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ c.recommendation }}</div>
+                </div>
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 leading-5">
+                <div>Score <span class="font-semibold text-slate-700 dark:text-slate-200">{{ scoreRange(c) }}</span></div>
+                <div>Equifax <span class="font-semibold text-slate-700 dark:text-slate-200">{{ equifaxRange(c) }}</span></div>
+            </div>
+            @if (c.incomePercent !== null && c.maxLoanCeiling !== null) {
+            <label class="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                % of income
+                <input type="number" min="0" max="100" step="1" [ngModel]="c.incomePercent"
+                    (ngModelChange)="setCeiling(c.riskGrade, 'incomePercent', $event)" (wheel)="$event.preventDefault()"
+                    class="w-16 h-6 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500" />
+            </label>
+            <label class="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                Ceiling ₹
+                <input type="number" min="0" step="1000" [ngModel]="c.maxLoanCeiling"
+                    (ngModelChange)="setCeiling(c.riskGrade, 'maxLoanCeiling', $event)" (wheel)="$event.preventDefault()"
+                    class="w-24 h-6 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500" />
+            </label>
+            } @else {
+            <div class="text-xs font-semibold text-rose-600 dark:text-rose-300 mt-auto">No loan</div>
+            }
+        </div>
+        }
+    </div>
+    <p class="mt-3 text-[11px] leading-5 text-slate-600 dark:text-slate-300 flex items-center gap-x-1.5 flex-wrap">
+        <span class="font-semibold text-slate-800 dark:text-slate-100">The loan is the lowest of:</span>
+        the grade's % of household income · disposable income · total outstanding loans of
+        <input type="number" min="0" step="1000" [ngModel]="maxOutstandingLimit()"
+            (ngModelChange)="setMaxOutstandingLimit($event)" (wheel)="$event.preventDefault()"
+            aria-label="Maximum total outstanding loans"
+            class="w-24 h-6 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500" />
+        less what the member owes · the grade's ceiling.
+    </p>
+    }
+
+    }
+
+    <div
+        class="border-t border-slate-200/20 dark:border-white/10 px-3 py-3 bg-slate-400/5 flex items-center justify-end gap-3 flex-wrap">
+        <button type="button" (click)="onBack.emit()"
+            class="cursor-pointer px-4 py-2 flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold rounded-lg shadow-sm transition-all">
+            <svg lucideIcon="chevron-left" class="w-4 h-4"></svg>
+            Back
+        </button>
+        <button type="button" (click)="onSubmit()" [disabled]="saving()"
+            class="cursor-pointer ripple-btn shadow shine-sweep rounded-lg px-5 py-2 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500 disabled:opacity-60">
+            Save &amp; Next
+            <svg lucideIcon="chevron-right" class="w-5 h-5"></svg>
+        </button>
+    </div>
+</div>
