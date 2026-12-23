@@ -12,6 +12,7 @@ export interface AccountGroup {
   code: string;
   accHeadId: string;
   accHeadName: string | null;
+  parentId: string | null;
   isSystemDefined: boolean;
 }
 
@@ -42,6 +43,7 @@ export interface CreateAccountGroupRequest {
 
 export interface UpdateAccountGroupRequest extends CreateAccountGroupRequest {
   id: string;
+  parentId: string | null;
 }
 export interface SaveAccountHeadModalData {
   head?: AccountHead | null;
@@ -62,3 +64,5 @@ export interface AccountGroupFormModel {
   name: string;
   isSystemDefined: boolean;
 }
+
+export type AccountTypeFilter = 'all' | 'system' | 'custom';

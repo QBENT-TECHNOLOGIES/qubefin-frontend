@@ -1,9 +1,13 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { AccountGroup, AccountHead as IAccountHead } from '../../models/account-head';
+import {
+  AccountGroup,
+  AccountHead as IAccountHead,
+  AccountTypeFilter,
+} from '../../models/account-head';
 import { AccountHeadStore } from '../../stores/account-head-store';
 import { SaveAccountGroupModal } from './save-account-group-modal/save-account-group-modal';
 import { SaveAccountHeadModal } from './save-account-head-modal/save-account-head-modal';
@@ -17,7 +21,17 @@ export class AccountHead {
   readonly store = inject(AccountHeadStore);
   private readonly dialog = inject(MatDialog);
 
-  readonly displayedColumns: string[] = ['sl', 'code', 'name', 'actions'];
+  readonly displayedColumns = computed(() =>
+    this.store.hasSystemGroups()
+      ? ['sl', 'code', 'name', 'type', 'actions']
+      : ['sl', 'code', 'name', 'actions'],
+  );
+
+  readonly typeFilters: { value: AccountTypeFilter; label: string }[] = [
+    { value: 'all', label: 'All' },
+    { value: 'system', label: 'System' },
+    { value: 'custom', label: 'Custom' },
+  ];
 
   trackByGroup(_index: number, item: AccountGroup): string {
     return item.id;

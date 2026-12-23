@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { computed, Injectable, signal } from '@angular/core';
-import { AccountGroup, AccountHead, PagedResponse } from '../models/account-head';
+import { AccountGroup, AccountHead, AccountTypeFilter, PagedResponse } from '../models/account-head';
 
 @Injectable({
   providedIn: 'root',
@@ -18,26 +18,36 @@ export class AccountHeadStore {
     () => this.headsResource.isLoading() && this.heads().length === 0,
   );
 
+  readonly summary = computed(() => {
+    const heads = this.heads();
+    return {
+      totalHeads: heads.length,
+      totalGroups: heads.reduce((total, head) => total + head.groupCount, 0),
+      systemHeads: heads.filter((head) => head.isSystemDefined).length,
+    };
+  });
+
+  readonly showHeadTypeFilter = computed(() => this.hasBothTypes(this.heads()));
+
   readonly headSearch = signal<string>('');
+  readonly headType = signal<AccountTypeFilter>('all');
   readonly filteredHeads = computed(() => {
     const q = this.headSearch().trim().toLowerCase();
-    const list = this.heads();
-    return q ? list.filter((h) => h.name.toLowerCase().includes(q)) : list;
+    const type = this.showHeadTypeFilter() ? this.headType() : 'all';
+    return this.heads().filter(
+      (h) => this.matchesType(h.isSystemDefined, type) && h.name.toLowerCase().includes(q),
+    );
   });
 
   // --- Selected Head (kichu select na thakle prothom head) ---
   private readonly selectedHeadIdSignal = signal<string | null>(null);
   readonly selectedHead = computed<AccountHead | null>(() => {
     const id = this.selectedHeadIdSignal();
-    const list = this.heads();
+    const list = this.filteredHeads();
     return list.find((h) => h.id === id) ?? list[0] ?? null;
   });
   // string id, tai head reload hole o group abar fetch hoy na
   readonly selectedHeadId = computed(() => this.selectedHead()?.id ?? null);
-  readonly selectedHeadIndex = computed(() => {
-    const id = this.selectedHeadId();
-    return id ? this.heads().findIndex((h) => h.id === id) : -1;
-  });
 
   // --- Right Panel: Account Groups (selected head er sob group, search client-side) ---
   readonly groupsResource = httpResource<PagedResponse<AccountGroup>>(() => {
@@ -58,17 +68,33 @@ export class AccountHeadStore {
   );
 
   readonly groupSearch = signal<string>('');
+  readonly showGroupTypeFilter = computed(() => this.hasBothTypes(this.groups()));
+  readonly hasSystemGroups = computed(() => this.groups().some((g) => g.isSystemDefined));
+
+  readonly groupType = signal<AccountTypeFilter>('all');
   readonly filteredGroups = computed(() => {
     const q = this.groupSearch().trim().toLowerCase();
-    const list = this.groups();
-    if (!q) return list;
-    return list.filter((g) => g.name.toLowerCase().includes(q) || g.code.toLowerCase().includes(q));
+    const type = this.showGroupTypeFilter() ? this.groupType() : 'all';
+    return this.groups().filter(
+      (g) =>
+        this.matchesType(g.isSystemDefined, type) &&
+        (g.name.toLowerCase().includes(q) || g.code.toLowerCase().includes(q)),
+    );
   });
 
   selectHead(head: AccountHead) {
     if (this.selectedHeadId() === head.id) return;
     this.selectedHeadIdSignal.set(head.id);
     this.groupSearch.set('');
+    this.groupType.set('all');
+  }
+
+  setHeadType(type: AccountTypeFilter) {
+    this.headType.set(type);
+  }
+
+  setGroupType(type: AccountTypeFilter) {
+    this.groupType.set(type);
   }
 
   refreshHeads() {
@@ -79,5 +105,13 @@ export class AccountHeadStore {
   refreshGroups() {
     this.headsResource.reload();
     this.groupsResource.reload();
+  }
+
+  private hasBothTypes(items: { isSystemDefined: boolean }[]): boolean {
+    return items.some((i) => i.isSystemDefined) && items.some((i) => !i.isSystemDefined);
+  }
+
+  private matchesType(isSystemDefined: boolean, type: AccountTypeFilter): boolean {
+    return type === 'all' || isSystemDefined === (type === 'system');
   }
 }

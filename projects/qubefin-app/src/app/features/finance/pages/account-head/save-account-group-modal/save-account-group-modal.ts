@@ -111,7 +111,7 @@ export class SaveAccountGroupModal {
 
     const request$ =
       this.isEditMode() && group
-        ? this.accountHeadService.updateGroup({ id: group.id, ...base })
+        ? this.accountHeadService.updateGroup({ id: group.id, parentId: group.parentId, ...base })
         : this.accountHeadService.createGroup(base);
 
     this.isSaving.set(true);
