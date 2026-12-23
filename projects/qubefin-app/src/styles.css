@@ -69,6 +69,10 @@
     left: 12%;
 }
 
+.dark .cus-error {
+    background: #172033;
+}
+
 /* Ensure SweetAlert modal container always displays above Angular Material Dialog overlays */
 .cdk-overlay-container {
     z-index: 1000 !important;
