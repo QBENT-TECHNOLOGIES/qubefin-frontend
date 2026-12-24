@@ -1127,3 +1127,50 @@ gmp-advanced-marker:focus-visible .trk-marker-pin {
   font-size: 10px;
   font-weight: 700;
 }
+
+/* ---------- Styled select panel (panelClass="trk-select-panel") ----------
+   Rounded panel, roomy options, code shown as a pill, green selected row, and a real dark mode
+   (the Material theme is light-only, so plain panels stay white in dark mode). */
+.trk-select-panel.mat-mdc-select-panel {
+  padding: 6px 0 !important;
+  border-radius: 12px !important;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
+.trk-select-panel .trk-select-search { top: -6px; margin-top: -6px; margin-bottom: 4px; border-radius: 12px 12px 0 0; }
+.trk-select-panel .mat-mdc-option {
+  min-height: 38px;
+  margin: 1px 6px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.trk-select-panel .mat-mdc-option .mdc-list-item__primary-text { width: 100%; }
+.trk-select-panel .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) { background: rgba(16, 185, 129, 0.1); }
+.trk-select-panel .mat-mdc-option.mdc-list-item--selected .mdc-list-item__primary-text { color: #047857; font-weight: 600; }
+.trk-select-panel .mat-pseudo-checkbox-checked.mat-pseudo-checkbox-minimal::after { color: #059669; }
+.trk-opt { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; }
+.trk-opt-code {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  background: #f1f5f9;
+}
+.mdc-list-item--selected .trk-opt-code { color: #047857; background: rgba(16, 185, 129, 0.14); }
+
+.dark .trk-select-panel.mat-mdc-select-panel { background: #0f172a !important; border-color: #1e293b; }
+.dark .trk-select-panel .trk-select-search { background: #0f172a; }
+.dark .trk-select-panel .mat-mdc-option { color: #e2e8f0; }
+.dark .trk-select-panel .mat-mdc-option:hover:not(.mdc-list-item--disabled),
+.dark .trk-select-panel .mat-mdc-option.mat-mdc-option-active { background: rgba(148, 163, 184, 0.12); }
+.dark .trk-select-panel .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) { background: rgba(16, 185, 129, 0.18); }
+.dark .trk-select-panel .mat-mdc-option.mdc-list-item--selected .mdc-list-item__primary-text { color: #6ee7b7; }
+.dark .trk-select-panel .trk-opt-code { color: #cbd5e1; background: rgba(148, 163, 184, 0.16); }
+.dark .trk-select-panel .mdc-list-item--selected .trk-opt-code { color: #6ee7b7; background: rgba(16, 185, 129, 0.2); }
+.dark .trk-select-panel .trk-select-empty { color: #94a3b8; }
+
+/* Plain (white) select panels in dark mode: keep the search box readable. */
+.dark .mat-mdc-select-panel:not(.trk-select-panel) .trk-select-search { border-bottom-color: #e2e8f0; }
+.dark .mat-mdc-select-panel:not(.trk-select-panel) .trk-select-search input { color: #0f172a; }

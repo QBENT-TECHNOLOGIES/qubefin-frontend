@@ -40,7 +40,8 @@ import { dateKeyToDate, provideTrackingDateAdapter } from './date-key-adapter';
         }
         <input matInput [matDatepicker]="picker" [value]="dateValue()" [min]="minDate() || null" [max]="maxDate() || null"
           [disabled]="disabled()" [required]="required()" [placeholder]="placeholder()" autocomplete="off"
-          [attr.aria-label]="ariaLabel() || null" (dateChange)="onDateChange($event)" (blur)="touch.emit()" />
+          [attr.aria-label]="ariaLabel() || null" (dateChange)="onDateChange($event)" (blur)="touch.emit()"
+          [readonly]="pickOnly()" (click)="pickOnly() && picker.open()" (keydown.enter)="pickOnly() && picker.open()" />
         <div matIconSuffix class="flex items-center pr-1">
           @if (clearable() && value() && !disabled()) {
             <button type="button" class="trk-date-clear" (click)="clear()" aria-label="Clear date">
@@ -69,6 +70,8 @@ export class TrkDateField implements FormValueControl<string> {
   readonly compact = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly required = input(false, { transform: booleanAttribute });
+  /** The date can only be chosen from the calendar, not typed or deleted. */
+  readonly pickOnly = input(false, { transform: booleanAttribute });
   readonly touch = output<void>();
 
   protected readonly dateValue = computed(() => dateKeyToDate(this.value()));

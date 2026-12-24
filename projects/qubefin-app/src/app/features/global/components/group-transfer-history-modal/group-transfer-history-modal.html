@@ -1,0 +1,172 @@
+<!-- Header -->
+<div class="relative overflow-hidden px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-linear-to-r from-emerald-50 via-white to-indigo-50 dark:from-emerald-500/10 dark:via-slate-900 dark:to-indigo-500/10">
+  <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-emerald-400/10 blur-2xl pointer-events-none"></div>
+  <div class="relative flex items-center justify-between gap-4">
+    <div class="flex items-center gap-4 min-w-0">
+      <div class="flex items-center justify-center w-12 h-12 rounded-2xl bg-linear-to-br from-primary-500 to-secondary-500 text-white shadow-lg shadow-emerald-500/20 shrink-0">
+        <svg lucideIcon="history" class="w-6 h-6"></svg>
+      </div>
+      <div class="min-w-0">
+        <h2 class="text-xl font-bold text-slate-800 dark:text-slate-100 leading-tight m-0">Transfer History</h2>
+        <p class="text-sm text-slate-500 font-medium mt-1 mb-0 flex flex-wrap items-center gap-1.5 min-w-0">
+          <span class="text-slate-700 dark:text-slate-200 font-semibold truncate">{{ group.name | uppercase }}</span>
+          <span class="text-slate-400">({{ group.code }})</span>
+          <span class="text-slate-300 dark:text-slate-600">&bull;</span>
+          <span class="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-300 font-semibold bg-indigo-50 dark:bg-indigo-500/15 px-2 py-0.5 rounded-md whitespace-nowrap">
+            <svg lucideIcon="building-2" class="w-3.5 h-3.5"></svg>{{ group.organizationUnitName }}
+          </span>
+        </p>
+      </div>
+    </div>
+    <button type="button" (click)="close()" aria-label="Close"
+      class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-full transition-colors cursor-pointer focus:outline-none">
+      <svg lucideIcon="x" class="w-5 h-5"></svg>
+    </button>
+  </div>
+</div>
+
+<mat-dialog-content class="p-5! w-[980px] max-w-full">
+  <div class="flex flex-col gap-4">
+    <!-- Summary cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-glass-light dark:bg-slate-800 p-3.5 rounded-xl border border-glass-light dark:border-slate-700 shadow-glass flex items-center gap-3 min-w-0">
+        <span class="w-9 h-9 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0"><svg lucideIcon="layers" class="w-4.5 h-4.5"></svg></span>
+        <div class="min-w-0">
+          <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Group</div>
+          <div class="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{{ group.code }}</div>
+        </div>
+      </div>
+      <div class="bg-glass-light dark:bg-slate-800 p-3.5 rounded-xl border border-glass-light dark:border-slate-700 shadow-glass flex items-center gap-3">
+        <span class="w-9 h-9 rounded-lg bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-300 flex items-center justify-center shrink-0"><svg lucideIcon="users" class="w-4.5 h-4.5"></svg></span>
+        <div>
+          <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Members</div>
+          <div class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ group.memberCount }}</div>
+        </div>
+      </div>
+      <div class="bg-glass-light dark:bg-slate-800 p-3.5 rounded-xl border border-glass-light dark:border-slate-700 shadow-glass flex items-center gap-3">
+        <span class="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0"><svg lucideIcon="calendar-days" class="w-4.5 h-4.5"></svg></span>
+        <div>
+          <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Formed On</div>
+          <div class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ (group.formationDate | date: 'dd MMM yyyy') ?? '—' }}</div>
+        </div>
+      </div>
+      <div class="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-500/10 flex items-center gap-3 min-w-0">
+        <span class="w-9 h-9 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
+          @if (current(); as c) { {{ initials(c.toCoName) }} } @else { <svg lucideIcon="user-check" class="w-4 h-4"></svg> }
+        </span>
+        <div class="min-w-0">
+          <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider">Currently with</div>
+          <div class="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{{ current()?.toCoName || (loading() ? '…' : 'Not recorded') }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transfers -->
+    <div class="bg-glass-light dark:bg-glass-dark rounded-xl border border-glass-light dark:border-slate-700 shadow-glass overflow-hidden flex flex-col">
+      <div class="px-5 py-3 border-b border-slate-200 dark:border-slate-600 bg-slate-50/80 dark:bg-slate-700/60 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 m-0">
+          <div class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div> Transfers
+        </h3>
+        <span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 rounded-full px-2.5 py-0.5">{{ rows().length }}</span>
+      </div>
+      <div class="p-0 overflow-auto max-h-[48vh] scroll-thin">
+        <table class="w-full text-sm text-left">
+          <thead class="sticky top-0 z-10 bg-[#eceef6] dark:bg-[#1f2a3d] border-b border-slate-200 dark:border-slate-600">
+            <tr>
+              <th class="px-4 py-3 w-12 text-center text-[11px] font-bold text-secondary-600 dark:text-slate-50 uppercase tracking-wider">#</th>
+              <th class="px-4 py-3 text-[11px] font-bold text-secondary-600 dark:text-slate-50 uppercase tracking-wider">Movement</th>
+              <th class="px-4 py-3 text-[11px] font-bold text-secondary-600 dark:text-slate-50 uppercase tracking-wider">Effective Period</th>
+              <th class="px-4 py-3 text-[11px] font-bold text-secondary-600 dark:text-slate-50 uppercase tracking-wider">Remarks</th>
+              <th class="px-4 py-3 text-[11px] font-bold text-secondary-600 dark:text-slate-50 uppercase tracking-wider">Transferred By</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-300/40 dark:divide-slate-500/20">
+            @if (loading() && !rows().length) {
+            @for (s of skeleton; track s) {
+            <tr>
+              <td class="px-4 py-3"><div class="h-3 w-4 mx-auto rounded bg-slate-200 dark:bg-slate-700 animate-pulse"></div></td>
+              <td class="px-4 py-3"><div class="h-3 w-64 rounded bg-slate-200 dark:bg-slate-700 animate-pulse"></div><div class="h-2.5 w-40 mt-2 rounded bg-slate-100 dark:bg-slate-800 animate-pulse"></div></td>
+              <td class="px-4 py-3"><div class="h-3 w-28 rounded bg-slate-200 dark:bg-slate-700 animate-pulse"></div></td>
+              <td class="px-4 py-3"><div class="h-3 w-24 rounded bg-slate-200 dark:bg-slate-700 animate-pulse"></div></td>
+              <td class="px-4 py-3"><div class="h-3 w-32 rounded bg-slate-200 dark:bg-slate-700 animate-pulse"></div></td>
+            </tr>
+            }
+            } @else {
+            @for (r of rows(); track r.id; let i = $index) {
+            <tr class="hover:bg-slate-50/40 dark:hover:bg-slate-400/10 transition-colors" [class]="r.effectedTo ? '' : 'bg-emerald-50/40 dark:bg-emerald-500/5'">
+              <td class="px-4 py-3 text-center text-slate-400 font-medium align-top">{{ i + 1 }}</td>
+              <td class="px-4 py-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="min-w-0">
+                    <div class="text-[13px] font-medium text-slate-600 dark:text-slate-300 truncate">{{ r.fromCoName || '—' }}</div>
+                    <div class="text-[11px] text-slate-400 truncate">{{ r.fromOrganizationUnitName || '—' }}</div>
+                  </div>
+                  <span class="w-6 h-6 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                    <svg lucideIcon="arrow-right" class="w-3.5 h-3.5"></svg>
+                  </span>
+                  <div class="min-w-0">
+                    <div class="text-[13px] font-semibold text-slate-800 dark:text-slate-100 truncate">{{ r.toCoName || '—' }}</div>
+                    <div class="text-[11px] text-primary-700 dark:text-primary-600 font-medium truncate">{{ r.toOrganizationUnitName || '—' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <div class="text-[13px] font-medium text-slate-700 dark:text-slate-200">
+                  {{ r.effectedFrom | date: 'dd MMM yyyy' }}
+                  <span class="text-slate-400">–</span>
+                  @if (r.effectedTo) { {{ r.effectedTo | date: 'dd MMM yyyy' }} }
+                  @else { <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Current</span> }
+                </div>
+                @if (days(r); as d) { <div class="text-[11px] text-slate-400 mt-0.5">{{ d }} day{{ d === 1 ? '' : 's' }}</div> }
+              </td>
+              <td class="px-4 py-3 text-[12px] text-slate-600 dark:text-slate-300 max-w-[180px] truncate" [matTooltip]="r.remarks ?? ''">{{ r.remarks || '—' }}</td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <div class="flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 text-[10px] font-bold flex items-center justify-center shrink-0">{{ initials(r.transferredByName) }}</span>
+                  <div>
+                    <div class="text-[12.5px] font-medium text-slate-700 dark:text-slate-200">{{ r.transferredByName || '—' }}</div>
+                    <div class="text-[11px] text-slate-400">{{ r.transferredOn | date: 'dd MMM yyyy, h:mm a' }}</div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            } @empty {
+            <tr>
+              <td colspan="5" class="px-5 py-10 text-center">
+                <div class="flex flex-col items-center gap-2">
+                  <span class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center">
+                    <svg [lucideIcon]="failed() ? 'triangle-alert' : 'history'" class="w-6 h-6"></svg>
+                  </span>
+                  <div class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ failed() ? "Couldn't load the history" : 'No transfers yet' }}</div>
+                  <div class="text-xs text-slate-500 dark:text-slate-400">{{ failed() ? 'Close this window and try again.' : 'This group has stayed with its current Credit Officer since it was formed.' }}</div>
+                </div>
+              </td>
+            </tr>
+            }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions class="justify-between! px-6 py-4 bg-white/60 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700">
+  <div class="flex items-center gap-6">
+    <div class="flex flex-col">
+      <span class="text-[11px] font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider">Total Transfers</span>
+      <span class="text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">{{ rows().length }}</span>
+    </div>
+    @if (current(); as c) {
+    <div class="hidden sm:flex flex-col border-l border-slate-200 dark:border-slate-600 pl-6">
+      <span class="text-[11px] font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider">With current CO since</span>
+      <span class="text-base font-semibold text-slate-800 dark:text-slate-100">{{ c.effectedFrom | date: 'dd MMM yyyy' }}</span>
+    </div>
+    }
+  </div>
+  <button type="button" (click)="close()"
+    class="cursor-pointer px-5 py-2.5 flex items-center gap-2 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-700 dark:text-slate-200 text-sm font-semibold rounded-lg shadow-sm transition-all">
+    <svg lucideIcon="x" class="w-4 h-4"></svg>
+    Close
+  </button>
+</mat-dialog-actions>
