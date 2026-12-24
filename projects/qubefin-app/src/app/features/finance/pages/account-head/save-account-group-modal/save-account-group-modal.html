@@ -1,0 +1,112 @@
+<div class="bg-white dark:bg-slate-900 rounded-2xl overflow-hidden">
+    <div class="flex items-start justify-between gap-3 px-6 py-5 border-b border-slate-200/80 dark:border-slate-700">
+        <div class="flex items-center gap-3.5">
+            <div
+                class="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                <svg lucideIcon="tag" class="w-5 h-5"></svg>
+            </div>
+            <div>
+                <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100 leading-tight">
+                    {{ isEditMode() ? 'Edit Account Group' : 'Add Account Group' }}
+                </h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    A group of ledgers under an account head.
+                </p>
+            </div>
+        </div>
+
+        <button type="button" (click)="close(false)"
+            class="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0">
+            <svg lucideIcon="x" class="w-4 h-4"></svg>
+        </button>
+    </div>
+
+    <div class="px-6 py-5 space-y-4">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Account head</mat-label>
+            <div class="w-12 flex justify-center" matPrefix>
+                <svg lucideIcon="layers" class="w-5 h-5 text-slate-500"></svg>
+            </div>
+            <mat-select placeholder="Select account head" [formField]="groupForm.accHeadId">
+                @for (item of heads; track item.id) {
+                <mat-option [value]="item.id">{{ item.name }}</mat-option>
+                }
+            </mat-select>
+            <mat-error class="cus-error">
+                {{ groupForm.accHeadId().errors()[0]?.message }}
+            </mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Code</mat-label>
+            <div class="w-12 flex justify-center" matPrefix>
+                <svg lucideIcon="hash" class="w-5 h-5 text-slate-500"></svg>
+            </div>
+            <input matInput autocomplete="off" placeholder="Enter group code" [formField]="groupForm.code">
+            <mat-error class="cus-error">
+                {{ groupForm.code().errors()[0]?.message }}
+            </mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Account group name</mat-label>
+            <div class="w-12 flex justify-center" matPrefix>
+                <svg lucideIcon="tag" class="w-5 h-5 text-slate-500"></svg>
+            </div>
+            <input matInput autocomplete="off" placeholder="Enter account group name" [formField]="groupForm.name">
+            <mat-error class="cus-error">
+                {{ groupForm.name().errors()[0]?.message }}
+            </mat-error>
+        </mat-form-field>
+
+        <div (click)="toggleSystemDefined()"
+            class="flex items-center justify-between gap-4 p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40 cursor-pointer select-none">
+            <div class="flex items-center gap-3">
+                <div
+                    class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                    <svg lucideIcon="lock" class="w-5 h-5"></svg>
+                </div>
+                <div>
+                    <div class="text-sm font-semibold text-slate-800 dark:text-slate-100">System defined</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">
+                        Mark this account group as a built-in system record
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" role="switch" [attr.aria-checked]="groupModel().isSystemDefined"
+                (click)="$event.stopPropagation(); toggleSystemDefined()"
+                class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer"
+                [class.bg-emerald-500]="groupModel().isSystemDefined"
+                [class.bg-slate-300]="!groupModel().isSystemDefined"
+                [class.dark:bg-slate-600]="!groupModel().isSystemDefined">
+                <span class="inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform"
+                    [class.translate-x-5]="groupModel().isSystemDefined"
+                    [class.translate-x-0.5]="!groupModel().isSystemDefined"></span>
+            </button>
+        </div>
+    </div>
+
+    <div
+        class="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-slate-200/80 dark:border-slate-700 bg-slate-50/40 dark:bg-slate-800/30">
+        <span class="text-xs text-slate-500 dark:text-slate-400">Fields marked * are required</span>
+
+        <div class="flex items-center gap-2.5">
+            <button type="button" (click)="close(false)"
+                class="cursor-pointer px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-1.5 transition">
+                <svg lucideIcon="x" class="w-4 h-4"></svg>
+                Cancel
+            </button>
+
+            <button type="button" (click)="onSubmit()" [disabled]="isSaving()"
+                class="cursor-pointer ripple-btn shadow shine-sweep rounded-lg px-5 py-2 flex items-center gap-1.5 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500 disabled:opacity-60">
+                @if (isSaving()) {
+                <svg lucideIcon="loader" class="w-4 h-4 animate-spin"></svg>
+                } @else {
+                <svg lucideIcon="check" class="w-4 h-4"></svg>
+                }
+                {{ isEditMode() ? 'Update Group' : 'Save Group' }}
+            </button>
+        </div>
+    </div>
+</div>

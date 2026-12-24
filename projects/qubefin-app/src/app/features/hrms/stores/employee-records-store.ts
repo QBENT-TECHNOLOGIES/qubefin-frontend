@@ -14,6 +14,7 @@ import {
   IEmployeeRecordStatusCounts,
   IEmployeeRecordTabConfig,
 } from '../models/employee-record';
+import { skipLoader } from '../../../interceptors/loader.interceptor';
 
 const EMPTY_COUNTS: IEmployeeRecordCounts = {
   leave: 0,
@@ -57,6 +58,7 @@ export class EmployeeRecordsStore {
   readonly recordsResource = httpResource<IEmployeeRecordSearchResponse>(() => ({
     url: `${this.basePath}/search`,
     method: 'POST',
+    context: skipLoader(),
     body: {
       recordType: this.activeTab(),
       searchEmployeeId: this.employeeId(),

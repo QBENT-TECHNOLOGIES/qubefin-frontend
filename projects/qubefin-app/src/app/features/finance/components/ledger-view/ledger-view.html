@@ -1,0 +1,193 @@
+@if (ledgerResource.isLoading()) {
+<div
+    class="glass rounded-xl shadow-glass dark:shadow p-8 text-center text-slate-400 flex flex-col items-center justify-center gap-3 min-h-[300px]">
+    <div class="w-10 h-10 border-4 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
+    <p class="text-sm font-medium tracking-wide text-slate-500 dark:text-slate-400">Loading ledger details...</p>
+</div>
+} @else if (ledger(); as data) {
+<div class="view-container">
+    <div class="flex-1">
+        <div class="unit-box">
+            <div class="unit-box-header">
+                <div class="box-group">
+                    <div>
+                        <svg lucideIcon="scroll-text" class="w-6 h-6 text-primary-700 dark:text-primary-400"></svg>
+                    </div>
+                    <div>
+                        <div class="box-title-group">
+                            <h1 class="box-title">
+                                {{ data.description }}
+                            </h1>
+                            @if (data.code) {
+                            <span class="title-badge">
+                                {{ data.code }}
+                            </span>
+                            }
+                            <div class="box-edit-btn" matTooltip="Edit Ledger" (click)="onEdit.emit(data.id)">
+                                <svg lucideIcon="pencil" class="w-4 h-4 text-secondary dark:text-white"></svg>
+                            </div>
+                        </div>
+                        <p class="box-subTitle text-xs!">Account Ledger Information</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row justify-self-start w-full gap-5 pt-0 p-4">
+                <div class="flex-1">
+                    <h4 class="box-content-heading">
+                        Basic Details
+                    </h4>
+                    <div class="green-line"></div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="gen-info md:col-span-2">
+                            <div class="gen-icon">
+                                <svg lucideIcon="file-text" class="w-5 h-5 text-primary-700"></svg>
+                            </div>
+                            <div>
+                                <label class="gen-label">Ledger Name</label>
+                                <p class="gen-title">
+                                    {{ data.description || '—' }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="gen-info">
+                            <div class="gen-icon">
+                                <svg lucideIcon="hash" class="w-5 h-5 text-primary-700"></svg>
+                            </div>
+                            <div>
+                                <label class="gen-label">Ledger Code</label>
+                                <p class="gen-title">
+                                    {{ data.code || '—' }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="gen-info">
+                            <div class="gen-icon">
+                                <svg lucideIcon="tag" class="w-5 h-5 text-primary-700"></svg>
+                            </div>
+                            <div>
+                                <label class="gen-label">Alias</label>
+                                <p class="gen-title">
+                                    {{ data.alias || '—' }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hidden md:block w-[1px] bg-slate-400/10"></div>
+
+                <div class="flex-1">
+                    <h4 class="box-content-heading">
+                        Group &amp; Opening Balance
+                    </h4>
+                    <div class="blue-line"></div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="gen-info md:col-span-2">
+                            <div class="gen-icon">
+                                <svg lucideIcon="layers" class="w-5 h-5 text-primary-700"></svg>
+                            </div>
+                            <div>
+                                <label class="gen-label">Account Group</label>
+                                <p class="gen-title">
+                                    {{ data.accGroupName || '—' }}
+                                    @if (data.accGroupCode) {
+                                    ({{ data.accGroupCode }})
+                                    }
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="gen-info">
+                            <div class="gen-icon">
+                                <svg lucideIcon="indian-rupee" class="w-5 h-5 text-primary-700"></svg>
+                            </div>
+                            <div>
+                                <label class="gen-label">Opening Balance</label>
+                                <p class="gen-title">
+                                    @if (data.openingBalance !== null && data.openingBalance !== undefined) {
+                                    {{ data.openingBalance | currency:'INR':'symbol':'1.2-2' }}
+                                    } @else {
+                                    Not Specified
+                                    }
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="gen-info">
+                            <div class="gen-icon">
+                                <svg lucideIcon="calendar-check" class="w-5 h-5 text-primary-700"></svg>
+                            </div>
+                            <div>
+                                <label class="gen-label">Opening Date</label>
+                                <p class="gen-title">
+                                    {{ data.openingDate ? (data.openingDate | date:'longDate') : 'Not Specified' }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="unit-box p-4 pb-6 mt-4">
+            <div class="flex flex-col gap-3">
+                <div>
+                    <h4 class="box-content-heading">
+                        Audit Information
+                    </h4>
+                    <div class="green-line"></div>
+                </div>
+                <div class="audit-grid">
+                    <div class="audit-small-box">
+                        <div class="audit-icon-box bg-primary-500/15 dark:bg-primary-300">
+                            <svg lucideIcon="user-check" class="w-4 h-4 text-primary-700"></svg>
+                        </div>
+                        <div>
+                            <p class="audit-label">Created By</p>
+                            <p class="audit-title">{{ data.createdByName || data.createdBy || '-' }}</p>
+                        </div>
+                    </div>
+                    <div class="audit-small-box">
+                        <div class="audit-icon-box bg-secondary-500/15 dark:bg-primary-300">
+                            <svg lucideIcon="calendar-plus" class="w-4 h-4 text-secondary-600"></svg>
+                        </div>
+                        <div>
+                            <p class="audit-label">Created On</p>
+                            <p class="audit-title">{{ data.createdOn ?
+                                (data.createdOn | date:'dd-MM-yyyy hh:mm a') : '-' }}</p>
+                        </div>
+                    </div>
+                    <div class="audit-small-box">
+                        <div class="audit-icon-box bg-accent-500/15 dark:bg-primary-300">
+                            <svg lucideIcon="user-cog" class="w-4 h-4 text-secondary-600"></svg>
+                        </div>
+                        <div>
+                            <p class="audit-label">Last Modified By</p>
+                            <p class="audit-title">{{ data.lastModifiedByName || data.lastModifiedBy || '-' }}</p>
+                        </div>
+                    </div>
+                    <div class="audit-small-box">
+                        <div class="audit-icon-box bg-primary-500/15 dark:bg-primary-300">
+                            <svg lucideIcon="calendar-clock" class="w-4 h-4 text-primary-700"></svg>
+                        </div>
+                        <div>
+                            <p class="audit-label">Last Modified On</p>
+                            <p class="audit-title">{{ data.lastModifiedOn ?
+                                (data.lastModifiedOn | date:'dd-MM-yyyy hh:mm a') : '-' }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+} @else {
+<div
+    class="glass rounded-xl shadow-glass dark:shadow p-8 text-center text-slate-400 flex flex-col items-center justify-center gap-2 min-h-[240px]">
+    <svg lucideIcon="file-text" class="w-8 h-8 text-slate-300"></svg>
+    <p class="text-sm font-medium tracking-wide text-slate-500 dark:text-slate-400">Account Ledger not found.</p>
+</div>
+}

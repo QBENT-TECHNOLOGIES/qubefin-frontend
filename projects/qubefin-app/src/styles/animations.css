@@ -26,3 +26,13 @@
   }
 
 }
+
+/* The global loader stays invisible for short requests, so fast calls do not flash the screen. */
+@keyframes loader-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.loader-overlay {
+  animation: loader-in 150ms linear 300ms both;
+}
