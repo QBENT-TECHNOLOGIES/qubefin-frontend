@@ -93,7 +93,7 @@
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <qfin-trk-date-field label="Effective from" icon="calendar-clock" [(value)]="effectedFrom" />
+                    <qfin-trk-date-field label="Effective from" icon="calendar-clock" pickOnly [(value)]="effectedFrom" />
                     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
                         <mat-label>Remarks (optional)</mat-label>
                         <div class="w-10 flex justify-center" matPrefix><svg lucideIcon="message-square" class="w-4 h-4"></svg></div>
@@ -135,6 +135,14 @@
                         <svg [lucideIcon]="allVisibleSelected() ? 'eraser' : 'list-checks'" class="w-4 h-4"></svg>
                     </button>
                 </div>
+
+                @if (hiddenSelectedCount(); as hidden) {
+                <div role="status" class="mx-3 mb-2 flex items-center gap-2 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+                    <svg lucideIcon="triangle-alert" class="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400"></svg>
+                    <span class="flex-1">{{ hidden }} selected group{{ hidden === 1 ? ' is' : 's are' }} hidden by your search and will still be transferred.</span>
+                    <button type="button" (click)="groupQuery.set('')" class="cursor-pointer shrink-0 font-semibold underline">Show all</button>
+                </div>
+                }
 
                 <div class="overflow-auto scroll-thin max-h-[420px]">
                     <table mat-table [dataSource]="visibleGroups()" class="w-full table min-w-[900px] [&_th]:whitespace-nowrap [&_td]:whitespace-nowrap [&_th]:bg-[#eceef6]! dark:[&_th]:bg-[#1f2a3d]!"

@@ -160,6 +160,11 @@ export class GroupTransfer {
     this.groups().filter((g) => this.selectedIds().has(g.id)),
   );
   readonly selectedCount = computed(() => this.selectedGroups().length);
+  /** Selected groups the search is hiding; they still move with the transfer. */
+  readonly hiddenSelectedCount = computed(() => {
+    const visible = new Set(this.visibleGroups().map((g) => g.id));
+    return this.selectedGroups().filter((g) => !visible.has(g.id)).length;
+  });
   readonly selectedMembers = computed(() =>
     this.selectedGroups().reduce((s, g) => s + g.memberCount, 0),
   );
