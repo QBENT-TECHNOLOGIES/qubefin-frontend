@@ -752,7 +752,7 @@ function taskPoints(d: MockDb, q: URLSearchParams): JobTaskPoint[] {
           jobId: j.id, jobCode: j.jobCode, jobTitle: j.jobTitle, jobStatus: j.status, jobStartDate: j.startDate ?? dayOf(j.createdOn), jobEndDate: j.endDate, assigneeId: j.assigneeId, assigneeName: j.assigneeName,
           taskId: t.id, taskNo: t.taskNo, taskTitle: t.taskTitle, taskType: t.taskType, priority: t.priority, status: t.status, targetKind: t.target.kind, originRefId: t.target.originRefId,
           organizationUnitId: t.target.organizationUnitId, targetLocation: t.target.targetLocation,
-          locationMismatch: t.verification?.locationMatched === false,
+          locationMismatch: t.verification?.isLocationMatched === false,
         }) satisfies JobTaskPoint),
     );
 }

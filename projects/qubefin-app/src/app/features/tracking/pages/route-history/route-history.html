@@ -1,35 +1,73 @@
 <div class="page-container trk-form">
-    <div class="header-group flex-wrap gap-3">
-        <div class="flex items-center gap-2 flex-wrap">
-            <div class="w-60"><mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
-                <mat-label>Employee</mat-label>
-                <mat-select [value]="employeeId()" (valueChange)="setEmployee($event)" placeholder="Select employee">
-                    @for (g of lookup.officersByRole(); track g.role) {
-                    <mat-optgroup [label]="roleLabel(g.role) + 's'">
-                        @for (o of g.officers; track o.id) { <mat-option [value]="o.id">{{ o.name }} · {{ o.unitName }}</mat-option> }
-                    </mat-optgroup>
-                    }
-                </mat-select>
-            </mat-form-field></div>
-            <div class="trk-day-switch glass">
-                <button type="button" (click)="shiftDay(-1)" aria-label="Previous day"><svg lucideIcon="chevron-left" class="w-4 h-4"></svg></button>
-                <qfin-trk-date-field compact ariaLabel="Day" [maxDate]="today()" [value]="date()" (valueChange)="$event && setDate($event)" />
-                <button type="button" (click)="shiftDay(1)" [disabled]="isToday()" aria-label="Next day"><svg lucideIcon="chevron-right" class="w-4 h-4"></svg></button>
-            </div>
-            @if (!isToday()) { <button type="button" class="trk-link-btn" (click)="goToday()">Today</button> }
+    <div class="header-group">
+        <div class="flex items-center gap-2 flex-wrap text-xs text-slate-500">
+            @if (officer(); as o) {
+            <svg lucideIcon="user" class="w-4 h-4"></svg>
+            <span>{{ o.name }} · {{ roleLabel(o.role) }} · {{ o.unitName }}</span>
+            <a class="trk-link" [routerLink]="['/secure/tracking/monitoring']" [queryParams]="{ employee: o.id }">{{ o.name.split(' ')[0] }}'s jobs →</a>
+            } @else {
+            <svg lucideIcon="info" class="w-4 h-4"></svg>
+            One employee's route, stops and distance travelled for a day.
+            }
             @if (data()?.isLive) {
             <span class="trk-chip trk-chip-sm bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Live · refresh every {{ pollSeconds }}s
             </span>
             }
         </div>
-        @if (officer(); as o) {
-        <div class="text-xs text-slate-500 flex items-center gap-3">
-            <span>{{ roleLabel(o.role) }} · {{ o.unitName }}</span>
-            <a class="trk-link" [routerLink]="['/secure/tracking/monitoring']" [queryParams]="{ employee: o.id }">{{ o.name.split(' ')[0] }}'s jobs →</a>
+        <div class="headerBtn-area">
+            <button type="button" (click)="showFilters.set(!showFilters())" class="filter-btn glass-input lift shine-sweep">
+                <svg lucideIcon="funnel" class="w-4 h-4"></svg> Filter
+            </button>
         </div>
-        }
     </div>
+
+    @if (showFilters()) {
+    <div class="mainCard-area glass w-full mb-4">
+        <div class="filter-area trk-filters">
+            <div class="filter-container flex-wrap!">
+                @if (lookup.branches().length > 1) {
+                <div class="w-[220px]"><mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                    <mat-label>Branch</mat-label>
+                    <mat-select [value]="branchId()" (valueChange)="setBranch($event)" (openedChange)="!$event && branchQuery.set('')" panelWidth="280px">
+                        <qfin-trk-select-search placeholder="Search branch or code" [(query)]="branchQuery" [noMatch]="!branchOptions().length" />
+                        <mat-option [value]="null">All branches</mat-option>
+                        @for (b of branchOptions(); track b.id) { <mat-option [value]="b.id">{{ b.name }}</mat-option> }
+                    </mat-select>
+                </mat-form-field></div>
+                }
+                <div class="w-[280px]"><mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                    <mat-label>Employee</mat-label>
+                    <mat-select [value]="employeeId()" (valueChange)="setEmployee($event)" (openedChange)="!$event && employeeQuery.set('')"
+                        placeholder="Search or select" panelWidth="340px">
+                        <mat-select-trigger>{{ officer()?.name }}</mat-select-trigger>
+                        <qfin-trk-select-search placeholder="Search name, code, branch or role" [(query)]="employeeQuery" [noMatch]="!employeeGroups().length" />
+                        @for (g of employeeGroups(); track g.role) {
+                        <mat-optgroup [label]="roleLabel(g.role) + 's (' + g.officers.length + ')'">
+                            @for (o of g.officers; track o.id) {
+                            <mat-option [value]="o.id">
+                                <span class="block leading-tight">{{ o.name }}</span>
+                                <span class="block leading-tight text-[11px] text-slate-400">{{ o.employeeCode }} · {{ o.unitName }}</span>
+                            </mat-option>
+                            }
+                        </mat-optgroup>
+                        }
+                    </mat-select>
+                </mat-form-field></div>
+                <div class="flex items-center gap-1">
+                    <button type="button" class="trk-icon-btn" (click)="shiftDay(-1)" aria-label="Previous day"><svg lucideIcon="chevron-left" class="w-4 h-4"></svg></button>
+                    <div class="w-[170px]">
+                        <qfin-trk-date-field label="Date" pickOnly [maxDate]="today()" [value]="date()" (valueChange)="$event && setDate($event)" />
+                    </div>
+                    <button type="button" class="trk-icon-btn" (click)="shiftDay(1)" [disabled]="isToday()" aria-label="Next day"><svg lucideIcon="chevron-right" class="w-4 h-4"></svg></button>
+                </div>
+                <div class="flex items-center">
+                    <button type="button" class="trk-link-btn" (click)="resetFilters()">Reset</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    }
 
     @if (!employeeId()) {
     <div class="glass rounded-2xl p-10 text-center text-sm text-slate-500 flex flex-col items-center gap-2">
@@ -123,7 +161,7 @@
 
     <div class="grid grid-cols-1 xl:grid-cols-[380px_1fr] gap-4 items-start">
         <!-- Stops / task points -->
-        <div class="glass rounded-2xl flex flex-col xl:h-[calc(100vh-330px)] min-h-[360px] overflow-hidden">
+        <div class="glass rounded-2xl flex flex-col xl:h-[calc(100vh-420px)] min-h-[360px] overflow-hidden">
             <div class="p-3 border-b border-slate-200/70 dark:border-slate-700/50 flex flex-col gap-2">
                 <div class="trk-tabs self-start">
                     <button type="button" [class.is-active]="panel() === 'stops'" (click)="panel.set('stops')">Stops <b>{{ data()?.stops?.length ?? 0 }}</b></button>
@@ -185,7 +223,7 @@
 
         <!-- Map + playback -->
         <div class="flex flex-col gap-3 min-w-0">
-            <div class="relative trk-map-frame glass xl:h-[calc(100vh-400px)] min-h-[420px] h-[460px]">
+            <div class="relative trk-map-frame glass xl:h-[calc(100vh-490px)] min-h-[420px] h-[460px]">
                 @if (maps.status() === 'ready') {
                 <google-map width="100%" height="100%" [mapId]="maps.mapId" [center]="center()" [zoom]="zoom()" [options]="mapOptions">
                     @if (branchMarker(); as b) { <map-advanced-marker [position]="b.position" [title]="b.title" [content]="b.content" [zIndex]="50" /> }

@@ -155,10 +155,9 @@ export class ViewCompletedTaskModal {
   }
 
   readonly visitLocation = computed<GeoPoint | null>(() => {
-    const v = this.data.task?.verification as any;
+    const v = this.data.task?.verification;
     return (
       v?.completedLocation ??
-      v?.completionLocation ??
       this.ews()?.targetLocation ??
       this.data.task?.target?.targetLocation ??
       null

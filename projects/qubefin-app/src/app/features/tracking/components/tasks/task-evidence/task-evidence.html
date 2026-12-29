@@ -5,7 +5,7 @@
         <p class="trk-stat-label">Arrival distance</p>
         <p class="trk-stat-value w-fit" [class.text-emerald-600]="arrivalOk() === true" [class.text-rose-600]="arrivalOk() === false"
             [matTooltip]="arrivalTip()" [matTooltipDisabled]="!arrivalTip()">
-            {{ formatDistance(v?.arrivalDistanceMeters) }}
+            {{ formatDistance(v?.arriveDistanceMeters) }}
         </p>
         <p class="text-[11px] text-slate-400">GPS fix when the app recorded arrival</p>
     </div>
@@ -13,7 +13,7 @@
         <p class="trk-stat-label">Completion photo distance</p>
         <p class="trk-stat-value w-fit" [class.text-emerald-600]="verdict()?.ok" [class.text-rose-600]="verdict() && !verdict()!.ok"
             [matTooltip]="photoTip()" [matTooltipDisabled]="!photoTip()">
-            {{ formatDistance(v?.completionDistanceMeters) }}
+            {{ formatDistance(v?.completedDistanceMeter) }}
         </p>
         @if (verdict(); as vd) {
         <p class="text-[11px] flex items-center gap-1" [class.text-emerald-600]="vd.ok" [class.text-rose-600]="!vd.ok">
@@ -46,7 +46,6 @@
             <span class="truncate">{{ t.target.targetName }} · not geo-tagged (no location check)</span>
             }
         </div>
-        <div class="flex gap-2"><span class="w-28 text-slate-400">Photo taken</span><span>{{ v?.photoTakenAt ? (v!.photoTakenAt | date: 'dd MMM, hh:mm:ss a') : '–' }}</span></div>
         <div class="flex gap-2"><span class="w-28 text-slate-400">Arrived</span><span>{{ t.arrivedOn ? (t.arrivedOn | date: 'dd MMM, hh:mm a') : '–' }}</span></div>
         <div class="flex gap-2"><span class="w-28 text-slate-400">Completed</span>
             <span>{{ t.taskCompletedOn ? (t.taskCompletedOn | date: 'dd MMM, hh:mm a') + (t.completedByName ? ' · ' + t.completedByName : '') : '–' }}</span>
@@ -54,7 +53,7 @@
         @if (t.remarks) {
         <div class="flex gap-2"><span class="w-28 text-slate-400 shrink-0">Remarks</span><span class="italic">“{{ t.remarks }}”</span></div>
         }
-        @if (showMapLink() && v && (v.arrivalLocation || v.completionLocation)) {
+        @if (showMapLink() && v && (v.arriveLocation || v.completedLocation)) {
         <a class="trk-link inline-flex items-center gap-1 mt-1 w-fit" [routerLink]="['/secure/tracking/monitoring']"
             [queryParams]="{ job: t.jobId, task: t.id }" matTooltip="Target, arrival fix and photo fix on the map">
             <svg lucideIcon="map" class="w-3.5 h-3.5"></svg> View on map

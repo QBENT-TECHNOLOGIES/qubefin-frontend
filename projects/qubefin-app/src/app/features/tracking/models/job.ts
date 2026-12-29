@@ -68,14 +68,13 @@ export interface TaskTarget {
 }
 
 export interface TaskVerification {
-  arrivalLocation: GeoPoint | null;
-  arrivalDistanceMeters: number | null;
-  completionLocation: GeoPoint | null;
-  completionDistanceMeters: number | null;
+  arriveLocation: GeoPoint | null;
+  arriveDistanceMeters: number | null;
+  completedLocation: GeoPoint | null;
+  completedDistanceMeter: number | null;
   /** True when the completion photo was taken within `matchRadiusMeters` of the target; null when the task has no location. */
-  locationMatched: boolean | null;
+  isLocationMatched: boolean | null;
   photoUrl: string | null;
-  photoTakenAt: string | null;
 }
 
 /** Outcome recorded on an OD follow-up visit. */

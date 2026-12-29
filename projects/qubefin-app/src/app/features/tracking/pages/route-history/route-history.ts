@@ -8,6 +8,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { EmployeeRoute, RoadPathPoint, RouteStop, RouteTaskPoint } from '../../models/live-position';
+import { FieldOfficer, unitIdsOf } from '../../models/field-officer';
 import { GeoPoint } from '../../models/geo';
 import { RoadsService, pathKm } from '../../services/roads.service';
 import { MAX_ROUTE_STOPS, PlannedRoute, RoutingService, TRAVEL_MODE_LABEL, formatDuration } from '../../services/routing.service';
@@ -17,6 +18,7 @@ import { gpsServiceError } from '../../services/gps-history.service';
 import { TrackingLookupStore } from '../../stores/tracking-lookup-store';
 import { TrackingSettingsStore } from '../../stores/tracking-settings-store';
 import { DEFAULT_CENTER, centroid, distanceMeters, formatDistance, toDateKey } from '../../utils/geo-utils';
+import { ROLE_RANK } from '../../utils/job-rules';
 import { MarkerContentCache } from '../../utils/marker-content';
 import { TRACKING_POLL_MS, pollWhileVisible } from '../../utils/poll';
 import { POOR_GPS_SHARE, droppedShare } from '../../utils/gps-clean';
@@ -26,8 +28,17 @@ import { roleLabel, STOP_KIND, TASK_TYPE, TASK_TYPE_CODE } from '../../utils/tra
 import { MapStatus } from '../../components/shared/map-status/map-status';
 import { TrackingChip } from '../../components/shared/tracking-chip/tracking-chip';
 import { TrkDateField } from '../../components/shared/date-field/trk-date-field';
+import { TrkSelectSearch, matchesWords } from '../../components/shared/select-search/trk-select-search';
 
 type StopFilter = 'all' | 'Designated' | 'Undesignated';
+
+/**
+ * Who the Branch filter lists: field roles by the branches they work in (an AM / DM shows under each of theirs);
+ * other roles (head office, who may have every branch) only under the unit they are posted in.
+ */
+function worksAt(o: FieldOfficer, branchId: string): boolean {
+  return ROLE_RANK[o.role] > 0 ? unitIdsOf(o).includes(branchId) : o.organizationUnitId === branchId;
+}
 
 /**
  * Day-wise route of one employee: live while the day is running, playback afterwards.
@@ -35,7 +46,7 @@ type StopFilter = 'all' | 'Designated' | 'Undesignated';
  */
 @Component({
   selector: 'qfin-route-history',
-  imports: [DatePipe, DecimalPipe, RouterLink, MatFormFieldModule, MatSelectModule, MatTooltipModule, LucideDynamicIcon, GoogleMap, MapAdvancedMarker, MapCircle, MapPolyline, MapStatus, TrackingChip, TrkDateField],
+  imports: [DatePipe, DecimalPipe, RouterLink, MatFormFieldModule, MatSelectModule, MatTooltipModule, LucideDynamicIcon, GoogleMap, MapAdvancedMarker, MapCircle, MapPolyline, MapStatus, TrackingChip, TrkDateField, TrkSelectSearch],
   templateUrl: './route-history.html',
 })
 export class RouteHistory {
@@ -67,6 +78,29 @@ export class RouteHistory {
   readonly selectedStop = signal<number | null>(null);
 
   readonly officer = computed(() => (this.employeeId() ? this.lookup.officerById().get(this.employeeId()!) : undefined));
+  // --- Finding the employee: optional branch filter, then search inside the list ------------------
+  readonly showFilters = signal(true);
+  readonly branchId = signal<string | null>(null);
+  readonly branchQuery = signal('');
+  readonly employeeQuery = signal('');
+  readonly branchOptions = computed(() => this.lookup.branches().filter((b) => matchesWords(this.branchQuery(), b.name, b.code)));
+  /** Role groups narrowed to the chosen branch and the search words; empty groups are dropped. */
+  readonly employeeGroups = computed(() => {
+    const branch = this.branchId();
+    const query = this.employeeQuery();
+    return this.lookup
+      .officersByRole()
+      .map((g) => ({
+        role: g.role,
+        officers: g.officers.filter(
+          (o) =>
+            (!branch || worksAt(o, branch)) &&
+            matchesWords(query, o.name, o.employeeCode, o.unitName, roleLabel(o.role)),
+        ),
+      }))
+      .filter((g) => g.officers.length);
+  });
+
   readonly homeRadius = computed(() => this.settingsStore.settings()?.homeRadiusMeters ?? 50);
 
   /**
@@ -319,6 +353,13 @@ export class RouteHistory {
     this.syncUrl();
   }
 
+  /** Narrows the employee list; an employee outside the chosen branch is deselected. */
+  setBranch(id: string | null) {
+    this.branchId.set(id);
+    const o = this.officer();
+    if (id && o && !worksAt(o, id)) this.setEmployee(null);
+  }
+
   setDate(date: string) {
     if (!date) return;
     this.date.set(date);
@@ -332,8 +373,12 @@ export class RouteHistory {
     if (key <= toDateKey()) this.setDate(key);
   }
 
-  goToday() {
-    this.setDate(toDateKey());
+  /** Back to the opening state: all branches, no employee, today. */
+  resetFilters() {
+    this.branchId.set(null);
+    this.employeeId.set(null);
+    this.date.set(toDateKey());
+    this.syncUrl();
   }
 
   today() {

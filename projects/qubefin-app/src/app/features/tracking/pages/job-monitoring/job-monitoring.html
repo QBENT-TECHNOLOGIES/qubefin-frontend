@@ -207,7 +207,7 @@
                                     @if (!t.target.targetLocation) {
                                     <svg lucideIcon="map-pin-off" class="w-4 h-4 text-slate-400" matTooltip="Not geo-tagged: no location, not on the map"></svg>
                                     }
-                                    @if (t.verification?.locationMatched === false) {
+                                    @if (t.verification?.isLocationMatched === false) {
                                     <svg lucideIcon="crosshair" class="w-4 h-4 text-rose-600" matTooltip="Photo outside the match radius"></svg>
                                     }
                                     <qfin-trk-chip [tone]="JOB_TASK_STATUS[t.status]" [small]="true" [showIcon]="false" />
