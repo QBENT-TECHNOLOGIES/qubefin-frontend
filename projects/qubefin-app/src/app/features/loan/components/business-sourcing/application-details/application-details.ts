@@ -33,6 +33,7 @@ export class ApplicationDetails {
   // Set when opened from the Loan Applications list: the wizard then shows that application, read-only.
   readonly application = input<ILoanApplicationRow | null>(null);
   readonly readOnly = computed(() => !!this.application());
+  readonly canSubmit = computed(() => this.application()?.awaitingMe ?? true);
 
   private readonly detailResource = rxResource({
     params: () => this.application() ?? undefined,
@@ -83,6 +84,10 @@ export class ApplicationDetails {
   }
 
   protected submit() {
+    if (this.application()) {
+      this.alertService.warning('Warning', 'Submitting a pending application is not connected to the server yet.');
+      return;
+    }
     const m = this.member();
     const r = this.requirement();
     const e = this.extras();
@@ -101,6 +106,7 @@ export class ApplicationDetails {
         amount: r.loanAmount,
         appliedOn: new Date().toISOString(),
         status: 'Submitted',
+        awaitingMe: false,
         stage: 1,
         stageLabel: 'Submit',
         note: 'Awaiting approval',

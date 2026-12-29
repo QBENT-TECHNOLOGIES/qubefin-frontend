@@ -1,13 +1,19 @@
 import { DatePipe, NgClass } from '@angular/common';
+import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
-import { Router } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
+import { ApiPaths } from 'qubefin-core';
+import { TrkSelectSearch, matchesWords } from '../../../tracking/components/shared/select-search/trk-select-search';
+import { BranchOption } from '../../../tracking/stores/geo-tag-store';
 import { ApplicationDetails } from '../../components/business-sourcing/application-details/application-details';
-import { ApplicationStatus, ILoanApplicationRow } from '../../models/loan-lead';
-import { LoanLeadService } from '../../services/loan-lead-service';
+import { ApplicationStatus, ApplicationTab, ILoanApplicationRow } from '../../models/loan-lead';
+import { LoanApplicationService } from '../../services/loanApplication.service';
 import { initials, toneOf } from '../../utils/business-sourcing-utils';
 import { inr } from '../../utils/loan-lead-utils';
 
@@ -20,70 +26,105 @@ const STATUS_CSS: Record<ApplicationStatus, { css: string; dot: string }> = {
   Cancelled: { css: 'bg-slate-500/10 text-slate-500', dot: 'bg-slate-400' },
 };
 
-type Tab = 'All' | ApplicationStatus;
+const shortAmount = (value: number) =>
+  value >= 1e7 ? `${+(value / 1e7).toFixed(2)} Cr` : value >= 1e5 ? `${+(value / 1e5).toFixed(2)} L` : inr(value);
 
-// Loan Applications: every application with its stage, in the same layout as the Business Sourcing member list.
-// A row opens the 7-step Application details (read-only). MOCK: LoanLeadService (applications submitted from the
-// Application details step in this session come first).
 @Component({
   selector: 'qfin-loan-applications',
-  imports: [NgClass, DatePipe, MatTableModule, MatPaginatorModule, LucideDynamicIcon, ApplicationDetails],
+  imports: [
+    NgClass,
+    DatePipe,
+    MatTableModule,
+    MatPaginatorModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    LucideDynamicIcon,
+    TrkSelectSearch,
+    ApplicationDetails,
+  ],
   templateUrl: './loan-applications.html',
 })
 export class LoanApplicationsPage {
-  private readonly service = inject(LoanLeadService);
-  private readonly router = inject(Router);
+  private readonly service = inject(LoanApplicationService);
 
   readonly inr = inr;
   readonly initials = initials;
   readonly toneOf = toneOf;
   readonly statusCss = STATUS_CSS;
   readonly columns = ['sl', 'applicant', 'coApplicant', 'group', 'amount', 'appliedOn', 'stage', 'status', 'action'];
-  readonly tabs: { key: Tab; label: string; icon: string }[] = [
-    { key: 'All', label: 'All', icon: 'users' },
-    { key: 'Draft', label: 'Draft', icon: 'pencil' },
+  readonly tabs: { key: ApplicationTab; label: string; icon: string }[] = [
+    { key: 'Pending', label: 'Pending', icon: 'clock' },
     { key: 'Submitted', label: 'Submitted', icon: 'send' },
-    { key: 'Approved', label: 'Approved', icon: 'shield-check' },
     { key: 'Disbursed', label: 'Disbursed', icon: 'hand-coins' },
     { key: 'Rejected', label: 'Rejected', icon: 'circle-x' },
-    { key: 'Cancelled', label: 'Cancelled', icon: 'x' },
   ];
 
-  private readonly resource = rxResource({ stream: () => this.service.getApplications() });
-  readonly loading = computed(() => this.resource.isLoading());
-  readonly tab = signal<Tab>('All');
+  readonly tab = signal<ApplicationTab>('Pending');
   readonly search = signal('');
+  readonly branchId = signal<string | null>(null);
+  readonly branchQuery = signal('');
   readonly pageIndex = signal(0);
   readonly pageSize = signal(10);
   // The application open in the details view.
   readonly selected = signal<ILoanApplicationRow | null>(null);
+  private searchTimer?: ReturnType<typeof setTimeout>;
 
-  readonly all = computed(() => this.resource.value() ?? []);
-  readonly filtered = computed(() => {
-    const s = this.search().trim().toLowerCase();
-    return this.all().filter(
-      (a) =>
-        (this.tab() === 'All' || a.status === this.tab()) &&
-        (!s || a.applicationNo.toLowerCase().includes(s) || a.memberName.toLowerCase().includes(s) || a.groupName.toLowerCase().includes(s)),
-    );
+  private readonly listResource = rxResource({
+    params: () => ({
+      status: this.tab(),
+      organizationUnitId: this.branchId(),
+      searchText: this.search().trim(),
+      sortOn: 'applicationDate',
+      sortDirection: 'desc',
+      pageIndex: this.pageIndex(),
+      pageSize: this.pageSize(),
+    }),
+    stream: ({ params }) => this.service.search(params),
   });
-  readonly paged = computed(() => this.filtered().slice(this.pageIndex() * this.pageSize(), (this.pageIndex() + 1) * this.pageSize()));
+  private readonly list = computed(() => (this.listResource.hasValue() ? this.listResource.value() : undefined));
+  readonly rows = computed(() => this.list()?.rows ?? []);
+  readonly totalRecords = computed(() => this.list()?.totalRecords ?? 0);
+  readonly loading = computed(() => this.listResource.isLoading());
+  readonly failed = computed(() => !!this.listResource.error());
 
-  readonly approvedCount = computed(() => this.count('Approved') + this.count('Disbursed'));
-  readonly pendingCount = computed(() => this.count('Draft') + this.count('Submitted'));
-  readonly percent = computed(() => (this.all().length ? Math.round((this.approvedCount() / this.all().length) * 100) : 0));
+  private readonly summaryResource = rxResource({
+    params: () => ({ organizationUnitId: this.branchId() }),
+    stream: ({ params }) => this.service.getSummary(params.organizationUnitId),
+  });
+  readonly summary = computed(() => (this.summaryResource.hasValue() ? this.summaryResource.value() : undefined));
+  readonly amount = computed(() => shortAmount(this.summary()?.totalAmount ?? 0));
 
-  protected count(tab: Tab) {
-    return tab === 'All' ? this.all().length : this.all().filter((a) => a.status === tab).length;
+  private readonly branchesResource = httpResource<BranchOption[]>(() => `${ApiPaths.TRACKING}/user-wise-branches`);
+  readonly branches = computed(() => (this.branchesResource.hasValue() ? (this.branchesResource.value() ?? []) : []));
+  readonly branchesLoading = computed(() => this.branchesResource.isLoading());
+  readonly branchOptions = computed(() => this.branches().filter((b) => matchesWords(this.branchQuery(), b.name, b.code)));
+
+  protected count(tab: ApplicationTab) {
+    const s = this.summary();
+    const counts = { Pending: s?.pendingCount, Submitted: s?.submittedCount, Disbursed: s?.disbursedCount, Rejected: s?.rejectedCount };
+    return counts[tab] ?? 0;
   }
 
-  protected setTab(tab: Tab) {
+  protected stages(count: number | undefined) {
+    return Array.from({ length: count ?? 0 }, (_, i) => i + 1);
+  }
+
+  protected setTab(tab: ApplicationTab) {
     this.tab.set(tab);
     this.pageIndex.set(0);
   }
 
   protected setSearch(text: string) {
-    this.search.set(text);
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => {
+      this.search.set(text);
+      this.pageIndex.set(0);
+    }, 400);
+  }
+
+  protected setBranch(id: string | null) {
+    this.branchId.set(id);
     this.pageIndex.set(0);
   }
 
@@ -94,9 +135,5 @@ export class LoanApplicationsPage {
 
   protected statusOf(a: ILoanApplicationRow) {
     return STATUS_CSS[a.status];
-  }
-
-  protected close() {
-    this.router.navigate(['/secure/loan/business-sourcing']);
   }
 }

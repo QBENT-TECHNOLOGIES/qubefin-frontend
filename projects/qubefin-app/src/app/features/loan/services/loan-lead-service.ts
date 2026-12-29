@@ -4,7 +4,6 @@ import { ApiPaths } from 'qubefin-core';
 import { delay, map, Observable, of } from 'rxjs';
 import {
   MOCK_APPLICATION_EXTRAS,
-  MOCK_APPLICATIONS,
   MOCK_LENDER_TYPES,
   MOCK_OCCUPATIONS,
 } from '../mocks/loan-lead-mock';
@@ -40,7 +39,6 @@ export class LoanLeadService {
   private readonly requirements = new Map<string, ILoanRequirement>();
   private readonly incomeExpenses = new Map<string, IIncomeExpense>();
   private applicationSeq = 1251;
-  private readonly submitted: ILoanApplicationRow[] = [];
 
   // The Loan service: loan types (the categories), products, the parameters of a product, purposes and sub-purposes.
   getCategories(): Observable<ILoanCategory[]> {
@@ -168,7 +166,6 @@ export class LoanLeadService {
   }
 
   submitApplication(row: ILoanApplicationRow): Observable<ILoanApplicationRow> {
-    this.submitted.unshift(row);
     return of(row).pipe(delay(LATENCY * 2));
   }
 
@@ -207,10 +204,6 @@ export class LoanLeadService {
       extras: { ...MOCK_APPLICATION_EXTRAS, coApplicant: { ...MOCK_APPLICATION_EXTRAS.coApplicant, name: row.coApplicant } },
     };
     return of(detail).pipe(delay(LATENCY));
-  }
-
-  getApplications(): Observable<ILoanApplicationRow[]> {
-    return of([...this.submitted, ...MOCK_APPLICATIONS]).pipe(delay(LATENCY));
   }
 }
 

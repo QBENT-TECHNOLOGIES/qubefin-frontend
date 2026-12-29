@@ -174,12 +174,55 @@ export interface ILoanApplicationRow {
   coApplicant: string;
   groupName: string;
   groupCode: string;
+  branchName?: string;
+  awaitingMe: boolean;
   amount: number;
   appliedOn: string;
   status: ApplicationStatus;
-  stage: number; // 1..6
+  stage: number; // 0 = not submitted
+  stageCount?: number;
   stageLabel: string;
   note: string;
+}
+
+export type ApplicationTab = 'Pending' | 'Submitted' | 'Disbursed' | 'Rejected';
+
+export interface ILoanApplicationSearch {
+  status: ApplicationTab;
+  organizationUnitId: string | null;
+  searchText: string;
+  sortOn: string;
+  sortDirection: string;
+  pageIndex: number;
+  pageSize: number;
+}
+
+export interface ILoanApplicationItem {
+  applicationNo: string;
+  applicationDate: string;
+  memberName: string;
+  coApplicantName: string | null;
+  branchName: string | null;
+  groupName: string | null;
+  groupCode: string | null;
+  amount: number;
+  status: ApplicationStatus;
+  stageNo: number;
+  stageCount: number;
+  stageName: string | null;
+  canAct: boolean;
+}
+
+export interface ILoanApplicationSummary {
+  totalApplications: number;
+  totalAmount: number;
+  inProcessCount: number;
+  sanctionedCount: number;
+  closedCount: number;
+  pendingCount: number;
+  submittedCount: number;
+  disbursedCount: number;
+  rejectedCount: number;
 }
 
 // Everything the Application details wizard shows for an application opened from the Loan Applications list (mock).
