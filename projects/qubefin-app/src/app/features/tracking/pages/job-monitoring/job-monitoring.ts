@@ -251,7 +251,7 @@ export class JobMonitoring {
     return this.visibleTasks().flatMap((t) => {
       const position = t.target.targetLocation;
       if (!position) return [];
-      const color = t.verification?.locationMatched === false ? '#E11D48' : JOB_TASK_STATUS[t.status].color;
+      const color = t.verification?.isLocationMatched === false ? '#E11D48' : JOB_TASK_STATUS[t.status].color;
       const content = this.markers.pin(`t-${t.id}`, seq.has(t.id) ? String(seq.get(t.id)) : TASK_TYPE_CODE[t.taskType], color, { selected: t.id === this.selectedTaskId() });
       return [{ task: t, position, content }];
     });
@@ -261,8 +261,8 @@ export class JobMonitoring {
     const v = this.task()?.verification;
     if (!v) return [];
     const list: { key: string; position: google.maps.LatLngLiteral; title: string; content: HTMLElement }[] = [];
-    if (v.arrivalLocation) list.push({ key: 'a', position: v.arrivalLocation, title: `Arrival fix · ${formatDistance(v.arrivalDistanceMeters)}`, content: this.markers.badge('arrival', 'A', '#4F46E5') });
-    if (v.completionLocation) list.push({ key: 'p', position: v.completionLocation, title: `Photo fix · ${formatDistance(v.completionDistanceMeters)}`, content: this.markers.badge('photo', 'P', v.locationMatched === false ? '#E11D48' : '#16A34A') });
+    if (v.arriveLocation) list.push({ key: 'a', position: v.arriveLocation, title: `Arrival fix · ${formatDistance(v.arriveDistanceMeters)}`, content: this.markers.badge('arrival', 'A', '#4F46E5') });
+    if (v.completedLocation) list.push({ key: 'p', position: v.completedLocation, title: `Photo fix · ${formatDistance(v.completedDistanceMeter)}`, content: this.markers.badge('photo', 'P', v.isLocationMatched === false ? '#E11D48' : '#16A34A') });
     return list;
   });
 
@@ -271,7 +271,7 @@ export class JobMonitoring {
     const v = t?.verification;
     const target = t?.target.targetLocation;
     if (!t || !v || !target) return [];
-    return [v.arrivalLocation, v.completionLocation].filter((p): p is NonNullable<typeof p> => !!p).map((p) => [target, p]);
+    return [v.arriveLocation, v.completedLocation].filter((p): p is NonNullable<typeof p> => !!p).map((p) => [target, p]);
   });
 
   readonly assigneeMarker = computed(() => {
@@ -339,7 +339,7 @@ export class JobMonitoring {
   }
 
   mismatches(j: Job) {
-    return j.tasks.filter((t) => t.verification?.locationMatched === false).length;
+    return j.tasks.filter((t) => t.verification?.isLocationMatched === false).length;
   }
 
   selectJob(id: string | null) {
@@ -359,6 +359,6 @@ export class JobMonitoring {
   }
 
   colorOf(t: JobTask) {
-    return t.verification?.locationMatched === false ? '#E11D48' : JOB_TASK_STATUS[t.status].color;
+    return t.verification?.isLocationMatched === false ? '#E11D48' : JOB_TASK_STATUS[t.status].color;
   }
 }

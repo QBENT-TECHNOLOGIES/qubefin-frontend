@@ -32,6 +32,9 @@ export interface DailyDistance {
   totalDistanceKm: number;
   startMileage: number | null;
   endMileage: number | null;
+  /** Signed links to the odometer photos (valid for one hour); null when none was uploaded. */
+  startMileagePhoto?: string | null;
+  endMileagePhoto?: string | null;
   pointCount: number;
   firstPointTime: string | null;
   lastPointTime: string | null;

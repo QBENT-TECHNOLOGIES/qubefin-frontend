@@ -27,7 +27,7 @@ Member whose loan account is overdue (Loan Status Report). Use these names in la
 > **Changed 2 Dec 2026** (client decision: a task can be created and added even when its place has no geo-tag):
 > * **A task may have no location.** `TaskTarget.targetLocation` (and `JobTaskPoint.targetLocation`) is **nullable**. A `GroupCentre`,
 >   `Member` or `OdMember` that is not geo-tagged gets a task with `targetLocation: null` (rule 3.2.1). A `Custom` map point and a
->   `Branch` still need one. Such a task has no arrival / photo location check (`locationMatched: null`, rule 3.2.10) and is not
+>   `Branch` still need one. Such a task has no arrival / photo location check (`isLocationMatched: null`, rule 3.2.10) and is not
 >   drawn on maps (Job Monitoring, Tracking History, the picker map), but it is listed, counted and completed like any other.
 > * **From the list, not the map.** The task picker's list (B5a) and "Select all" (B5c with no area) now also return places that
 >   are **not geo-tagged** (`location: null`, with a "Not geo-tagged" badge); a new optional filter `tagging` (`All` · `Tagged` ·
@@ -124,7 +124,11 @@ Member whose loan account is overdue (Loan Status Report). Use these names in la
     **`canReject`** (per caller: the web shows *Reject* only when it is true). `TaskTarget`: `originRefId` (`refId`), `targetName`
     (`name`), `targetLocation` (`location`), `organisationUnitId` (`branchId`), `radiusMeters` (the match radius; was
     `matchRadiusMeters`); `address` is **not** sent. The same `TaskTarget` is sent inside new tasks (`NewTaskInput.target`).
-    `verification` and `odOutcome` keep the contract shape (`TaskVerification`, `OdVisitOutcome`) until a sample with values arrives.
+    `odOutcome` keeps the contract shape (`OdVisitOutcome`) until a sample with values arrives. `verification`
+    (`TaskVerification`, from a completed task, 29 Dec 2026): `arriveLocation` (was `arrivalLocation`),
+    `arriveDistanceMeters` (`arrivalDistanceMeters`), `completedLocation` (`completionLocation`), `completedDistanceMeter`
+    (`completionDistanceMeters`; singular, as sent), `isLocationMatched` (`locationMatched`), `photoUrl`;
+    `photoTakenAt` is not sent.
   * `jobs/{id}/history` (B3): `relatedJobCode` (was `relatedJobNo`); new `oldCompleteBy` / `newCompleteBy` on `DateExtended`
     entries (the timeline shows "old → new").
   * `jobs/task-points` (B4): query `organisationUnitId` (was `branchId`; with **s**), `assigneeId`, `pendingOnly`, all optional.
@@ -329,12 +333,12 @@ web shows the type icons (`types`) without numbers.
      If some cannot move, the rest are handled as a partial transfer.
 8. **Cancel task**: pending only. **Reject task**: pending `SelfAdded` only. **Cancel job**: open jobs; pending tasks become
    `Cancelled`, completed ones stay on record.
-9. **Timestamps are server-generated** (`arrivedAt`, `completedAt`, `photoTakenAt`), stamped when the mobile event arrives.
+9. **Timestamps are server-generated** (`arrivedOn`, `taskCompletedOn`), stamped when the mobile event arrives.
    Clients can never send or edit them (requirement 4.4).
-10. On completion (mobile), store the photo URL, the photo's GPS fix, `completionDistanceMeters`, and
-    `locationMatched = distance ≤ target.matchRadiusMeters` (requirement 3.2). `isLate` = completed after `completeBy`
-    (or still pending after it). For a task with **no location** (rule 1) there is nothing to compare: `arrivalDistanceMeters`,
-    `completionDistanceMeters` and `locationMatched` are `null` (the photo and its GPS fix are still stored), and no
+10. On completion (mobile), store the photo URL, the photo's GPS fix, `completedDistanceMeter`, and
+    `isLocationMatched = distance ≤ target.matchRadiusMeters` (requirement 3.2). `isLate` = completed after `completeBy`
+    (or still pending after it). For a task with **no location** (rule 1) there is nothing to compare: `arriveDistanceMeters`,
+    `completedDistanceMeter` and `isLocationMatched` are `null` (the photo and its GPS fix are still stored), and no
     location-mismatch alert is raised.
 11. **Audit trail** (`JobHistoryEntry`) is append-only: `Created, Transferred, TasksTransferredOut, TasksTransferredIn,
     TasksAdded, TaskSelfAdded, TaskCompleted, TaskCancelled, TaskRejected, DateExtended, BecameDelayed, Completed, Cancelled`,
@@ -707,8 +711,8 @@ Found while connecting the web to the dev backend (A1–A3, B1–B5, C1–C7, D1
 8. ~~**`organizationUnitId` vs `organisationUnitId`.**~~ **Settled (18 Nov 2026):** the backend uses the z spelling everywhere;
    the web follows. Remaining: `geo-tags` (E1) rows send `branchId` (could be `organizationUnitId` too).
 9. **`typeCounts` (B1)** is not sent yet; the list shows the task-type icons without numbers.
-10. **`verification` / `odOutcome` on `JobTask` (B2)**: no sample with values yet; the web keeps the contract shape. Please share a
-    completed task (with photo) and a completed OD follow-up.
+10. **`odOutcome` on `JobTask` (B2)**: no sample with values yet; the web keeps the contract shape. Please share a
+    completed OD follow-up. (`verification` sample received 29 Dec 2026.)
 11. **Write responses are messages only (C1–C7).** Fine for the web (it shows the message and reloads). Two asks: (a) a partial
     transfer (C3 with `taskIds`) should name the new job in the message, or return its id, so the user can open it; (b) errors come
     in two shapes: `{ message, metadata, reasons }` (job writes) and `{ type, title, status, errors[] }` (validation, e.g. D1). Are

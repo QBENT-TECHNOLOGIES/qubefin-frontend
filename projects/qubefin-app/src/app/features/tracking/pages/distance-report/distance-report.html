@@ -292,6 +292,7 @@
                     <td mat-cell *matCellDef="let r" [attr.colspan]="columns.length" class="p-0! bg-slate-50/70 dark:bg-slate-900/30">
                         @if (expandedId() === r.employeeId) {
                         <div class="pl-14 pr-4 py-3">
+                            @if (showRoadCheck) {
                             <div class="flex items-center gap-3 mb-2 text-[12px]">
                                 <button type="button" class="trk-btn-secondary py-1!" [disabled]="checkingAll() === r.employeeId" (click)="checkAllDays(r, $event)">
                                     <svg lucideIcon="route" class="w-4 h-4" aria-hidden="true"></svg>
@@ -299,6 +300,7 @@
                                 </button>
                                 <span class="text-slate-400">Google road route through the places the accurate GPS proves; an odometer reading below it is flagged.</span>
                             </div>
+                            }
                             <table mat-table [dataSource]="r.days" class="w-full table">
                                 <ng-container matColumnDef="date">
                                     <th mat-header-cell *matHeaderCellDef class="text-left!">Date</th>
@@ -310,11 +312,11 @@
                                 </ng-container>
                                 <ng-container matColumnDef="startMileage">
                                     <th mat-header-cell *matHeaderCellDef class="text-right!">Start mileage</th>
-                                    <td mat-cell *matCellDef="let d" class="text-right! tabular-nums whitespace-nowrap text-[12px]">{{ d.startMileage ?? '–' }}</td>
+                                    <td mat-cell *matCellDef="let d" class="text-right! tabular-nums whitespace-nowrap text-[12px]"><qfin-trk-mileage-reading label="Start mileage" [value]="d.startMileage" [photo]="d.startMileagePhoto" /></td>
                                 </ng-container>
                                 <ng-container matColumnDef="endMileage">
                                     <th mat-header-cell *matHeaderCellDef class="text-right!">End mileage</th>
-                                    <td mat-cell *matCellDef="let d" class="text-right! tabular-nums whitespace-nowrap text-[12px]">{{ d.endMileage ?? '–' }}</td>
+                                    <td mat-cell *matCellDef="let d" class="text-right! tabular-nums whitespace-nowrap text-[12px]"><qfin-trk-mileage-reading label="End mileage" [value]="d.endMileage" [photo]="d.endMileagePhoto" /></td>
                                 </ng-container>
                                 <ng-container matColumnDef="mileageKm">
                                     <th mat-header-cell *matHeaderCellDef class="text-right!">Mileage (km)</th>
@@ -400,8 +402,10 @@
             Mileage = end mileage − start mileage, only on days with both readings. Difference = mileage − tracking on those same days;
             <span class="text-emerald-600">within ±10%</span> is fine, <span class="text-red-600">more mileage</span> or
             <span class="text-amber-600">less mileage</span> than tracked beyond that is flagged.
+            @if (showRoadCheck) {
             Road minimum = the shortest two-wheeler road route (Google Routes API) through the places where the GPS was accurate to 20 m,
             in the order visited; <span class="text-rose-600">Odometer too low</span> = the odometer distance is under 90% of it.
+            }
         </p>
     </div>
     } @else if (loading()) {

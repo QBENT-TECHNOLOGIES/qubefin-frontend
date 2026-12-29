@@ -26,26 +26,26 @@ export class TaskEvidence {
 
   readonly verdict = computed(() => {
     const v = this.task().verification;
-    if (!v || v.locationMatched === null) return null;
-    return v.locationMatched
+    if (!v || v.isLocationMatched == null) return null;
+    return v.isLocationMatched
       ? { ok: true, text: `Within ${this.task().target.radiusMeters} m of the geo-tag` }
       : { ok: false, text: `Outside the ${this.task().target.radiusMeters} m match radius` };
   });
 
   /** Raw GPS fixes kept out of the panel; available on hover for disputes. */
   readonly arrivalTip = computed(() => {
-    const p = this.task().verification?.arrivalLocation;
+    const p = this.task().verification?.arriveLocation;
     return p ? `Arrival fix: ${formatCoords(p)}` : '';
   });
 
   readonly photoTip = computed(() => {
-    const p = this.task().verification?.completionLocation;
+    const p = this.task().verification?.completedLocation;
     return p ? `Photo fix: ${formatCoords(p)}` : '';
   });
 
   readonly arrivalOk = computed(() => {
     const v = this.task().verification;
-    return v?.arrivalDistanceMeters != null ? v.arrivalDistanceMeters <= this.task().target.radiusMeters : null;
+    return v?.arriveDistanceMeters != null ? v.arriveDistanceMeters <= this.task().target.radiusMeters : null;
   });
 
   openPhoto() {

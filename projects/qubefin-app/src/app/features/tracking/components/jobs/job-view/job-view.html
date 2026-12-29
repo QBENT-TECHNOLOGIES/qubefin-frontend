@@ -135,9 +135,9 @@
                                 matTooltip="Added by {{ t.addedByName }} from the mobile app"><svg
                                     lucideIcon="smartphone" class="w-3 h-3"></svg> Self-added</span> }
                             @if (t.isLate && t.status === 'Completed') { <span class="trk-badge is-red">Late</span> }
-                            @if (t.verification?.locationMatched === false) { <span class="trk-badge is-red"><svg
+                            @if (t.verification?.isLocationMatched === false) { <span class="trk-badge is-red"><svg
                                     lucideIcon="crosshair" class="w-3 h-3"></svg> {{
-                                t.verification?.completionDistanceMeters }} m off</span> }
+                                t.verification?.completedDistanceMeter }} m off</span> }
                         </p>
                         <p class="text-[11px] text-slate-400 truncate">
                             <span class="tabular-nums">{{ t.taskNo }}</span> ·

@@ -24,6 +24,10 @@ import { TrackingLookupStore } from '../../stores/tracking-lookup-store';
 import { toDateKey } from '../../utils/geo-utils';
 import { roleLabel } from '../../utils/tracking-labels';
 import { DateKeyRange, TrkDateRangeField } from '../../components/shared/date-field/trk-date-range-field';
+import { TrkMileageReading } from '../../components/shared/mileage-reading/trk-mileage-reading';
+
+/** The road check ("Road minimum" column, its button, note and CSV columns) is hidden for now; true brings it back. */
+const SHOW_ROAD_CHECK = false;
 
 /** Road check of one day (see `utils/road-check.ts`), run on demand because it costs Google requests. */
 export type RoadCell = { state: 'loading' } | { state: 'done'; check: RoadCheck | null } | { state: 'error'; message: string };
@@ -90,6 +94,7 @@ interface UnitOption {
     MatTooltipModule,
     LucideDynamicIcon,
     TrkDateRangeField,
+    TrkMileageReading,
   ],
   templateUrl: './distance-report.html',
 })
@@ -292,7 +297,8 @@ export class DistanceReport {
 
   // --- Table -----------------------------------------------------------------------------------
   readonly columns = ['expand', 'employee', 'post', 'unit', 'daysWithData', 'totalKm', 'avgKmPerDay', 'mileageKm', 'differenceKm', 'activeMinutes'];
-  readonly dayColumns = ['date', 'km', 'startMileage', 'endMileage', 'mileageKm', 'difference', 'roadKm', 'firstPoint', 'lastPoint', 'active', 'points', 'route'];
+  readonly showRoadCheck = SHOW_ROAD_CHECK;
+  readonly dayColumns = ['date', 'km', 'startMileage', 'endMileage', 'mileageKm', 'difference', ...(SHOW_ROAD_CHECK ? ['roadKm'] : []), 'firstPoint', 'lastPoint', 'active', 'points', 'route'];
   readonly dataSource = new MatTableDataSource<OfficerReportRow>([]);
   readonly expandedId = signal<string | null>(null);
   private readonly sort = viewChild(MatSort);
@@ -476,7 +482,7 @@ export class DistanceReport {
   exportDaywise() {
     const rep = this.report();
     if (!rep) return;
-    const header = ['Employee code', 'Employee name', 'Designation', 'Post', 'Unit', 'Date', 'Tracking distance (km)', 'Start mileage', 'End mileage', 'Mileage distance (km)', 'Difference (km, mileage − tracking)', 'Difference (%)', 'Road minimum (km)', 'Odometer below road minimum', 'First GPS point', 'Last GPS point', 'Active time (min)', 'GPS points'];
+    const header = ['Employee code', 'Employee name', 'Designation', 'Post', 'Unit', 'Date', 'Tracking distance (km)', 'Start mileage', 'End mileage', 'Mileage distance (km)', 'Difference (km, mileage − tracking)', 'Difference (%)', ...(SHOW_ROAD_CHECK ? ['Road minimum (km)', 'Odometer below road minimum'] : []), 'First GPS point', 'Last GPS point', 'Active time (min)', 'GPS points'];
     const lines: (string | number)[][] = [];
     for (const r of this.sortedRows()) {
       for (const d of r.days) {
@@ -493,7 +499,7 @@ export class DistanceReport {
           d.mileage ? d.mileage.mileageKm.toFixed(2) : '',
           d.mileage ? d.mileage.differenceKm.toFixed(2) : '',
           d.mileage?.differencePct != null ? d.mileage.differencePct.toFixed(1) : '',
-          ...roadCsv(this.road(r, d), d),
+          ...(SHOW_ROAD_CHECK ? roadCsv(this.road(r, d), d) : []),
           localTime(d.firstPointTime),
           localTime(d.lastPointTime),
           d.activeMinutes ?? 0,

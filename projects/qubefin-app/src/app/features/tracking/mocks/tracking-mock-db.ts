@@ -713,13 +713,12 @@ function buildDb(): MockDb {
     t.taskCompletedOn = iso(done);
     t.completedByName = o.name;
     t.verification = {
-      arrivalLocation: arrival,
-      arrivalDistanceMeters: Math.round(distanceMeters(arrival, t.target.targetLocation!)),
-      completionLocation: photo,
-      completionDistanceMeters: dist,
-      locationMatched: dist <= t.target.radiusMeters,
+      arriveLocation: arrival,
+      arriveDistanceMeters: Math.round(distanceMeters(arrival, t.target.targetLocation!)),
+      completedLocation: photo,
+      completedDistanceMeter: dist,
+      isLocationMatched: dist <= t.target.radiusMeters,
       photoUrl: null,
-      photoTakenAt: null,
     };
     const paid = t.taskType === 'OdFollowUp' && r() < 0.4;
     if (t.taskType === 'OdFollowUp') {
@@ -731,7 +730,6 @@ function buildDb(): MockDb {
     }
     if (!paid || r() < 0.5) {
       t.verification.photoUrl = evidencePhoto(t.taskTitle, photo, done, hashString(t.id) % 360);
-      t.verification.photoTakenAt = iso(addMinutes(done, -1));
     }
     void job;
   }
@@ -766,7 +764,7 @@ function buildDb(): MockDb {
   d.jobs.forEach((j) => {
     const completed = j.tasks.filter((t) => t.taskCompletedOn).map((t) => t.taskCompletedOn!).sort();
     j.tasks.filter((t) => t.status === 'Completed').forEach((t) => {
-      pushHistory(d, j, 'TaskCompleted', { id: j.assigneeId ?? '', name: t.completedByName ?? '' }, new Date(t.taskCompletedOn!), { taskNos: [t.taskNo], remarks: t.verification?.locationMatched === false ? `Photo ${t.verification.completionDistanceMeters} m from the geo-tag` : null });
+      pushHistory(d, j, 'TaskCompleted', { id: j.assigneeId ?? '', name: t.completedByName ?? '' }, new Date(t.taskCompletedOn!), { taskNos: [t.taskNo], remarks: t.verification?.isLocationMatched === false ? `Photo ${t.verification.completedDistanceMeter} m from the geo-tag` : null });
     });
     j.tasks.filter((t) => t.origin === 'SelfAdded').forEach((t) => {
       pushHistory(d, j, 'TaskSelfAdded', { id: '', name: t.addedByName }, new Date(t.taskAddedOn), { taskNos: [t.taskNo], remarks: 'Added from the mobile app' });
@@ -1114,9 +1112,9 @@ function seedAlerts(d: MockDb, now: Date): TrackingAlert[] {
   d.jobs.forEach((j) => {
     const o = j.assigneeId ? officerById.get(j.assigneeId) : undefined;
     if (!o) return;
-    j.tasks.filter((t) => t.verification?.locationMatched === false && t.taskCompletedOn).forEach((t) => {
-      push(o, 'LocationMismatch', 'High', `${t.taskNo} completion photo by ${o.name} was taken ${t.verification!.completionDistanceMeters} m from the geo-tagged location.`, addMinutes(new Date(t.taskCompletedOn!), 1), {
-        location: t.verification!.completionLocation, measuredValue: t.verification!.completionDistanceMeters, measuredUnit: 'm', jobId: j.id, jobNo: j.jobCode, taskId: t.id,
+    j.tasks.filter((t) => t.verification?.isLocationMatched === false && t.taskCompletedOn).forEach((t) => {
+      push(o, 'LocationMismatch', 'High', `${t.taskNo} completion photo by ${o.name} was taken ${t.verification!.completedDistanceMeter} m from the geo-tagged location.`, addMinutes(new Date(t.taskCompletedOn!), 1), {
+        location: t.verification!.completedLocation, measuredValue: t.verification!.completedDistanceMeter, measuredUnit: 'm', jobId: j.id, jobNo: j.jobCode, taskId: t.id,
       });
     });
     if (j.status === 'Delayed') {
