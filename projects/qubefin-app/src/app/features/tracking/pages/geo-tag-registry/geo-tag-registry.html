@@ -13,10 +13,6 @@
                 <svg lucideIcon="funnel" class="w-4 h-4"></svg> Filter
             </button>
 
-            <button type="button" class="filter-btn glass-input lift shine-sweep" (click)="exportList()">
-                <svg lucideIcon="file-down" class="w-4 h-4"></svg> Export
-            </button>
-
         </div>
     </div>
 
@@ -102,11 +98,19 @@
 
             <div
                 class="px-4 py-2 flex items-center justify-between gap-3 flex-wrap border-y border-slate-200/70 dark:border-slate-700/50 text-xs text-slate-500">
-                <span>{{ store.totalRecords() }} record{{ store.totalRecords() === 1 ? '' : 's' }}
-                    @if (store.untaggedCount()) { · <b class="text-amber-600">{{ store.untaggedCount() }} missing on
-                        this page</b> }</span>
-                <span class="flex items-center gap-1"><svg lucideIcon="smartphone" class="w-3.5 h-3.5"></svg> View only
-                    · captured from the mobile app</span>
+                <div class="flex items-center gap-3 flex-wrap">
+                    <span>{{ store.totalRecords() }} record{{ store.totalRecords() === 1 ? '' : 's' }}
+                        @if (store.untaggedCount()) { · <b class="text-amber-600">{{ store.untaggedCount() }} missing on
+                            this page</b> }</span>
+                    <span class="flex items-center gap-1 text-slate-400"><svg lucideIcon="smartphone"
+                            class="w-3.5 h-3.5"></svg> View only · captured from the mobile app</span>
+                </div>
+
+                <button type="button" (click)="exportList()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer
+               border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300
+               hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-colors">
+                    <svg lucideIcon="file-down" class="w-4 h-4"></svg> Export
+                </button>
             </div>
 
             @if (store.error()) {
