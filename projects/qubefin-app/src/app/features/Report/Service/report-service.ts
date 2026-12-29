@@ -100,4 +100,9 @@ export class ReportService {
       responseType: 'blob',
     });
   }
+  getGeoTagReport(kind: string) {
+    return this.httpClient.get(`${ApiPaths.REPORT}/generate-geotag-report/${kind}`, {
+      responseType: 'blob',
+    });
+  }
 }
