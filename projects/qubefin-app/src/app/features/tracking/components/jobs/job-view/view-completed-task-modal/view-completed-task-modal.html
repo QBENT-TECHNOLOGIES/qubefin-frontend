@@ -1,0 +1,376 @@
+<!-- Modal Header -->
+<div
+    class="flex items-center justify-between px-5 py-2.5 bg-white/60 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+    <div class="flex items-center gap-3">
+        <div
+            class="flex items-center justify-center w-10 h-10 rounded-full bg-indigo-50 dark:bg-secondary-600/50 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-0">
+            <svg lucideIcon="file-text" class="w-5 h-5"></svg>
+        </div>
+        <div>
+            <h2 class="text-base font-bold text-slate-800 dark:text-slate-100 leading-tight">
+                OD Follow-up Details
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                {{ ews()?.taskNo || data.task.taskNo }} · {{ ews()?.status || data.task.status }}
+            </p>
+        </div>
+    </div>
+    <button type="button" (click)="onClose()"
+        class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-full transition-colors cursor-pointer focus:outline-none">
+        <svg lucideIcon="x" class="w-5 h-5"></svg>
+    </button>
+</div>
+
+<!-- Modal Body -->
+<div class="p-3 max-h-[80vh] overflow-y-auto scroll-thin space-y-3">
+    @if (loading()) {
+    <div
+        class="glass rounded-xl p-10 text-center text-slate-400 flex flex-col items-center justify-center gap-3 min-h-[260px]">
+        <div class="w-9 h-9 border-4 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
+        <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Loading OD follow-up details...</p>
+    </div>
+    } @else if (error()) {
+    <div class="glass rounded-xl p-10 text-sm text-rose-500 text-center flex items-center justify-center gap-2">
+        <svg lucideIcon="octagon-alert" class="w-5 h-5"></svg>
+        Unable to load OD follow-up details.
+    </div>
+    } @else if (ews(); as record) {
+
+    <!-- ============ 1. BORROWER & LOAN SUMMARY CARD (name | EWS score | status) ============ -->
+    <div class="box glass p-3 rounded-xl border border-slate-200/70 dark:border-white/10 space-y-3">
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+            <div class="min-w-0">
+                <h3 class="text-base font-bold text-slate-800 dark:text-white tracking-tight truncate">
+                    {{ record.borrower?.borrowerName || record.targetName }}
+                </h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                    @if (record.borrower?.borrowerCode) {
+                    <span class="tabular-nums">{{ record.borrower?.borrowerCode }}</span>
+                    }
+                    @if (record.borrower?.borrowerCode && record.borrower?.groupName) { · }
+                    @if (record.borrower?.groupName) {
+                    <span>{{ record.borrower?.groupName }}</span>
+                    }
+                </p>
+            </div>
+
+            <!-- EWS score pill (centre) -->
+            @if (hasSaved()) {
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tabular-nums"
+                [ngClass]="scoreBadgeClass()" matTooltip="Early Warning Score">
+                EWS SCORE · {{ ewsScore() }}
+            </span>
+            } @else {
+            <span></span>
+            }
+
+            <!-- Borrower status pill (right) -->
+            <div class="justify-self-end">
+                @if (record.saved?.borrowerStatus || record.borrower?.borrowerStatus) {
+                <span
+                    class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
+                    {{ record.saved?.borrowerStatus || record.borrower?.borrowerStatus }}
+                    @if ((record.saved?.dpdDays ?? record.borrower?.dpdDays) !== null) {
+                    · {{ record.saved?.dpdDays ?? record.borrower?.dpdDays }}d
+                    }
+                </span>
+                }
+            </div>
+        </div>
+
+        <!-- 3 Financial Metric Tiles -->
+        <div class="grid grid-cols-3 gap-2.5">
+            <div
+                class="rounded-lg bg-slate-100/80 dark:bg-white/5 px-3 py-2 border border-slate-200/60 dark:border-white/10">
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">Loan amount</span>
+                <p class="text-sm font-bold text-slate-800 dark:text-slate-100 tabular-nums">
+                    {{ formatInr(record.borrower?.loanAmount) }}
+                </p>
+            </div>
+            <div
+                class="rounded-lg bg-slate-100/80 dark:bg-white/5 px-3 py-2 border border-slate-200/60 dark:border-white/10">
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">Outstanding</span>
+                <p class="text-sm font-bold text-slate-800 dark:text-slate-100 tabular-nums">
+                    {{ formatInr(record.saved?.loanOutstanding ?? record.borrower?.loanOutstanding) }}
+                </p>
+            </div>
+            <div
+                class="rounded-lg bg-slate-100/80 dark:bg-white/5 px-3 py-2 border border-slate-200/60 dark:border-white/10">
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">Overdue</span>
+                <p class="text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+                    {{ formatInr(record.saved?.overdueAmount ?? record.borrower?.overdueAmount) }}
+                </p>
+            </div>
+        </div>
+
+        <!-- Borrower Metadata Grid -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2">
+            <div>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Loan ID</span>
+                <span class="text-[13px] font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
+                    {{ record.borrower?.loanNo || '—' }}
+                </span>
+            </div>
+            <div>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Disbursed on</span>
+                <span class="text-[13px] font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
+                    {{ record.borrower?.dateOfDisbursement ? (record.borrower?.dateOfDisbursement | date: 'dd/MM/yyyy')
+                    : '—' }}
+                </span>
+            </div>
+            <div>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Group code</span>
+                <span class="text-[13px] font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
+                    {{ record.borrower?.groupCode || '—' }}
+                </span>
+            </div>
+            <div>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Previous follow-up</span>
+                <span class="text-[13px] font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
+                    {{ (record.saved?.previousFollowUpDate ?? record.borrower?.previousFollowUpDate)
+                    ? ((record.saved?.previousFollowUpDate ?? record.borrower?.previousFollowUpDate) | date:
+                    'dd/MM/yyyy')
+                    : '—' }}
+                </span>
+            </div>
+            <div>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Employee</span>
+                <span class="text-[13px] font-semibold text-slate-800 dark:text-slate-100">
+                    {{ record.employee?.name || '—' }}
+                    @if (record.employee?.code) { ({{ record.employee?.code }}) }
+                </span>
+            </div>
+            <div>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Designation</span>
+                <span class="text-[13px] font-semibold text-slate-800 dark:text-slate-100">
+                    {{ record.employee?.designation || '—' }}
+                </span>
+            </div>
+            <div>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Target place</span>
+                <span class="text-[13px] font-semibold text-slate-800 dark:text-slate-100">
+                    {{ record.targetName || '—' }}
+                </span>
+            </div>
+            <div>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Task</span>
+                <span class="text-[13px] font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
+                    {{ record.taskNo }} — {{ record.status }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- No EWS assessment recorded notice -->
+    @if (!hasSaved()) {
+    <div
+        class="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/20 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+        No early-warning assessment was recorded for this task. Only the visit outcome is shown.
+    </div>
+    }
+
+    @if (hasSaved()) {
+    <!-- ============ 2. RISK ASSESSMENT + FOLLOW-UP PLAN (READ-ONLY, one card) ============ -->
+    <div class="box glass p-3 rounded-xl border border-slate-200/70 dark:border-white/10 space-y-2.5">
+        <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Risk Assessment
+        </h4>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
+            <div>
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Risk Category</span>
+                <div
+                    class="min-h-[36px] flex items-center px-3 py-1.5 rounded-lg text-[13px] font-semibold text-slate-800 dark:text-slate-100 bg-slate-100/80 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                    {{ riskCategoryName() }}
+                </div>
+            </div>
+            <div>
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Key Indicator</span>
+                <div
+                    class="min-h-[36px] flex items-center px-3 py-1.5 rounded-lg text-[13px] font-semibold text-slate-800 dark:text-slate-100 bg-slate-100/80 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                    {{ keyIndicatorName() }}
+                </div>
+            </div>
+            <div>
+                <span
+                    class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Recommendation</span>
+                <div
+                    class="min-h-[36px] flex items-center px-3 py-1.5 rounded-lg text-[13px] font-semibold text-slate-800 dark:text-slate-100 bg-slate-100/80 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                    {{ recommendationName() }}
+                </div>
+            </div>
+
+            <div>
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Follow-up
+                    Frequency</span>
+                <div
+                    class="min-h-[36px] flex items-center px-3 py-1.5 rounded-lg text-[13px] font-semibold text-slate-800 dark:text-slate-100 bg-slate-100/80 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                    {{ followUpFrequencyName() }}
+                </div>
+            </div>
+
+            <!-- Escalation required? (Read-only segmented display) -->
+            <div>
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Escalation
+                    required?</span>
+                <div
+                    class="grid grid-cols-2 p-0.5 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                    <div class="py-1.5 text-center text-xs rounded-md transition-all" [ngClass]="record.saved?.escalationRequired === false
+              ? 'bg-white dark:bg-slate-700 font-bold text-slate-700 dark:text-slate-100 shadow-sm'
+              : 'text-slate-400 font-medium'">
+                        No
+                    </div>
+                    <div class="py-1.5 text-center text-xs rounded-md transition-all" [ngClass]="record.saved?.escalationRequired === true
+              ? 'bg-white dark:bg-slate-700 font-bold text-rose-600 dark:text-rose-400 shadow-sm'
+              : 'text-slate-400 font-medium'">
+                        Yes
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Borrower's
+                    Condition</span>
+                <div
+                    class="min-h-[36px] flex items-center px-3 py-1.5 rounded-lg text-[13px] font-semibold text-slate-800 dark:text-slate-100 bg-slate-100/80 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                    {{ borrowerConditionName() }}
+                </div>
+            </div>
+        </div>
+    </div>
+    }
+
+    <!-- ============ 3. VISIT CARD (READ-ONLY) ============ -->
+    <div class="box glass p-3 rounded-xl border border-slate-200/70 dark:border-white/10 space-y-2.5">
+        <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Visit
+        </h4>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-start">
+            <div>
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Date of Visit</span>
+                <div
+                    class="min-h-[36px] flex items-center px-3 py-1.5 rounded-lg text-[13px] font-semibold tabular-nums text-slate-800 dark:text-slate-100 bg-slate-100/80 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                    {{ visitDate() ? (visitDate() | date: 'dd/MM/yyyy') : '—' }}
+                </div>
+            </div>
+
+            <div class="md:col-span-2">
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Responsible
+                    Officer</span>
+                <div
+                    class="min-h-[36px] flex items-center px-3 py-1.5 rounded-lg text-[13px] font-semibold text-slate-800 dark:text-slate-100 bg-slate-100/80 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                    {{ responsibleOfficerDisplay() }}
+                </div>
+            </div>
+
+            <!-- Member available? (Read-only segmented display) -->
+            <div>
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Member
+                    available?</span>
+                <div
+                    class="grid grid-cols-2 p-0.5 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                    <div class="py-1.5 text-center text-xs rounded-md transition-all" [ngClass]="memberAvailable() === true
+              ? 'bg-white dark:bg-slate-700 font-bold text-emerald-600 dark:text-emerald-400 shadow-sm'
+              : 'text-slate-400 font-medium'">
+                        Yes
+                    </div>
+                    <div class="py-1.5 text-center text-xs rounded-md transition-all" [ngClass]="memberAvailable() === false
+              ? 'bg-white dark:bg-slate-700 font-bold text-rose-600 dark:text-rose-400 shadow-sm'
+              : 'text-slate-400 font-medium'">
+                        No
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment (Read-only segmented display) -->
+            <div class="md:col-span-2">
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Payment</span>
+                <div
+                    class="grid grid-cols-3 p-0.5 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                    <div class="py-1.5 text-center text-xs rounded-md transition-all" [ngClass]="paymentMode() === 'Paid'
+              ? 'bg-white dark:bg-slate-700 font-bold text-emerald-600 dark:text-emerald-400 shadow-sm'
+              : 'text-slate-400 font-medium'">
+                        Paid
+                    </div>
+                    <div class="py-1.5 text-center text-xs rounded-md transition-all" [ngClass]="paymentMode() === 'Partial'
+              ? 'bg-white dark:bg-slate-700 font-bold text-amber-600 dark:text-amber-400 shadow-sm'
+              : 'text-slate-400 font-medium'">
+                        Partial
+                    </div>
+                    <div class="py-1.5 text-center text-xs rounded-md transition-all" [ngClass]="paymentMode() === 'NotPaid'
+              ? 'bg-white dark:bg-slate-700 font-bold text-blue-600 dark:text-blue-400 shadow-sm'
+              : 'text-slate-400 font-medium'">
+                        Not paid
+                    </div>
+                </div>
+            </div>
+
+            @if (amountRecovered() !== null) {
+            <div>
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Amount
+                    Recovered</span>
+                <div
+                    class="min-h-[36px] flex items-center px-3 py-1.5 rounded-lg text-[13px] font-semibold tabular-nums text-slate-800 dark:text-slate-100 bg-slate-100/80 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                    {{ formatInr(amountRecovered()) }}
+                </div>
+            </div>
+            }
+
+            <div [class.md:col-span-2]="amountRecovered() === null">
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Next Follow-up
+                    (PTP)</span>
+                <div
+                    class="min-h-[36px] flex items-center px-3 py-1.5 rounded-lg text-[13px] font-semibold tabular-nums text-slate-800 dark:text-slate-100 bg-slate-100/80 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                    {{ nextFollowUpDate() ? (nextFollowUpDate() | date: 'dd/MM/yyyy') : '—' }}
+                </div>
+            </div>
+
+            <div class="md:col-span-4">
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Comments</span>
+                <div
+                    class="min-h-[36px] px-3 py-2 rounded-lg text-[13px] text-slate-800 dark:text-slate-100 whitespace-pre-line bg-slate-100/80 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                    {{ visitComments() }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ 4. LOCATION & PHOTO CARD ============ -->
+    <div class="box glass p-3 rounded-xl border border-slate-200/70 dark:border-white/10">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+                <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Location & Photo
+                </h4>
+                @if (visitLocation(); as loc) {
+                <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+                    {{ loc.lat }}, {{ loc.lng }}
+                </p>
+                }
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" (click)="viewPhoto()" [disabled]="!photoUrl()"
+                    class="bg-primary-50 hover:bg-primary-100 dark:bg-primary-900/20 dark:hover:bg-primary-900/40 text-primary-700 dark:text-primary-300 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 transition-colors border border-primary-200 dark:border-primary-800/40 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                    <svg lucideIcon="image" class="w-4 h-4"></svg>
+                    View Photo
+                </button>
+
+                <button type="button" (click)="viewLocation()" [disabled]="!visitLocation()"
+                    class="bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/20 dark:hover:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 transition-colors border border-indigo-200 dark:border-indigo-800/40 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                    <svg lucideIcon="map-pin" class="w-4 h-4"></svg>
+                    View Location
+                </button>
+            </div>
+        </div>
+    </div>
+    }
+</div>
+
+<!-- Modal Footer -->
+<div class="px-5 py-2.5 bg-white/60 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+    <button type="button" (click)="onClose()" class="reset-btn lift">
+        <svg lucideIcon="x" class="w-4 h-4"></svg>
+        Close
+    </button>
+</div>

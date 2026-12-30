@@ -1,0 +1,68 @@
+<div class="flex-1 overflow-y-auto overflow-x-hidden scroll-thin min-h-0 min-w-0">
+    <mat-stepper #stepper class="scrollable-stepper-header bg-transparent" [selectedIndex]="activeStepIndex()"
+        (selectedIndexChange)="onStepChange($event)">
+        <ng-template matStepperIcon="done">
+            <svg lucideIcon="check" class="w-3 h-3 text-white-600"></svg>
+        </ng-template>
+        <ng-template matStepperIcon="edit">
+            <svg lucideIcon="pencil" class="w-3 h-3 text-white-600"></svg>
+        </ng-template>
+
+        <mat-step>
+            <ng-template matStepLabel>Basic Details</ng-template>
+            @if (activeStepIndex() === 0) {
+            <qfin-basic-details-component [productId]="productId()" [loanTypes]="loanTypes()"
+                (onSave)="handleSave($event)" (onUpdate)="handleBasicUpdate()"
+                (onCreateCategory)="onCreateCategory.emit()">
+            </qfin-basic-details-component>
+            }
+        </mat-step>
+
+        @if (productId() !== emptyGuid) {
+
+        <mat-step>
+            <ng-template matStepLabel>Parameters</ng-template>
+            @if (activeStepIndex() === 1) {
+            <qfin-parameters-component [productId]="productId()" (onParameterUpdate)="onParameterUpdate()" (onBack)="onStepChange(0)">
+            </qfin-parameters-component>
+            }
+        </mat-step>
+
+
+        <mat-step>
+            <ng-template matStepLabel>Rules &amp; Eligibility</ng-template>
+            @if (activeStepIndex() === 2) {
+            <qfin-loan-product-rules-component [productId]="productId()" (onRulesUpdate)="handleRulesUpdate()"
+                (onBack)="onStepChange(1)">
+            </qfin-loan-product-rules-component>
+            }
+        </mat-step>
+
+        <mat-step>
+            <ng-template matStepLabel>Ledger Mapping</ng-template>
+            @if (activeStepIndex() === 3) {
+            <qfin-loan-ledger-mapping-component [productId]="productId()" (onLedgerUpdate)="handleLedgerUpdate()"
+                (onBack)="onStepChange(2)">
+            </qfin-loan-ledger-mapping-component>
+            }
+        </mat-step>
+
+        <mat-step>
+            <ng-template matStepLabel>Application Steps</ng-template>
+            @if (activeStepIndex() === 4) {
+            <qfin-loan-product-steps-component [productId]="productId()" (onStepsUpdate)="handleStepsUpdate()" (onBack)="onStepChange(3)">
+            </qfin-loan-product-steps-component>
+            }
+        </mat-step>
+
+        <mat-step>
+            <ng-template matStepLabel>Approval Workflow</ng-template>
+            @if (activeStepIndex() === 5) {
+            <qfin-loan-product-workflow-component [productId]="productId()" (onBack)="onStepChange(4)"
+                (onFinish)="handleWorkflowFinish()">
+            </qfin-loan-product-workflow-component>
+            }
+        </mat-step>
+        }
+    </mat-stepper>
+</div>

@@ -12,6 +12,7 @@ import { distanceMeters, toDateKey } from '../utils/geo-utils';
 import { GeoPoint, TrackingBranch } from '../models/geo';
 import { LiveGpsFix, LiveRosterEntry, MotionSegment, readActiveUsers, readGpsFixes, readMotion } from '../utils/live-message';
 import { TrackingLookupStore } from './tracking-lookup-store';
+import { cleanGpsFixes, droppedShare, POOR_GPS_SHARE } from '../utils/gps-clean';
 
 /**
  * A fix older than this does not change the status shown, and an open motion period with no fix for this long means the phone
@@ -136,13 +137,16 @@ export class LiveTrackingStore {
   });
   readonly trailLoading = computed(() => this.trailResource.isLoading());
   readonly trailError = computed(() => !!this.trailResource.error());
-  /** Length of today's trail (straight lines between fixes). */
-  readonly trailKm = computed(() => {
-    const t = this.trail();
-    let m = 0;
-    for (let i = 1; i < t.length; i++) m += distanceMeters(t[i - 1].location, t[i].location);
-    return m / 1000;
-  });
+  /**
+   * Today's trail without low-accuracy fixes and impossible jumps (`utils/gps-clean.ts`): what the map draws and the
+   * distance shown. A raw sum over every fix counted tower / Wi-Fi noise as travel (317.6 km for a ~52 km day, 8 Dec 2026).
+   */
+  readonly cleanTrail = computed(() => cleanGpsFixes(this.trail()));
+  /** Distance travelled today, from the cleaned trail. */
+  readonly trailKm = computed(() => this.cleanTrail().distanceKm);
+  /** Share of today's fixes left out (0 – 1), and whether that is enough to warn about. */
+  readonly trailDroppedShare = computed(() => droppedShare(this.cleanTrail()));
+  readonly trailPoorGps = computed(() => this.trailDroppedShare() >= POOR_GPS_SHARE);
   /** Fixes the phone flagged as a mock (fake) location. */
   readonly trailMockCount = computed(() => this.trail().filter((f) => f.mockLocation).length);
 
@@ -171,7 +175,7 @@ export class LiveTrackingStore {
   });
   /** The STOPPED, ON_TASK and OFFLINE periods of today, placed on the map (where they began). */
   readonly motionPoints = computed<MotionPoint[]>(() => {
-    const trail = this.trail();
+    const trail = this.cleanTrail().fixes;
     return this.todayMotions()
       .filter((m) => PLOTTED.has(m.status))
       .map((m) => ({ ...m, location: placeOf(m, trail) }))

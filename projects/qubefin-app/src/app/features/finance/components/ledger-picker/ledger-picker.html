@@ -1,0 +1,17 @@
+<mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+    <mat-label>{{ label() }}{{ required() ? '*' : '' }}</mat-label>
+    <div class="w-12 flex justify-center" matPrefix>
+        <svg lucideIcon="notebook-text" class="w-5 h-5"></svg>
+    </div>
+    <input #ledgerInput matInput type="text" autocomplete="off" placeholder="Search ledger by code or name" [value]="text()"
+        (focus)="onFocus()" (input)="onInput($any($event.target).value)" [matAutocomplete]="ledgerAuto" />
+    <mat-autocomplete class="autoList" #ledgerAuto="matAutocomplete" [displayWith]="displayLedger"
+        (optionSelected)="select($event)">
+        @for (ledger of options(); track ledger.id) {
+        <mat-option [value]="ledger">{{ ledgerLabel(ledger) }}</mat-option>
+        } @empty {
+        <mat-option disabled>No ledgers found</mat-option>
+        }
+    </mat-autocomplete>
+    <mat-error class="cus-error">{{ label() }} is required</mat-error>
+</mat-form-field>

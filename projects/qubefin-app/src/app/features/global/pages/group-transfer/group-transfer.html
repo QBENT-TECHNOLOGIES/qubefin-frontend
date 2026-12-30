@@ -1,0 +1,355 @@
+<div class="page-container trk-form text-slate-800 dark:text-slate-100">
+    <div class="header-group">
+        <p class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 m-0">
+            <svg lucideIcon="info" class="w-3.5 h-3.5"></svg>
+            Move groups (with all their members, loans and future collections) to another Credit Officer.
+        </p>
+    </div>
+
+    <div class="flex flex-col xl:flex-row gap-3 items-start xl:items-stretch">
+        <!-- ===== Left: steps ===== -->
+        <div class="flex-1 min-w-0 w-full flex flex-col gap-3">
+
+            <!-- Step 1: source and destination -->
+            <section class="mainCard-area glass w-full p-3 flex flex-col gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center shadow-sm">1</span>
+                    <svg lucideIcon="arrow-left-right" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></svg>
+                    <h3 class="text-sm font-semibold m-0 text-slate-800 dark:text-slate-100">Choose source and destination</h3>
+                </div>
+
+                <div class="flex flex-col md:flex-row items-stretch gap-2">
+                    <!-- From -->
+                    <div class="flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-2.5 flex flex-col gap-2.5 transition-colors"
+                        [class.ring-1]="fromCoId()" [class.ring-slate-300]="fromCoId()">
+                        <div class="flex items-center gap-1.5 text-[10.5px] font-bold tracking-wider text-slate-500 dark:text-slate-400">
+                            <svg lucideIcon="log-out" class="w-3.5 h-3.5"></svg> FROM
+                            @if (fromCoId()) { <svg lucideIcon="circle-check" class="w-3.5 h-3.5 ml-auto text-emerald-600 dark:text-emerald-400"></svg> }
+                        </div>
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                            <mat-label>Branch</mat-label>
+                            <div class="w-10 flex justify-center" matPrefix><svg lucideIcon="landmark" class="w-4 h-4"></svg></div>
+                            <mat-select [value]="fromBranchId()" (valueChange)="onFromBranch($event)" panelClass="trk-select-panel"
+                                [placeholder]="branchesLoading() ? 'Loading branches…' : 'Select branch'">
+                                <qfin-trk-select-search placeholder="Search branch or code" [(query)]="fromBranchQuery" [noMatch]="!fromBranchOptions().length" />
+                                @if (fromBranch(); as b) { <mat-select-trigger>{{ b.name }} <span class="text-xs text-slate-400">· {{ b.code }}</span></mat-select-trigger> }
+                                @for (b of fromBranchOptions(); track b.id) {
+                                <mat-option [value]="b.id"><span class="trk-opt"><span class="truncate">{{ b.name }}</span><span class="trk-opt-code">{{ b.code }}</span></span></mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                            <mat-label>Credit Officer</mat-label>
+                            <div class="w-10 flex justify-center" matPrefix><svg lucideIcon="user" class="w-4 h-4"></svg></div>
+                            <mat-select [value]="fromCoId()" (valueChange)="onFromCo($event)" [disabled]="!fromBranchId()" panelClass="trk-select-panel"
+                                [placeholder]="!fromBranchId() ? 'Choose a branch first' : fromCosLoading() ? 'Loading Credit Officers…' : 'Select Credit Officer'">
+                                <qfin-trk-select-search placeholder="Search name or employee code" [(query)]="fromCoQuery" [noMatch]="!fromCoOptions().length" />
+                                @if (fromCo(); as o) { <mat-select-trigger>{{ o.name }} <span class="text-xs text-slate-400">· {{ o.employeeCode }}</span></mat-select-trigger> }
+                                @for (o of fromCoOptions(); track o.employeeId) {
+                                <mat-option [value]="o.employeeId"><span class="trk-opt"><span class="truncate">{{ o.name }}</span><span class="trk-opt-code">{{ o.employeeCode }}</span></span></mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+
+                    <div class="flex items-center justify-center shrink-0">
+                        <span class="w-9 h-9 rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 flex items-center justify-center rotate-90 md:rotate-0 shadow-sm">
+                            <svg lucideIcon="arrow-right" class="w-4 h-4"></svg>
+                        </span>
+                    </div>
+
+                    <!-- To -->
+                    <div class="flex-1 min-w-0 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-500/10 p-2.5 flex flex-col gap-2.5 transition-colors"
+                        [class.ring-1]="toCoId()" [class.ring-emerald-400]="toCoId()">
+                        <div class="flex items-center gap-1.5 text-[10.5px] font-bold tracking-wider text-emerald-800 dark:text-emerald-300">
+                            <svg lucideIcon="log-in" class="w-3.5 h-3.5"></svg> TO
+                            @if (toCoId()) { <svg lucideIcon="circle-check" class="w-3.5 h-3.5 ml-auto"></svg> }
+                        </div>
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                            <mat-label>Branch</mat-label>
+                            <div class="w-10 flex justify-center" matPrefix><svg lucideIcon="landmark" class="w-4 h-4"></svg></div>
+                            <mat-select [value]="toBranchId()" (valueChange)="onToBranch($event)" panelClass="trk-select-panel"
+                                [placeholder]="branchesLoading() ? 'Loading branches…' : 'Select branch'">
+                                <qfin-trk-select-search placeholder="Search branch or code" [(query)]="toBranchQuery" [noMatch]="!toBranchOptions().length" />
+                                @if (toBranch(); as b) { <mat-select-trigger>{{ b.name }} <span class="text-xs text-slate-400">· {{ b.code }}</span></mat-select-trigger> }
+                                @for (b of toBranchOptions(); track b.id) {
+                                <mat-option [value]="b.id"><span class="trk-opt"><span class="truncate">{{ b.name }}</span><span class="trk-opt-code">{{ b.code }}</span></span></mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                            <mat-label>Credit Officer</mat-label>
+                            <div class="w-10 flex justify-center" matPrefix><svg lucideIcon="user-check" class="w-4 h-4"></svg></div>
+                            <mat-select [value]="toCoId()" (valueChange)="toCoId.set($event)" [disabled]="!toBranchId()" panelClass="trk-select-panel"
+                                [placeholder]="!toBranchId() ? 'Choose a branch first' : toCosLoading() ? 'Loading Credit Officers…' : 'Select Credit Officer'">
+                                <qfin-trk-select-search placeholder="Search name or employee code" [(query)]="toCoQuery" [noMatch]="!toCoOptions().length" />
+                                @if (toCo(); as o) { <mat-select-trigger>{{ o.name }} <span class="text-xs text-slate-400">· {{ o.employeeCode }}</span></mat-select-trigger> }
+                                @for (o of toCoOptions(); track o.employeeId) {
+                                <mat-option [value]="o.employeeId"><span class="trk-opt"><span class="truncate">{{ o.name }}</span><span class="trk-opt-code">{{ o.employeeCode }}</span></span></mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <qfin-trk-date-field label="Effective from" icon="calendar-clock" [(value)]="effectedFrom" />
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                        <mat-label>Remarks (optional)</mat-label>
+                        <div class="w-10 flex justify-center" matPrefix><svg lucideIcon="message-square" class="w-4 h-4"></svg></div>
+                        <input matInput maxlength="500" [ngModel]="remarks()" (ngModelChange)="remarks.set($event)" placeholder="Reason for transfer">
+                    </mat-form-field>
+                </div>
+            </section>
+
+            <!-- Step 2: groups (table laid out like the Employee list) -->
+            <section class="mainCard-area glass w-full flex flex-col xl:flex-1">
+                <div class="flex flex-wrap items-center gap-2 px-3 pt-3 pb-2">
+                    <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center shadow-sm">2</span>
+                    <svg lucideIcon="layers" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></svg>
+                    <h3 class="text-sm font-semibold m-0 text-slate-800 dark:text-slate-100">Select groups</h3>
+                    @if (fromCoId()) {
+                    <span class="trk-chip trk-chip-sm bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                        <svg lucideIcon="check-check" class="w-3 h-3"></svg> {{ selectedCount() }} of {{ groups().length }} selected
+                    </span>
+                    }
+                </div>
+
+                @if (!fromCoId()) {
+                <div class="flex-1 flex flex-col items-center justify-center gap-2 py-8 text-center">
+                    <span class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center">
+                        <svg lucideIcon="mouse-pointer-click" class="w-6 h-6"></svg>
+                    </span>
+                    <p class="text-sm font-medium m-0 text-slate-600 dark:text-slate-300">No Credit Officer chosen</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 m-0">Choose the current branch and Credit Officer to see their groups.</p>
+                </div>
+                } @else {
+                <div class="search-area">
+                    <div class="search-input-area">
+                        <svg lucideIcon="search" class="w-4 h-4 text-slate-400 shrink-0"></svg>
+                        <input type="text" placeholder="Search group, code or unit" aria-label="Search groups"
+                            [value]="groupQuery()" (input)="groupQuery.set($any($event.target).value)" class="search-input-style" />
+                    </div>
+                    <button type="button" class="search-input-btn lift" [matTooltip]="allVisibleSelected() ? 'Clear selection' : 'Select all shown'"
+                        [attr.aria-label]="allVisibleSelected() ? 'Clear selection' : 'Select all shown'" (click)="toggleAllVisible()" [disabled]="!visibleGroups().length">
+                        <svg [lucideIcon]="allVisibleSelected() ? 'eraser' : 'list-checks'" class="w-4 h-4"></svg>
+                    </button>
+                </div>
+
+                <div class="overflow-auto scroll-thin max-h-[420px]">
+                    <table mat-table [dataSource]="visibleGroups()" class="w-full table min-w-[900px] [&_th]:whitespace-nowrap [&_td]:whitespace-nowrap [&_th]:bg-[#eceef6]! dark:[&_th]:bg-[#1f2a3d]!"
+                        style="--mat-checkbox-state-layer-size: 28px">
+                        <ng-container matColumnDef="select">
+                            <th mat-header-cell *matHeaderCellDef class="w-12 py-0!">
+                                <mat-checkbox color="primary" aria-label="Select all groups shown" [checked]="allVisibleSelected()"
+                                    [indeterminate]="someVisibleSelected()" [disabled]="!visibleGroups().length" (change)="toggleAllVisible()"></mat-checkbox>
+                            </th>
+                            <td mat-cell *matCellDef="let g" class="px-3 py-1.5">
+                                <mat-checkbox color="primary" [attr.aria-label]="'Select ' + g.name" [checked]="selectedIds().has(g.id)"
+                                    (click)="$event.stopPropagation()" (change)="toggle(g.id)"></mat-checkbox>
+                            </td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="sl">
+                            <th mat-header-cell *matHeaderCellDef class="w-12">#</th>
+                            <td mat-cell *matCellDef="let g; let i = index" class="px-3 py-1.5 text-[12px] text-slate-400">{{ i + 1 }}</td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="group">
+                            <th mat-header-cell *matHeaderCellDef>Group</th>
+                            <td mat-cell *matCellDef="let g" class="px-3 py-1.5">
+                                <span class="text-[13px] font-semibold text-slate-800 dark:text-slate-200">{{ g.name }}</span>
+                                <br />
+                                <span class="text-[11px] text-primary-700 dark:text-primary-600 font-medium">{{ g.code }}</span>
+                            </td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="orgUnit">
+                            <th mat-header-cell *matHeaderCellDef>Org. Unit</th>
+                            <td mat-cell *matCellDef="let g" class="px-3 py-1.5 text-[12px] text-slate-600 dark:text-slate-300">{{ g.organizationUnitName || '—' }}</td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="members">
+                            <th mat-header-cell *matHeaderCellDef>Members</th>
+                            <td mat-cell *matCellDef="let g" class="px-3 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-300">{{ g.memberCount }}</td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="formedOn">
+                            <th mat-header-cell *matHeaderCellDef>Formed On</th>
+                            <td mat-cell *matCellDef="let g"> {{ (g.formationDate | date: 'dd MMM yyyy') ?? '—' }} </td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="location">
+                            <th mat-header-cell *matHeaderCellDef>Location</th>
+                            <td mat-cell *matCellDef="let g" class="px-3 py-1.5">
+                                @if (locationOf(g); as link) {
+                                <a [href]="link" target="_blank" rel="noopener" (click)="$event.stopPropagation()" matTooltip="Open in Google Maps"
+                                    class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-semibold no-underline bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 transition-colors">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Geo-tagged
+                                </a>
+                                } @else {
+                                <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Not geo-tagged
+                                </span>
+                                }
+                            </td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="action">
+                            <th mat-header-cell *matHeaderCellDef class="text-right!">History</th>
+                            <td mat-cell *matCellDef="let g">
+                                <div class="w-full flex justify-end">
+                                    <div class="flex items-center justify-center rounded-full cursor-pointer w-9 h-9 hover:bg-primary-400/10"
+                                        role="button" tabindex="0" matTooltip="Transfer history" [attr.aria-label]="'Transfer history of ' + g.name"
+                                        (click)="$event.stopPropagation(); showHistory(g)" (keydown.enter)="showHistory(g)">
+                                        <svg lucideIcon="history" class="w-5 h-5 text-primary-500 dark:text-primary-500 hover:text-primary-600"></svg>
+                                    </div>
+                                </div>
+                            </td>
+                        </ng-container>
+
+                        <tr mat-header-row *matHeaderRowDef="groupColumns; sticky: true" class="h-11!"></tr>
+                        <tr mat-row *matRowDef="let g; columns: groupColumns" class="transition-colors cursor-pointer"
+                            [class.bg-primary-500]="selectedIds().has(g.id)" [class.bg-opacity-10]="selectedIds().has(g.id)"
+                            (click)="toggle(g.id)"></tr>
+                        <tr class="mat-row" *matNoDataRow>
+                            <td class="mat-cell px-8 text-center! text-slate-400 border-b-0" [attr.colspan]="groupColumns.length">
+                                <div class="flex justify-center items-center gap-2 py-6">
+                                    <svg [lucideIcon]="groupsLoading() ? 'loader-circle' : 'triangle-alert'" class="w-5 h-5 text-slate-400" [class.animate-spin]="groupsLoading()"></svg>
+                                    {{ groupsLoading() ? 'Loading groups…' : groupQuery() ? 'No group matches "' + groupQuery() + '".' : 'No groups found for this Credit Officer.' }}
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                }
+            </section>
+        </div>
+
+        <!-- ===== Right: summary + recent ===== -->
+        <aside class="w-full xl:w-[340px] shrink-0 flex flex-col gap-3 xl:self-start xl:sticky xl:top-3">
+
+            <!-- Transfer summary -->
+            <section class="mainCard-area glass w-full p-3 flex flex-col gap-3">
+                <div class="flex items-center gap-2">
+                    <svg lucideIcon="clipboard-list" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></svg>
+                    <h3 class="text-sm font-semibold m-0 text-slate-800 dark:text-slate-100">Transfer summary</h3>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center shrink-0">
+                            @if (fromCo()) { {{ initials(fromCo()!.name) }} } @else { <svg lucideIcon="user" class="w-4 h-4"></svg> }
+                        </span>
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold truncate text-slate-800 dark:text-slate-100">{{ fromCo()?.name || 'Current Credit Officer' }}</div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ fromCo() ? fromCo()!.employeeCode + ' · ' + fromBranchName() : 'Not chosen yet' }}</div>
+                        </div>
+                    </div>
+                    <div class="ml-[17px] h-4 border-l-2 border-dashed border-emerald-300 dark:border-emerald-500/50"></div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-full bg-emerald-600 text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                            @if (toCo()) { {{ initials(toCo()!.name) }} } @else { <svg lucideIcon="user-check" class="w-4 h-4"></svg> }
+                        </span>
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold truncate text-slate-800 dark:text-slate-100">{{ toCo()?.name || 'New Credit Officer' }}</div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ toCo() ? toCo()!.employeeCode + ' · ' + toBranchName() : 'Not chosen yet' }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 px-3 py-2 flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center"><svg lucideIcon="layers" class="w-4 h-4"></svg></span>
+                        <div>
+                            <div class="text-lg font-bold leading-tight text-slate-900 dark:text-white">{{ selectedCount() }}</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">Groups</div>
+                        </div>
+                    </div>
+                    <div class="rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 px-3 py-2 flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-sky-100 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 flex items-center justify-center"><svg lucideIcon="users" class="w-4 h-4"></svg></span>
+                        <div>
+                            <div class="text-lg font-bold leading-tight text-slate-900 dark:text-white">{{ selectedMembers() }}</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">Members</div>
+                        </div>
+                    </div>
+                </div>
+
+                <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
+                    <dt class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400"><svg lucideIcon="calendar-days" class="w-3.5 h-3.5"></svg> Effective from</dt>
+                    <dd class="m-0 font-semibold text-right text-slate-800 dark:text-slate-100">{{ effectedFrom() ? (effectedFrom() | date: 'dd MMM yyyy') : '—' }}</dd>
+                    <dt class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400"><svg lucideIcon="message-square" class="w-3.5 h-3.5"></svg> Remarks</dt>
+                    <dd class="m-0 font-medium text-right truncate text-slate-800 dark:text-slate-100" [matTooltip]="remarks()">{{ remarks().trim() || '—' }}</dd>
+                </dl>
+
+                @if (blockedReason(); as reason) {
+                <div class="flex gap-2 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs text-slate-600 dark:text-slate-300">
+                    <svg lucideIcon="info" class="w-3.5 h-3.5 shrink-0 mt-0.5 text-sky-600 dark:text-sky-400"></svg><span>{{ reason }}</span>
+                </div>
+                } @else {
+                <div class="flex gap-2 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+                    <svg lucideIcon="triangle-alert" class="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400"></svg>
+                    <span>All members, loans and future collections of these groups move to {{ toCo()?.name }} from the effective date.</span>
+                </div>
+                }
+
+                <button type="button" class="global-btn shine-sweep lift w-full justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                    [disabled]="!!blockedReason() || saving()" (click)="transfer()">
+                    @if (saving()) {
+                    <svg lucideIcon="loader-circle" class="w-4 h-4 animate-spin"></svg> Transferring…
+                    } @else {
+                    <svg lucideIcon="send" class="w-4 h-4"></svg>
+                    Transfer {{ selectedCount() }} group{{ selectedCount() === 1 ? '' : 's' }}
+                    }
+                </button>
+                <button type="button" class="trk-btn-secondary w-full justify-center border border-slate-200 dark:border-slate-600" (click)="reset()" [disabled]="saving()">
+                    <svg lucideIcon="rotate-ccw" class="w-4 h-4"></svg> Reset
+                </button>
+            </section>
+
+            <!-- Recent transfers (a group's own history opens in a modal) -->
+            <section class="mainCard-area glass w-full p-3 flex flex-col gap-2">
+                <div class="flex items-center gap-2">
+                    <svg lucideIcon="history" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></svg>
+                    <h3 class="text-sm font-semibold m-0 text-slate-800 dark:text-slate-100">Recent transfers</h3>
+                    @if (recent().length) { <span class="ml-auto trk-chip trk-chip-sm bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300">{{ recent().length }}{{ recentDone() ? '' : '+' }}</span> }
+                </div>
+                @if (recent().length) {
+                <ul class="m-0 p-0 list-none flex flex-col max-h-[260px] overflow-auto scroll-thin -mx-1" (scroll)="onRecentScroll($event)">
+                    @for (r of recent(); track r.id) {
+                    <li class="px-1.5 py-2 rounded-lg border-b border-slate-100 dark:border-slate-800 last:border-b-0 flex gap-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+                        <span class="w-7 h-7 mt-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                            <svg lucideIcon="arrow-left-right" class="w-3.5 h-3.5"></svg>
+                        </span>
+                        <div class="min-w-0 flex-1 flex flex-col gap-0.5">
+                            <div class="text-[13px] font-semibold truncate text-slate-800 dark:text-slate-100">{{ r.groupName }} <span class="font-normal text-slate-500 dark:text-slate-400">· {{ r.groupCode }}</span></div>
+                            <div class="text-xs text-slate-700 dark:text-slate-200 flex items-center gap-1 min-w-0">
+                                <span class="truncate">{{ r.fromCoName || '—' }}</span>
+                                <svg lucideIcon="arrow-right" class="w-3 h-3 shrink-0 text-emerald-600 dark:text-emerald-400"></svg>
+                                <span class="truncate font-medium">{{ r.toCoName || '—' }}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate" [matTooltip]="r.remarks ?? ''">
+                                {{ r.toOrganizationUnitName }} · from {{ r.effectedFrom | date: 'dd MMM yyyy' }}
+                                @if (r.transferredByName) { · by {{ r.transferredByName }} }
+                            </div>
+                        </div>
+                    </li>
+                    }
+                                    @if (recentLoading()) {
+                    <li class="py-2 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                        <svg lucideIcon="loader-circle" class="w-4 h-4 animate-spin"></svg> Loading more…
+                    </li>
+                    } @else if (recentDone() && recent().length > 20) {
+                    <li class="py-2 text-center text-[11px] text-slate-400">That's all the transfers.</li>
+                    }
+                </ul>
+                } @else {
+                <div class="border border-dashed border-slate-300 dark:border-slate-600 rounded-lg px-4 py-5 flex flex-col items-center gap-1.5 text-center">
+                    <svg [lucideIcon]="recentLoading() ? 'loader-circle' : 'history'" class="w-6 h-6 text-slate-400" [class.animate-spin]="recentLoading()"></svg>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">{{ recentLoading() ? 'Loading…' : 'No group transfers yet.' }}</div>
+                </div>
+                }
+            </section>
+        </aside>
+    </div>
+</div>

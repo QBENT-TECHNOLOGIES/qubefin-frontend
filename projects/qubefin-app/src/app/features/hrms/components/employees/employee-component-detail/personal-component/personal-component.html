@@ -389,7 +389,7 @@
     <div class="step-footer-area">
 
         <div class="flex flex-1 justify-end items-center gap-3">
-            <button type="button" (click)="onSubmit()" class="global-btn ripple-btn shadow shine-sweep lift">
+            <button type="button" (click)="onSubmit()" [disabled]="isSaving()" class="global-btn ripple-btn shadow shine-sweep lift disabled:opacity-60 disabled:pointer-events-none">
                 Save &amp; Next
                 <svg lucideIcon="chevron-right" class="w-5 h-5"></svg>
             </button>

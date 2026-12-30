@@ -8,8 +8,16 @@ import { LucideIconData, LucideIconNode } from '@lucide/angular';
 export class MarkerContentCache {
   private readonly cache = new Map<string, HTMLElement>();
 
-  /** Round badge with initials (used for people on the live map). */
-  badge(key: string, text: string, color: string, opts: { selected?: boolean; pulse?: boolean } = {}): HTMLElement {
+  /**
+   * Round badge with initials (used for people on the live map). `compact` = the smaller badge of Live Tracking;
+   * `ariaLabel` names the marker for screen readers (used instead of the marker `title`, which would add a native tooltip).
+   */
+  badge(
+    key: string,
+    text: string,
+    color: string,
+    opts: { selected?: boolean; pulse?: boolean; compact?: boolean; ariaLabel?: string; statusIcon?: LucideIconData } = {},
+  ): HTMLElement {
     let el = this.cache.get(key);
     if (!el) {
       el = document.createElement('div');
@@ -20,7 +28,23 @@ export class MarkerContentCache {
     el.style.setProperty('--trk-color', color);
     el.classList.toggle('is-selected', !!opts.selected);
     el.classList.toggle('is-pulsing', !!opts.pulse);
+    el.classList.toggle('is-compact', !!opts.compact);
     (el.firstChild as HTMLElement).textContent = text;
+    // Small status icon in the corner, so status is not told by colour alone.
+    let status = el.querySelector<HTMLElement>(':scope > .trk-marker-status');
+    if (opts.statusIcon) {
+      if (!status) {
+        status = document.createElement('i');
+        status.className = 'trk-marker-status';
+        status.setAttribute('aria-hidden', 'true');
+        el.appendChild(status);
+      }
+      if (status.dataset['icon'] !== opts.statusIcon.name) {
+        status.dataset['icon'] = opts.statusIcon.name;
+        status.replaceChildren(lucideSvg(opts.statusIcon));
+      }
+    } else status?.remove();
+    describe(el, opts.ariaLabel);
     return el;
   }
 
@@ -48,7 +72,7 @@ export class MarkerContentCache {
     key: string,
     icon: LucideIconData,
     color: string,
-    opts: { selected?: boolean; small?: boolean; outline?: boolean; label?: string | null } = {},
+    opts: { selected?: boolean; small?: boolean; outline?: boolean; label?: string | null; ariaLabel?: string } = {},
   ): HTMLElement {
     let el = this.cache.get(key);
     if (!el) {
@@ -67,6 +91,31 @@ export class MarkerContentCache {
       span.dataset['content'] = want;
       span.replaceChildren(opts.label ? document.createTextNode(opts.label) : lucideSvg(icon));
     }
+    describe(el, opts.ariaLabel);
+    return el;
+  }
+
+  /**
+   * Round group badge with a count. The ring's coloured share (`share`, 0–1) is drawn in `accent`;
+   * `alert` adds the red pulse of a marker with an open alert.
+   */
+  group(key: string, count: number, color: string, accent: string, share: number, opts: { alert?: boolean; ariaLabel?: string } = {}): HTMLElement {
+    let el = this.cache.get(key);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'trk-marker-cluster';
+      el.appendChild(document.createElement('span'));
+      this.cache.set(key, el);
+    }
+    const size = count < 10 ? 32 : count < 50 ? 38 : 44;
+    el.style.width = `${size}px`;
+    el.style.height = `${size}px`;
+    el.style.setProperty('--trk-color', color);
+    el.style.setProperty('--trk-sel', accent);
+    el.style.setProperty('--sel', share.toFixed(3));
+    el.classList.toggle('is-pulsing', !!opts.alert);
+    (el.firstChild as HTMLElement).textContent = String(count);
+    describe(el, opts.ariaLabel);
     return el;
   }
 
@@ -86,6 +135,17 @@ export class MarkerContentCache {
 
   clear(): void {
     this.cache.clear();
+  }
+}
+
+/** Gives a marker's content an accessible name (role img + aria-label), or removes it. */
+function describe(el: HTMLElement, label: string | undefined): void {
+  if (label) {
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', label);
+  } else {
+    el.removeAttribute('role');
+    el.removeAttribute('aria-label');
   }
 }
 

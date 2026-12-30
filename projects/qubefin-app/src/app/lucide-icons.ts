@@ -195,6 +195,7 @@ import {
   LucideVote,
   LucideLoaderCircle,
   LucideSmartphone,
+  LucideMonitor,
   LucideFileBarChart,
   LucideCompass,
   LucideMailCheck,
@@ -211,6 +212,7 @@ import {
   LucideSignature,
   LucideBuildingComplex,
   LucideArrowBigRightDash,
+  LucideArrowLeftRight,
   LucideList,
   LucideUserGroup,
   LucideFileSpreadsheet,
@@ -262,6 +264,10 @@ import {
   LucideRepeat,
   LucideSearchCheck,
   LucideBookOpen,
+  LucideQrCode,
+  LucideUserPen,
+  LucideCornerUpLeft,
+  LucideToggleLeft,
 } from '@lucide/angular';
 
 export const APP_ICONS = [
@@ -458,6 +464,7 @@ export const APP_ICONS = [
   LucideVote,
   LucideLoaderCircle,
   LucideSmartphone,
+  LucideMonitor,
   LucideFileBarChart,
   LucideCompass,
   LucideMailCheck,
@@ -474,6 +481,7 @@ export const APP_ICONS = [
   LucideSignature,
   LucideBuildingComplex,
   LucideArrowBigRightDash,
+  LucideArrowLeftRight,
   LucideList,
   LucideUserGroup,
   LucideFileSpreadsheet,
@@ -525,6 +533,11 @@ export const APP_ICONS = [
   LucideRepeat,
   LucideSearchCheck,
   LucideBookOpen,
+  LucideQrCode,
+  LucideFileSpreadsheet,
+  LucideUserPen,
+  LucideCornerUpLeft,
+  LucideToggleLeft,
 ];
 
 export const APP_ICONS_MAP: Record<string, any> = {
@@ -736,6 +749,7 @@ export const APP_ICONS_MAP: Record<string, any> = {
   Siganture: LucideSignature,
   BuildingComplex: LucideBuildingComplex,
   ArrowBigRightDash: LucideArrowBigRightDash,
+  ArrowLeftRight: LucideArrowLeftRight,
   List: LucideList,
   UserGroup: LucideUserGroup,
   FileSpreadsheet: LucideFileSpreadsheet,
@@ -788,4 +802,8 @@ export const APP_ICONS_MAP: Record<string, any> = {
   Repeat: LucideRepeat,
   SearchCheck: LucideSearchCheck,
   BookOpen: LucideBookOpen,
+  QrCode: LucideQrCode,
+  UserPen: LucideUserPen,
+  CornerUpLeft: LucideCornerUpLeft,
+  ToggleLeft: LucideToggleLeft,
 };

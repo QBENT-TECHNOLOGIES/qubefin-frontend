@@ -1,0 +1,125 @@
+@if (!result() || rechecking()) {
+<!-- ============ Run the check ============ -->
+<div class="space-y-6 pt-1">
+  <div>
+    <h3 class="text-base font-bold text-slate-800 dark:text-white">A. Credit Bureau Check</h3>
+    <div class="w-10 h-1 rounded-full bg-primary-500 mt-2 mb-1"></div>
+    <p class="text-xs text-slate-500 dark:text-slate-400 mb-6">The details below are sent from the member's KYC.</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-x-4 gap-y-6">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>Bureau Partner</mat-label>
+        <div class="field-icon" matPrefix><svg lucideIcon="gauge" class="w-5 h-5"></svg></div>
+        <mat-select [value]="bureau()" (selectionChange)="bureau.set($event.value)" [disabled]="running()">
+          @for (b of bureaus; track b) { <mat-option [value]="b">{{ b }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>Applicant</mat-label>
+        <div class="field-icon" matPrefix><svg lucideIcon="user" class="w-5 h-5"></svg></div>
+        <input matInput readonly [value]="member()?.fullName ?? ''" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>Mobile</mat-label>
+        <div class="field-icon" matPrefix><svg lucideIcon="phone" class="w-5 h-5"></svg></div>
+        <input matInput readonly [value]="member()?.mobileNo || '—'" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>Aadhaar</mat-label>
+        <div class="field-icon" matPrefix><svg lucideIcon="id-card" class="w-5 h-5"></svg></div>
+        <input matInput readonly [value]="member()?.aadhaar?.number || '—'" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>Voter ID</mat-label>
+        <div class="field-icon" matPrefix><svg lucideIcon="file-text" class="w-5 h-5"></svg></div>
+        <input matInput readonly [value]="member()?.voterId?.number || '—'" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>Loan Requested</mat-label>
+        <div class="field-icon" matPrefix><svg lucideIcon="hand-coins" class="w-5 h-5"></svg></div>
+        <input matInput readonly [value]="'₹' + inr(requirement()?.loanAmount)" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>Household Income</mat-label>
+        <div class="field-icon" matPrefix><svg lucideIcon="wallet" class="w-5 h-5"></svg></div>
+        <input matInput readonly [value]="'₹' + inr(income()?.totalIncome) + ' a month'" />
+      </mat-form-field>
+    </div>
+
+    <label class="mt-4 flex items-start gap-2 rounded-lg bg-green-500/10 border border-green-500/20 p-3 text-sm cursor-pointer">
+      <input type="checkbox" [checked]="consent()" (change)="consent.set($any($event.target).checked)" class="mt-0.5 accent-green-600" />
+      <span>The member has given consent to pull the credit report from the bureau.</span>
+    </label>
+  </div>
+</div>
+
+<!-- Footer -->
+<div class="mt-6 border-t border-slate-200 dark:border-slate-400/10 pt-6 pb-2 flex flex-wrap items-center justify-end gap-3">
+  <button type="button" (click)="previous()" [disabled]="running()"
+    class="bg-white dark:bg-slate-800 border border-slate-200/50 dark:border-white/10 shadow rounded-lg px-4 py-2.5 flex items-center gap-2 text-sm font-medium hover:shadow-glass text-slate-700 dark:text-slate-300 transition lift cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+    <svg lucideIcon="chevron-left" class="w-5 h-5"></svg>Previous
+  </button>
+  <button type="button" (click)="run()" [disabled]="running() || !requirement() || !income()"
+    class="ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500 hover:shadow-glow transition lift cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
+    @if (running()) { <svg lucideIcon="loader-circle" class="w-4 h-4 animate-spin"></svg>Checking… } @else { <svg lucideIcon="search" class="w-4 h-4"></svg>Run credit check }
+  </button>
+</div>
+} @else if (result(); as r) {
+<!-- ============ CIC result ============ -->
+<div class="space-y-4">
+  <section class="rounded-2xl text-white p-5 shadow flex flex-wrap items-center gap-5"
+    [ngClass]="eligible() ? 'bg-linear-to-br from-primary-500 to-secondary-500' : 'bg-linear-to-br from-red-500 to-rose-600'">
+    <div class="w-24 h-24 rounded-full bg-white/20 flex flex-col items-center justify-center">
+      <span class="text-3xl font-bold leading-none">{{ r.score }}</span><span class="text-[11px] opacity-80">out of 100</span>
+    </div>
+    <div class="flex-1 min-w-[200px]">
+      <div class="text-xs opacity-80">{{ r.bureau }} · {{ r.checkedOn | date: 'dd MMM yyyy, h:mm a' }}</div>
+      <h3 class="text-xl font-bold">{{ eligible() ? (r.eligibleAmount < r.requestedAmount ? 'Eligible · approved with conditions' : 'Eligible') : 'Not eligible' }}</h3>
+      <p class="text-sm opacity-90">Risk grade {{ r.grade }} · requested ₹{{ inr(r.requestedAmount) }} · eligible up to ₹{{ inr(r.eligibleAmount) }}</p>
+    </div>
+    <div class="flex gap-2 text-center text-sm">
+      <div class="rounded-xl bg-white/15 px-3 py-2"><div class="font-bold">{{ count('pass') }}</div><div class="text-[11px] opacity-80">Passed</div></div>
+      <div class="rounded-xl bg-white/15 px-3 py-2"><div class="font-bold">{{ count('warn') }}</div><div class="text-[11px] opacity-80">Warnings</div></div>
+      <div class="rounded-xl bg-white/15 px-3 py-2"><div class="font-bold">{{ count('fail') }}</div><div class="text-[11px] opacity-80">Failed</div></div>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+    <section>
+      <h3 class="text-base font-bold text-slate-800 dark:text-white">B. Business Rules</h3>
+      <div class="w-10 h-1 rounded-full bg-primary-500 mt-2 mb-3"></div>
+      <ul class="divide-y divide-slate-200/70 dark:divide-white/5">
+        @for (rule of r.rules; track rule.label) {
+        <li class="flex items-center gap-3 py-2 text-sm">
+          <svg [lucideIcon]="rule.status === 'pass' ? 'circle-check' : rule.status === 'warn' ? 'triangle-alert' : 'circle-x'" class="w-4 h-4 shrink-0"
+            [ngClass]="{ 'text-green-600': rule.status === 'pass', 'text-amber-500': rule.status === 'warn', 'text-red-500': rule.status === 'fail' }"></svg>
+          <span class="flex-1 text-slate-700 dark:text-slate-200">{{ rule.label }}</span>
+          <span class="font-semibold text-slate-800 dark:text-slate-100">{{ rule.value }}</span>
+        </li>
+        }
+      </ul>
+    </section>
+
+    <section>
+      <h3 class="text-base font-bold text-slate-800 dark:text-white">C. Approval Conditions</h3>
+      <div class="w-10 h-1 rounded-full bg-primary-500 mt-2 mb-3"></div>
+      <ul class="space-y-2 text-sm">
+        @for (c of r.conditions; track c) {
+        <li class="flex items-start gap-2 rounded-lg bg-amber-500/10 border border-amber-500/20 px-3 py-2"><svg lucideIcon="triangle-alert" class="w-4 h-4 mt-0.5 text-amber-500 shrink-0"></svg>{{ c }}</li>
+        }
+      </ul>
+    </section>
+  </div>
+
+  <div class="mt-6 border-t border-slate-200 dark:border-slate-400/10 pt-6 pb-2 flex flex-wrap items-center justify-end gap-3">
+    <button type="button" (click)="rechecking.set(true)"
+      class="bg-white dark:bg-slate-800 border border-slate-200/50 dark:border-white/10 shadow rounded-lg px-4 py-2.5 flex items-center gap-2 text-sm font-medium hover:shadow-glass text-slate-700 dark:text-slate-300 transition lift cursor-pointer">
+      <svg lucideIcon="refresh-cw" class="w-4 h-4"></svg>Recheck
+    </button>
+    <button type="button" (click)="continue()" [disabled]="!eligible()"
+      class="ripple-btn shadow shine-sweep rounded-lg px-5 py-2.5 flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-secondary-500 hover:shadow-glow transition lift cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
+      Save &amp; Next<svg lucideIcon="chevron-right" class="w-5 h-5"></svg>
+    </button>
+  </div>
+</div>
+}

@@ -99,7 +99,7 @@ export class TrackingSettingsPage {
         this.saving.set(false);
         this.draft.set(structuredClone(saved));
         this.store.refresh();
-        this.popups.toast('success', 'Tracking settings saved');
+        this.popups.success('Success', 'Tracking settings saved');
       },
       error: () => this.saving.set(false),
     });

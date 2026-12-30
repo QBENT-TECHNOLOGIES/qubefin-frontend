@@ -1,0 +1,14 @@
+<div class="flex items-center gap-2 p-1.5 rounded-2xl border-2 transition w-full min-w-0"
+  [ngClass]="complete() ? 'border-teal-500/70 bg-teal-50/40 dark:bg-teal-500/5' : 'border-violet-300/70 dark:border-violet-400/30 bg-white/60 dark:bg-white/5'">
+  @for (part of parts(); track $index; let i = $index) {
+  <!-- size 4 + w-0 flex-1: the boxes share the width instead of using the browser's 20-character default -->
+  <input #group [type]="visible() ? 'text' : 'password'" inputmode="numeric" autocomplete="off" maxlength="12" size="4"
+    placeholder="XXXX" [value]="part" [disabled]="disabled()" [attr.aria-label]="'Aadhaar digits ' + (i * 4 + 1) + ' to ' + (i * 4 + 4)"
+    (input)="onInput($event, i)" (keydown)="onKeydown($event, i)"
+    class="w-0 min-w-0 flex-1 h-12 rounded-xl text-center text-lg font-bold tracking-[0.2em] text-indigo-950 dark:text-slate-100 outline-none bg-teal-50/70 dark:bg-white/5 placeholder:text-slate-300 placeholder:font-medium focus:ring-2 focus:ring-violet-300 border border-transparent focus:border-violet-400" />
+  }
+  <button type="button" (click)="toggle()" [attr.aria-label]="visible() ? 'Hide Aadhaar number' : 'Show Aadhaar number'"
+    class="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center text-violet-600 dark:text-violet-300 bg-violet-50 dark:bg-violet-500/10 hover:bg-violet-100 transition cursor-pointer">
+    <svg [lucideIcon]="visible() ? 'eye' : 'eye-off'" class="w-5 h-5"></svg>
+  </button>
+</div>

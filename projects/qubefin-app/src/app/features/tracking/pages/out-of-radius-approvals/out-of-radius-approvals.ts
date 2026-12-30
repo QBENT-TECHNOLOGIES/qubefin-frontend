@@ -100,7 +100,7 @@ export class OutOfRadiusApprovals {
       .subscribe((remarks) => {
         if (remarks === undefined) return;
         this.service.decide(r.id, { approved, remarks }).subscribe(() => {
-          this.popups.toast('success', approved ? 'Request approved' : 'Request rejected');
+          this.popups.success('Success', approved ? 'Request approved' : 'Request rejected');
           this.store.refresh();
         });
       });

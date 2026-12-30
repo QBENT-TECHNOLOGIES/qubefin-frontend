@@ -128,4 +128,9 @@ export interface EmployeeRoute {
    */
   roadPath?: RoadPathPoint[] | null;
   roadDistanceKm?: number | null;
+  /**
+   * How much of the day's GPS was left out before drawing and summing (`utils/gps-clean.ts`); set when the web builds the
+   * day from the GPS service. `rawDistanceKm` = the straight sum over every fix, for comparison.
+   */
+  gpsQuality?: { totalFixes: number; lowAccuracy: number; jumps: number; rawDistanceKm: number } | null;
 }

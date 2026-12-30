@@ -88,7 +88,7 @@ export class TrackingAlerts {
 
   acknowledge(a: TrackingAlert) {
     this.service.acknowledge(a.id).subscribe(() => {
-      this.popups.toast('success', 'Alert acknowledged');
+      this.popups.success('Success', 'Alert acknowledged');
       this.store.refresh();
     });
   }
@@ -112,7 +112,7 @@ export class TrackingAlerts {
       .subscribe((remarks) => {
         if (!remarks) return;
         this.service.resolve(a.id, { remarks }).subscribe(() => {
-          this.popups.toast('success', 'Alert resolved');
+          this.popups.success('Success', 'Alert resolved');
           this.store.refresh();
         });
       });

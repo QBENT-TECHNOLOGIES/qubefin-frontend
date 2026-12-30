@@ -19,6 +19,9 @@ import { TrackingSettingsStore } from '../../stores/tracking-settings-store';
 import { DEFAULT_CENTER, centroid, distanceMeters, formatDistance, toDateKey } from '../../utils/geo-utils';
 import { MarkerContentCache } from '../../utils/marker-content';
 import { TRACKING_POLL_MS, pollWhileVisible } from '../../utils/poll';
+import { POOR_GPS_SHARE, droppedShare } from '../../utils/gps-clean';
+import { RoadCheckService, RoadCheckState } from '../../services/road-check.service';
+import { ROAD_CHECK_LINE, odometerBelowRoads } from '../../utils/road-check';
 import { roleLabel, STOP_KIND, TASK_TYPE, TASK_TYPE_CODE } from '../../utils/tracking-labels';
 import { MapStatus } from '../../components/shared/map-status/map-status';
 import { TrackingChip } from '../../components/shared/tracking-chip/tracking-chip';
@@ -78,6 +81,12 @@ export class RouteHistory {
     stream: ({ params }) => this.dayRoute.load(params.id, params.date),
   });
   readonly data = computed(() => (this.employeeId() && this.routeResource.hasValue() ? this.routeResource.value() : undefined));
+  /** Poor GPS that day: share of fixes left out (inaccurate or impossible jumps), when it is worth a warning. */
+  readonly poorGps = computed(() => {
+    const q = this.data()?.gpsQuality;
+    const share = q ? droppedShare(q) : 0;
+    return q && share >= POOR_GPS_SHARE ? { pct: Math.round(share * 100), rawKm: q.rawDistanceKm } : null;
+  });
   readonly loading = computed(() => this.routeResource.isLoading() || (!!this.employeeId() && this.lookup.loading()));
   readonly errorText = computed(() => (this.employeeId() && this.routeResource.error() ? gpsServiceError(this.routeResource.error()) : null));
   readonly isToday = computed(() => this.date() === toDateKey());
@@ -171,6 +180,37 @@ export class RouteHistory {
   readonly mapOptions: google.maps.MapOptions = { streetViewControl: false, mapTypeControl: true, fullscreenControl: true, clickableIcons: false };
   readonly center = signal(DEFAULT_CENTER);
   readonly zoom = signal(12);
+
+  // --- Road check (Routes API through the places the accurate GPS proves) ----------------------
+  private readonly roadChecks = inject(RoadCheckService);
+  readonly roadState = signal<RoadCheckState | null>(null);
+  readonly showRoadLine = signal(true);
+  readonly roadCheckLine = ROAD_CHECK_LINE;
+  /** The check of the employee and day on screen, if one was run. */
+  readonly roadCheck = computed(() => {
+    const s = this.roadState();
+    return s && s.key === `${this.employeeId()}|${this.date()}` ? s : null;
+  });
+  readonly roadLinePath = computed(() => {
+    const s = this.roadCheck();
+    return s?.state === 'done' && s.check && this.showRoadLine() ? s.check.path : [];
+  });
+  readonly roadOdometerLow = computed(() => {
+    const s = this.roadCheck();
+    return s?.state === 'done' && odometerBelowRoads(s.odometerKm, s.check?.km);
+  });
+
+  async checkRoads() {
+    const id = this.employeeId();
+    const date = this.date();
+    if (!id || this.roadCheck()?.state === 'loading') return;
+    const key = `${id}|${date}`;
+    if (date === toDateKey()) this.roadChecks.forget(id, date); // today keeps growing
+    this.showRoadLine.set(true);
+    this.roadState.set({ key, state: 'loading' });
+    const result = await this.roadChecks.run(id, date);
+    if (this.roadState()?.key === key) this.roadState.set(result);
+  }
 
   readonly routeLine: google.maps.PolylineOptions = { strokeColor: '#94A3B8', strokeOpacity: 0.9, strokeWeight: 4, clickable: false };
   readonly playedLine: google.maps.PolylineOptions = { strokeColor: '#2563EB', strokeOpacity: 0.95, strokeWeight: 5, clickable: false };

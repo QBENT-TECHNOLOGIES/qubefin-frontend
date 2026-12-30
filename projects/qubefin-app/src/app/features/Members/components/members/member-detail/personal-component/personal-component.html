@@ -281,6 +281,12 @@
                 <svg lucideIcon="phone" class="w-5 h-5"></svg>
             </div>
             <input matInput [formField]="memberForm.mobileNo" autocomplete="off" placeholder="Enter 10-digit mobile no">
+            @if (memberModel().isMobileVerified) {
+            <svg matSuffix lucideIcon="badge-check" class="w-5 h-5 mr-3 text-green-600" title="Mobile verified"></svg>
+            }
+            @if (memberModel().isMobileVerified) {
+            <mat-hint class="text-green-600!">Mobile number verified</mat-hint>
+            }
             <mat-error class="cus-error">
                 {{ memberForm.mobileNo().errors()[0]?.message }}
             </mat-error>

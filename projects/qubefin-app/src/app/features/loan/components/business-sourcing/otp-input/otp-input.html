@@ -1,0 +1,15 @@
+<div class="flex items-center justify-center gap-2 sm:gap-3">
+  @for (i of slots(); track i) {
+  <input #box type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+    [attr.aria-label]="'Digit ' + (i + 1)" [value]="digitAt(i)" [disabled]="disabled()"
+    (input)="onInput($event, i)" (keydown)="onKeydown($event, i)" (paste)="onPaste($event, i)"
+    (focus)="$any($event.target).select()"
+    class="w-11 h-13 sm:w-12 sm:h-14 rounded-xl text-center text-xl font-bold text-indigo-950 dark:text-slate-100 outline-none border transition bg-white/80 dark:bg-white/5 disabled:opacity-60"
+    [ngClass]="{
+      'border-red-400 ring-2 ring-red-200 dark:ring-red-500/20': invalid(),
+      'border-violet-500 ring-2 ring-violet-200 dark:ring-violet-500/30': !invalid() && i === activeIndex() && !digitAt(i),
+      'border-violet-300 dark:border-violet-400/40': !invalid() && !!digitAt(i),
+      'border-slate-200 dark:border-white/10': !invalid() && !digitAt(i) && i !== activeIndex()
+    }" />
+  }
+</div>

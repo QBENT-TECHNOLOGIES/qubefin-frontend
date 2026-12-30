@@ -292,6 +292,13 @@
                     <td mat-cell *matCellDef="let r" [attr.colspan]="columns.length" class="p-0! bg-slate-50/70 dark:bg-slate-900/30">
                         @if (expandedId() === r.employeeId) {
                         <div class="pl-14 pr-4 py-3">
+                            <div class="flex items-center gap-3 mb-2 text-[12px]">
+                                <button type="button" class="trk-btn-secondary py-1!" [disabled]="checkingAll() === r.employeeId" (click)="checkAllDays(r, $event)">
+                                    <svg lucideIcon="route" class="w-4 h-4" aria-hidden="true"></svg>
+                                    {{ checkingAll() === r.employeeId ? 'Checking roads…' : 'Check road distance for all days' }}
+                                </button>
+                                <span class="text-slate-400">Google road route through the places the accurate GPS proves; an odometer reading below it is flagged.</span>
+                            </div>
                             <table mat-table [dataSource]="r.days" class="w-full table">
                                 <ng-container matColumnDef="date">
                                     <th mat-header-cell *matHeaderCellDef class="text-left!">Date</th>
@@ -320,6 +327,32 @@
                                         <span class="font-semibold" [class]="diffClass(m)">{{ signed(m.differenceKm) }} km</span>
                                         @if (m.differencePct !== null) { <span class="text-[11px] ml-1" [class]="diffClass(m)">({{ signedPct(m.differencePct) }})</span> }
                                         } @else { – }
+                                    </td>
+                                </ng-container>
+                                <ng-container matColumnDef="roadKm">
+                                    <th mat-header-cell *matHeaderCellDef class="text-right! whitespace-nowrap">
+                                        <span matTooltip="Shortest road distance (Google, two-wheeler) through the places the accurate GPS fixes prove, in the order visited. The real ride cannot be shorter.">Road minimum</span>
+                                    </th>
+                                    <td mat-cell *matCellDef="let d" class="text-right! tabular-nums whitespace-nowrap text-[12px]">
+                                        @switch (road(r, d)?.state) {
+                                        @case ('loading') { <span class="text-slate-400">Checking…</span> }
+                                        @case ('error') {
+                                        <button type="button" class="trk-link text-rose-600!" [matTooltip]="$any(road(r, d)).message + ' Click to try again.'" (click)="checkRoad(r, d, $event)">Failed · retry</button>
+                                        }
+                                        @case ('done') {
+                                        @if ($any(road(r, d)).check; as c) {
+                                        <span class="font-semibold" [matTooltip]="c.waypoints.length + ' places · ' + c.requests + ' Google request(s)'">≥ {{ c.km | number: '1.1-1' }} km</span>
+                                        @if (odometerTooLow(d, road(r, d))) {
+                                        <span class="ml-1 inline-flex items-center gap-0.5 rounded px-1 text-[10px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
+                                            matTooltip="The odometer distance is below the shortest road route through the places he was: the reading is wrong, or another vehicle was used.">
+                                            <svg lucideIcon="triangle-alert" class="w-3 h-3" aria-hidden="true"></svg>Odometer too low</span>
+                                        }
+                                        } @else { <span class="text-slate-400" matTooltip="Too few accurate GPS fixes (20 m or better) to check">–</span> }
+                                        }
+                                        @default {
+                                        <button type="button" class="trk-link" [attr.aria-label]="'Check the road distance of ' + (d.date | date: 'dd MMM')" (click)="checkRoad(r, d, $event)">Check</button>
+                                        }
+                                        }
                                     </td>
                                 </ng-container>
                                 <ng-container matColumnDef="firstPoint">
@@ -367,6 +400,8 @@
             Mileage = end mileage − start mileage, only on days with both readings. Difference = mileage − tracking on those same days;
             <span class="text-emerald-600">within ±10%</span> is fine, <span class="text-red-600">more mileage</span> or
             <span class="text-amber-600">less mileage</span> than tracked beyond that is flagged.
+            Road minimum = the shortest two-wheeler road route (Google Routes API) through the places where the GPS was accurate to 20 m,
+            in the order visited; <span class="text-rose-600">Odometer too low</span> = the odometer distance is under 90% of it.
         </p>
     </div>
     } @else if (loading()) {
