@@ -29,6 +29,10 @@ export class LeaveRequestService {
     return this.http.post(`${this.baseUrl}/cancel`, { id: id, reason: reason });
   }
 
+  cancelApprovedRequest(id: string): Observable<any> {
+    return this.http.post(`${this.baseUrl}/cancel-approved/${id}`, {});
+  }
+
   leaveAction(action: any) {
     return this.http.post(`${ApiPaths.HRMS}/leaves/action`, action);
   }

@@ -314,6 +314,16 @@
         Approve
       </button>
       }
+      @if (request.canReject) {
+      <button type="button" (click)="onCancelApproved()" [disabled]="isCancelling()" class="reset-btn lift">
+        @if (isCancelling()) {
+        <svg lucideIcon="loader" class="w-4 h-4 animate-spin"></svg>
+        } @else {
+        <svg lucideIcon="x-circle" class="w-4 h-4"></svg>
+        }
+        Cancel Leave
+      </button>
+      }
     </div>
   </div>
 </div>

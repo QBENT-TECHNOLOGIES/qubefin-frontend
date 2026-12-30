@@ -23,6 +23,7 @@ export interface ILeaveRequestItem {
   enclosedDocUrl: string | null;
   isSubmitted: boolean;
   isCancellable: boolean;
+  canReject: boolean;
   rejectedReason: string | null;
   approvalCategory: string;
   eventButtonText: string;

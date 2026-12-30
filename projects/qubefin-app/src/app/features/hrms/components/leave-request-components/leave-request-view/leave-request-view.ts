@@ -111,6 +111,29 @@ export class LeaveRequestView {
       });
   }
 
+  onCancelApproved() {
+    this.alertService
+      .confirm('Confirmation', 'Do you want to cancel this approved leave?', 'Yes', 'No')
+      .then((result: any) => {
+        if (result.isConfirmed) {
+          this.isCancelling.set(true);
+
+          this.leaveRequestService.cancelApprovedRequest(this.leaveRequestId()).subscribe({
+            next: (resp: any) => {
+              this.isCancelling.set(false);
+              this.alertService.success('Success', resp).then(() => {
+                this.leaveRequestStore.refreshList();
+                this.leaveRequestStore.refreshDetail();
+              });
+            },
+            error: (err: any) => {
+              this.isCancelling.set(false);
+            },
+          });
+        }
+      });
+  }
+
   getStatusClass(status: string | null | undefined): string {
     switch (status) {
       case 'Approved':

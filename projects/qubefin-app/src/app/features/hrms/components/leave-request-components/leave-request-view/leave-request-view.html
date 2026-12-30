@@ -320,7 +320,19 @@
 
     </div>
   </div>
-  @if (request.isCancellable) {
+  @if (request.canReject) {
+  <div
+    class="bg-white/20 dark:bg-glass-dark rounded-xl border border-slate-200/60 dark:border-glass-dark/10 dark:shadow p-4 flex justify-end mt-2">
+    <button type="button" (click)="onCancelApproved()" [disabled]="isCancelling()" class="reset-btn lift">
+      @if (isCancelling()) {
+      <svg lucideIcon="loader" class="w-4 h-4 animate-spin"></svg>
+      } @else {
+      <svg lucideIcon="x-circle" class="w-4 h-4"></svg>
+      }
+      Cancel Leave
+    </button>
+  </div>
+  } @else if (request.isCancellable) {
   <div
     class="bg-white/20 dark:bg-glass-dark rounded-xl border border-slate-200/60 dark:border-glass-dark/10 dark:shadow p-4 flex flex-col md:flex-row items-end md:items-center justify-between gap-4 mt-2">
 
