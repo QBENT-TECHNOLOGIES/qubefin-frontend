@@ -42,6 +42,7 @@ export class LeaveApprovalView {
   readonly loading = this.leaveRequestStore.leaveRequestLoading;
   readonly error = this.leaveRequestStore.leaveRequestError;
   readonly showError = signal(false);
+  readonly isCancelling = signal(false);
 
   rejectedReasonControl = new FormControl('', {
     nonNullable: true,
@@ -92,6 +93,30 @@ export class LeaveApprovalView {
               });
             },
             error: (err: any) => {},
+          });
+        }
+      });
+  }
+
+  protected onCancelApproved() {
+    this.alertService
+      .confirm('Confirmation', 'Do you want to cancel this approved leave?', 'Yes', 'No')
+      .then((result: any) => {
+        if (result.isConfirmed) {
+          this.isCancelling.set(true);
+
+          this.leaveRequestService.cancelApprovedRequest(this.leaveApprovalId()).subscribe({
+            next: (resp: any) => {
+              this.isCancelling.set(false);
+              this.alertService.success('Success', resp).then(() => {
+                this.leaveApprovalStore.refreshList();
+                this.leaveRequestStore.refreshDetail();
+                this.reject.emit();
+              });
+            },
+            error: (err: any) => {
+              this.isCancelling.set(false);
+            },
           });
         }
       });

@@ -58,22 +58,11 @@
   border-radius: 6px 0 0 0;
 }
 
-.org-chart ul ul::before,
-.org-stack::before {
+.org-chart ul ul::before {
   content: '';
   position: absolute;
   top: 0;
   left: 50%;
   height: 18px;
   border-left: 1px solid var(--color-slate-300);
-}
-
-/* Leaf-only teams hang below their manager in a single column */
-.org-stack {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding-top: 18px;
 }

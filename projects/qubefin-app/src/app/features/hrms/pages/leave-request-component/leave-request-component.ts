@@ -55,7 +55,7 @@ export class LeaveRequestComponent {
   readonly selectedLeaveRequestId = signal<string>(EMPTY_UUID);
 
   readonly currentYear = new Date().getFullYear();
-  readonly yearsList = Array.from({ length: 4 }, (_, i) => this.currentYear - i);
+  readonly yearsList = Array.from({ length: 4 }, (_, i) => this.currentYear + 1 - i);
   readonly selectedYear = signal(this.currentYear);
 
   // ===========================
