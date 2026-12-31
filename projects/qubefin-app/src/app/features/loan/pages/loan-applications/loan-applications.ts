@@ -52,7 +52,7 @@ export class LoanApplicationsPage {
   readonly initials = initials;
   readonly toneOf = toneOf;
   readonly statusCss = STATUS_CSS;
-  readonly columns = ['sl', 'applicant', 'coApplicant', 'group', 'amount', 'appliedOn', 'stage', 'status', 'action'];
+  readonly columns = ['sl', 'applicant', 'coApplicant', 'group', 'product', 'amount', 'appliedOn', 'stage', 'status', 'action'];
   readonly tabs: { key: ApplicationTab; label: string; icon: string }[] = [
     { key: 'Pending', label: 'Pending', icon: 'clock' },
     { key: 'Submitted', label: 'Submitted', icon: 'send' },

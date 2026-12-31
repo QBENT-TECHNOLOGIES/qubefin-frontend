@@ -175,6 +175,7 @@ export interface ILoanApplicationRow {
   groupName: string;
   groupCode: string;
   branchName?: string;
+  productName?: string;
   awaitingMe: boolean;
   amount: number;
   appliedOn: string;
@@ -205,6 +206,7 @@ export interface ILoanApplicationItem {
   branchName: string | null;
   groupName: string | null;
   groupCode: string | null;
+  productName: string;
   amount: number;
   status: ApplicationStatus;
   stageNo: number;

@@ -35,6 +35,7 @@ const toRow = (item: ILoanApplicationItem): ILoanApplicationRow => ({
   groupName: item.groupName ?? '—',
   groupCode: item.groupCode ?? '',
   branchName: item.branchName ?? undefined,
+  productName: item.productName,
   amount: item.amount,
   appliedOn: item.applicationDate,
   status: item.status,
